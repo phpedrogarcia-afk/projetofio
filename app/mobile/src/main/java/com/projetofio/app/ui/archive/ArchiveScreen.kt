@@ -49,8 +49,14 @@ import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import java.time.ZoneId
 import java.util.Locale
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import com.projetofio.app.ui.archive.UniverseView
+import com.projetofio.app.ui.theme.CosmicGoldBorder
+import com.projetofio.app.ui.theme.CosmicGoldSoft
 
-
+private enum class ArchiveViewMode { LIST, UNIVERSE }
 
 @Composable
 internal fun ArchiveScreen(
@@ -63,6 +69,8 @@ internal fun ArchiveScreen(
     var editing by remember { mutableStateOf<Entry?>(null) }
     var deleting by remember { mutableStateOf<Entry?>(null) }
     var selectedFilter by remember { mutableStateOf(ArchiveFilter.ALL) }
+    var viewMode by remember { mutableStateOf(ArchiveViewMode.LIST) }
+    val cosmic = FioThemeContext.current.isCosmic
 
     reading?.let { entry ->
         val currentEntry = state.entries.find { it.id == entry.id } ?: entry
@@ -113,52 +121,93 @@ internal fun ArchiveScreen(
         )
     }
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize().padding(padding),
-        contentPadding = PaddingValues(horizontal = FioSpace.s4, vertical = FioSpace.s5),
-        verticalArrangement = Arrangement.spacedBy(FioSpace.s1),
-    ) {
-        item {
-            Text(
-                "Arquivo",
-                style = MaterialTheme.typography.headlineMedium,
-                modifier = Modifier.semantics {
-                    heading()
-                    contentDescription = "Tela Arquivo"
-                },
-            )
+    val displayedEntries = when {
+        state.searchTerms.isNotBlank() && state.searchResult != null -> {
+            val matchingIds = state.searchResult.hits.map { it.entry.id }.toSet()
+            state.entries.filter { it.id in matchingIds }
         }
 
+        else -> when (selectedFilter) {
+            ArchiveFilter.ALL -> state.entries.sortedWith(
+                compareByDescending<Entry> { it.isPinned }
+                    .thenByDescending { it.originalCreatedAt }
+            )
+            ArchiveFilter.PINNED -> state.entries.filter { it.isPinned }
+            ArchiveFilter.FAVORITES -> state.entries.filter { it.isFavorite }
+            ArchiveFilter.RETURNED -> state.entries.filter { it.returnCount > 0 || it.lastReturnedAt != null }
+        }
+    }
 
-        item {
-            Column(modifier = Modifier.fillMaxWidth().padding(vertical = FioSpace.s2)) {
-                androidx.compose.material3.OutlinedTextField(
-                    value = state.searchTerms,
-                    onValueChange = { viewModel.onSearchChanged(it) },
-                    placeholder = { Text("Buscar nas suas palavras...", style = MaterialTheme.typography.bodyMedium) },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(FioRadius.md),
-                    singleLine = true,
-                    trailingIcon = {
-                        if (state.searchTerms.isNotBlank()) {
-                            Text(
-                                text = "✕",
-                                modifier = Modifier
-                                    .clickable { viewModel.onSearchChanged("") }
-                                    .padding(8.dp),
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                        }
+    if (viewMode == ArchiveViewMode.UNIVERSE) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .padding(horizontal = FioSpace.s4, vertical = FioSpace.s5),
+        ) {
+            // Header with toggle
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    "Arquivo",
+                    style = MaterialTheme.typography.headlineMedium,
+                    modifier = Modifier.semantics {
+                        heading()
+                        contentDescription = "Tela Arquivo"
                     },
                 )
+                // Toggle Button
+                Row(
+                    modifier = Modifier
+                        .background(
+                            color = if (cosmic) Color(0x660D282B) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                            shape = RoundedCornerShape(16.dp),
+                        )
+                        .border(
+                            width = 1.dp,
+                            color = if (cosmic) CosmicGoldBorder.copy(alpha = 0.4f) else MaterialTheme.colorScheme.outlineVariant,
+                            shape = RoundedCornerShape(16.dp),
+                        )
+                        .padding(horizontal = 4.dp, vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable { viewMode = ArchiveViewMode.LIST }
+                            .padding(horizontal = 10.dp, vertical = 4.dp),
+                    ) {
+                        Text(
+                            "Lista",
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(if (cosmic) Color(0xD91E4447) else MaterialTheme.colorScheme.primaryContainer)
+                            .padding(horizontal = 10.dp, vertical = 4.dp),
+                    ) {
+                        Text(
+                            "Universo",
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+                            color = if (cosmic) CosmicGoldSoft else MaterialTheme.colorScheme.onPrimaryContainer,
+                        )
+                    }
+                }
             }
-        }
 
-        item {
+            Spacer(Modifier.height(FioSpace.s3))
+
+            // Filters
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = FioSpace.s2),
+                    .padding(vertical = FioSpace.s1),
                 horizontalArrangement = Arrangement.spacedBy(FioSpace.s2),
             ) {
                 ArchiveFilter.values().forEach { filter ->
@@ -169,65 +218,160 @@ internal fun ArchiveScreen(
                     )
                 }
             }
+
+            Spacer(Modifier.height(FioSpace.s2))
+
+            UniverseView(
+                entries = displayedEntries,
+                onSelectEntry = { reading = it },
+                modifier = Modifier.weight(1f),
+            )
         }
-
-        if (state.loading) item { CircularProgressIndicator() }
-        if (state.archiveError) {
-            item { Text("O Arquivo não pôde ser aberto com segurança. Nada foi apagado.", color = MaterialTheme.colorScheme.error) }
-        } else {
-            val displayedEntries = when {
-                state.searchTerms.isNotBlank() && state.searchResult != null -> {
-                    val matchingIds = state.searchResult.hits.map { it.entry.id }.toSet()
-                    state.entries.filter { it.id in matchingIds }
-                }
-
-                else -> when (selectedFilter) {
-                    ArchiveFilter.ALL -> state.entries.sortedWith(
-                        compareByDescending<Entry> { it.isPinned }
-                            .thenByDescending { it.originalCreatedAt }
+    } else {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(padding),
+            contentPadding = PaddingValues(horizontal = FioSpace.s4, vertical = FioSpace.s5),
+            verticalArrangement = Arrangement.spacedBy(FioSpace.s1),
+        ) {
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        "Arquivo",
+                        style = MaterialTheme.typography.headlineMedium,
+                        modifier = Modifier.semantics {
+                            heading()
+                            contentDescription = "Tela Arquivo"
+                        },
                     )
-                    ArchiveFilter.PINNED -> state.entries.filter { it.isPinned }
-                    ArchiveFilter.FAVORITES -> state.entries.filter { it.isFavorite }
-                    ArchiveFilter.RETURNED -> state.entries.filter { it.returnCount > 0 || it.lastReturnedAt != null }
-                }
-            }
-
-            if (!state.loading && displayedEntries.isEmpty()) {
-                item {
-                    Column(modifier = Modifier.padding(vertical = FioSpace.s6), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text = if (state.searchTerms.isNotBlank()) "Nenhuma lembrança encontrada para esta busca." else "Nenhuma lembrança nesta seção.",
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(top = FioSpace.s4),
-                        )
-                    }
-                }
-            } else {
-                val grouped = displayedEntries.groupBy { groupKey(it) }
-                grouped.forEach { (label, entries) ->
-                    item {
-                        Column(modifier = Modifier.padding(top = FioSpace.s4, bottom = FioSpace.s2)) {
+                    // Toggle Button
+                    Row(
+                        modifier = Modifier
+                            .background(
+                                color = if (cosmic) Color(0x660D282B) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                                shape = RoundedCornerShape(16.dp),
+                            )
+                            .border(
+                                width = 1.dp,
+                                color = if (cosmic) CosmicGoldBorder.copy(alpha = 0.4f) else MaterialTheme.colorScheme.outlineVariant,
+                                shape = RoundedCornerShape(16.dp),
+                            )
+                            .padding(horizontal = 4.dp, vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(if (cosmic) Color(0xD91E4447) else MaterialTheme.colorScheme.primaryContainer)
+                                .padding(horizontal = 10.dp, vertical = 4.dp),
+                        ) {
                             Text(
-                                text = label,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = if (FioThemeContext.current.isCosmic) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                "Lista",
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+                                color = if (cosmic) CosmicGoldSoft else MaterialTheme.colorScheme.onPrimaryContainer,
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable { viewMode = ArchiveViewMode.UNIVERSE }
+                                .padding(horizontal = 10.dp, vertical = 4.dp),
+                        ) {
+                            Text(
+                                "Universo",
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }
-                    items(entries, key = { it.id }) { entry ->
-                        ArchiveRow(
-                            entry = entry,
-                            onOpen = { reading = entry },
+                }
+            }
+
+            item {
+                Column(modifier = Modifier.fillMaxWidth().padding(vertical = FioSpace.s2)) {
+                    androidx.compose.material3.OutlinedTextField(
+                        value = state.searchTerms,
+                        onValueChange = { viewModel.onSearchChanged(it) },
+                        placeholder = { Text("Buscar nas suas palavras...", style = MaterialTheme.typography.bodyMedium) },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(FioRadius.md),
+                        singleLine = true,
+                        trailingIcon = {
+                            if (state.searchTerms.isNotBlank()) {
+                                Text(
+                                    text = "✕",
+                                    modifier = Modifier
+                                        .clickable { viewModel.onSearchChanged("") }
+                                        .padding(8.dp),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                            }
+                        },
+                    )
+                }
+            }
+
+            item {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = FioSpace.s2),
+                    horizontalArrangement = Arrangement.spacedBy(FioSpace.s2),
+                ) {
+                    ArchiveFilter.values().forEach { filter ->
+                        androidx.compose.material3.FilterChip(
+                            selected = selectedFilter == filter,
+                            onClick = { selectedFilter = filter },
+                            label = { Text(filter.label, style = MaterialTheme.typography.labelSmall) },
                         )
-                        if (!FioThemeContext.current.isCosmic) {
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 0.5.dp)
+                    }
+                }
+            }
+
+            if (state.loading) item { CircularProgressIndicator() }
+            if (state.archiveError) {
+                item { Text("O Arquivo não pôde ser aberto com segurança. Nada foi apagado.", color = MaterialTheme.colorScheme.error) }
+            } else {
+                if (!state.loading && displayedEntries.isEmpty()) {
+                    item {
+                        Column(modifier = Modifier.padding(vertical = FioSpace.s6), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = if (state.searchTerms.isNotBlank()) "Nenhuma lembrança encontrada para esta busca." else "Nenhuma lembrança nesta seção.",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = FioSpace.s4),
+                            )
+                        }
+                    }
+                } else {
+                    val grouped = displayedEntries.groupBy { groupKey(it) }
+                    grouped.forEach { (label, entries) ->
+                        item {
+                            Column(modifier = Modifier.padding(top = FioSpace.s4, bottom = FioSpace.s2)) {
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = if (FioThemeContext.current.isCosmic) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                )
+                            }
+                        }
+                        items(entries, key = { it.id }) { entry ->
+                            ArchiveRow(
+                                entry = entry,
+                                onOpen = { reading = entry },
+                            )
+                            if (!FioThemeContext.current.isCosmic) {
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 0.5.dp)
+                            }
                         }
                     }
                 }
             }
+            item { Spacer(Modifier.height(FioSpace.s5)) }
         }
-        item { Spacer(Modifier.height(FioSpace.s5)) }
     }
 }
 

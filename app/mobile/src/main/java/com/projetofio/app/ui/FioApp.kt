@@ -54,7 +54,11 @@ import com.projetofio.app.ui.theme.CosmicGoldSoft
 import com.projetofio.app.ui.theme.CosmicOnSurfaceVariant
 import com.projetofio.app.ui.theme.CosmicOutlineVariant
 
-private enum class MainSurface { HOME, ARCHIVE, SETTINGS }
+import com.projetofio.app.ui.profile.OnboardingDialog
+import com.projetofio.app.ui.profile.ProfileScreen
+import com.projetofio.app.ui.profile.UserProfileStore
+
+private enum class MainSurface { HOME, ARCHIVE, PROFILE, SETTINGS }
 
 @Composable
 fun FioApp(
@@ -74,6 +78,12 @@ fun FioApp(
     var surface by remember { mutableStateOf(MainSurface.HOME) }
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val userProfileStore = remember { UserProfileStore(context) }
+    var userProfile by remember { mutableStateOf(userProfileStore.loadProfile()) }
+    var showOnboarding by remember { mutableStateOf(!userProfileStore.isConfigured()) }
+    var showEditProfile by remember { mutableStateOf(false) }
+
     val isSaved = state.savedNotice
     LaunchedEffect(isSaved) {
         if (isSaved) {
@@ -91,6 +101,18 @@ fun FioApp(
             onNeverReturn = viewModel::neverReturnOpened,
         )
         return
+    }
+
+    if (showOnboarding || showEditProfile) {
+        OnboardingDialog(
+            onDismiss = if (showEditProfile) { { showEditProfile = false } } else null,
+            onSaveProfile = { profile ->
+                userProfileStore.saveProfile(profile)
+                userProfile = profile
+                showOnboarding = false
+                showEditProfile = false
+            },
+        )
     }
 
     Scaffold(
@@ -119,6 +141,12 @@ fun FioApp(
                 viewModel = viewModel,
                 padding = padding,
                 onOpenSettings = { surface = MainSurface.SETTINGS },
+            )
+            MainSurface.PROFILE -> ProfileScreen(
+                state = state,
+                profile = userProfile,
+                padding = padding,
+                onEditProfile = { showEditProfile = true },
             )
             MainSurface.SETTINGS -> SettingsScreen(
                 state = state,
@@ -149,6 +177,7 @@ private fun FioPrimaryNavigation(
     val destinations = listOf(
         Triple(MainSurface.HOME, "Início", R.drawable.ic_write),
         Triple(MainSurface.ARCHIVE, "Arquivo", R.drawable.ic_archive),
+        Triple(MainSurface.PROFILE, "Você", R.drawable.ic_user),
         Triple(MainSurface.SETTINGS, "Ajustes", R.drawable.ic_settings),
     )
 
@@ -202,7 +231,7 @@ private fun CosmicNavigationBar(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 16.dp, end = 16.dp, bottom = 14.dp, top = 4.dp),
+            .padding(start = 12.dp, end = 12.dp, bottom = 14.dp, top = 4.dp),
         contentAlignment = Alignment.Center,
     ) {
         Surface(
@@ -237,7 +266,7 @@ private fun CosmicNavigationBar(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                    .padding(horizontal = 6.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -248,7 +277,7 @@ private fun CosmicNavigationBar(
                         verticalArrangement = Arrangement.Center,
                         modifier = Modifier
                             .clickable(onClick = { onSelect(destination) })
-                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                            .padding(horizontal = 4.dp, vertical = 3.dp)
                             .semantics(mergeDescendants = true) {
                                 contentDescription = "Abrir $label"
                             },
@@ -270,25 +299,25 @@ private fun CosmicNavigationBar(
                                         BorderStroke(1.dp, CosmicGoldBorder.copy(alpha = 0.90f)),
                                         shape = RoundedCornerShape(18.dp),
                                     )
-                                    .padding(horizontal = 22.dp, vertical = 6.dp),
+                                    .padding(horizontal = 14.dp, vertical = 6.dp),
                             ) {
                                 Icon(
                                     painter = painterResource(icon),
                                     contentDescription = null,
                                     tint = CosmicGoldSoft,
-                                    modifier = Modifier.height(21.dp).width(21.dp),
+                                    modifier = Modifier.height(20.dp).width(20.dp),
                                 )
                             }
                         } else {
                             Box(
                                 contentAlignment = Alignment.Center,
-                                modifier = Modifier.padding(horizontal = 22.dp, vertical = 6.dp),
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
                             ) {
                                 Icon(
                                     painter = painterResource(icon),
                                     contentDescription = null,
                                     tint = CosmicOnSurfaceVariant.copy(alpha = 0.70f),
-                                    modifier = Modifier.height(21.dp).width(21.dp),
+                                    modifier = Modifier.height(20.dp).width(20.dp),
                                 )
                             }
                         }
@@ -297,7 +326,7 @@ private fun CosmicNavigationBar(
                             text = label,
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontWeight = if (isSelected) androidx.compose.ui.text.font.FontWeight.Medium else androidx.compose.ui.text.font.FontWeight.Normal,
-                                fontSize = 11.5.sp,
+                                fontSize = 11.sp,
                             ),
                             color = if (isSelected) CosmicGoldSoft else CosmicOnSurfaceVariant.copy(alpha = 0.70f),
                         )

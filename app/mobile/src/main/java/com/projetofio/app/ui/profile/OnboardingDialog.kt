@@ -1,0 +1,250 @@
+﻿package com.projetofio.app.ui.profile
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.projetofio.app.ui.theme.CosmicBackground
+import com.projetofio.app.ui.theme.CosmicGoldBorder
+import com.projetofio.app.ui.theme.CosmicGoldSoft
+import com.projetofio.app.ui.theme.CosmicOnBackground
+import com.projetofio.app.ui.theme.CosmicOnSurfaceVariant
+import com.projetofio.app.ui.theme.FioRadius
+import com.projetofio.app.ui.theme.FioSpace
+import com.projetofio.app.ui.theme.FioThemeContext
+
+@Composable
+internal fun OnboardingDialog(
+    onDismiss: (() -> Unit)? = null,
+    onSaveProfile: (UserProfile) -> Unit,
+) {
+    val cosmic = FioThemeContext.current.isCosmic
+    var firstName by remember { mutableStateOf("") }
+    var lastName by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+
+    val canSubmit = firstName.isNotBlank() && lastName.isNotBlank() && email.isNotBlank()
+
+    Dialog(
+        onDismissRequest = { onDismiss?.invoke() },
+        properties = DialogProperties(
+            dismissOnBackPress = onDismiss != null,
+            dismissOnClickOutside = onDismiss != null,
+            usePlatformDefaultWidth = false,
+        ),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(0.92f)
+                .padding(vertical = FioSpace.s4)
+                .background(
+                    brush = if (cosmic) {
+                        Brush.verticalGradient(
+                            listOf(
+                                Color(0xF00F292C),
+                                Color(0xF5081E21),
+                            ),
+                        )
+                    } else {
+                        Brush.verticalGradient(
+                            listOf(
+                                MaterialTheme.colorScheme.surface,
+                                MaterialTheme.colorScheme.surface,
+                            ),
+                        )
+                    },
+                    shape = RoundedCornerShape(24.dp),
+                )
+                .border(
+                    width = 1.dp,
+                    brush = if (cosmic) {
+                        Brush.verticalGradient(
+                            listOf(
+                                CosmicGoldBorder.copy(alpha = 0.8f),
+                                CosmicGoldSoft.copy(alpha = 0.4f),
+                            ),
+                        )
+                    } else {
+                        Brush.verticalGradient(
+                            listOf(
+                                MaterialTheme.colorScheme.outlineVariant,
+                                MaterialTheme.colorScheme.outlineVariant,
+                            ),
+                        )
+                    },
+                    shape = RoundedCornerShape(24.dp),
+                )
+                .padding(horizontal = FioSpace.s5, vertical = FioSpace.s6),
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                // Header
+                Text(
+                    text = "Fio",
+                    style = MaterialTheme.typography.displaySmall,
+                    color = if (cosmic) CosmicGoldSoft else MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.semantics { heading() },
+                )
+                Spacer(Modifier.height(FioSpace.s2))
+                Text(
+                    text = "Antes de guardar suas memórias, conte um pouco sobre você.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (cosmic) CosmicOnBackground else MaterialTheme.colorScheme.onSurface,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                )
+
+                Spacer(Modifier.height(FioSpace.s5))
+
+                // Input fields
+                val textFieldColors = if (cosmic) {
+                    OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = CosmicGoldSoft,
+                        unfocusedBorderColor = CosmicGoldBorder.copy(alpha = 0.5f),
+                        focusedLabelColor = CosmicGoldSoft,
+                        unfocusedLabelColor = CosmicOnSurfaceVariant,
+                        focusedTextColor = CosmicOnBackground,
+                        unfocusedTextColor = CosmicOnBackground,
+                        cursorColor = CosmicGoldSoft,
+                    )
+                } else {
+                    OutlinedTextFieldDefaults.colors()
+                }
+
+                OutlinedTextField(
+                    value = firstName,
+                    onValueChange = {
+                        firstName = it
+                        errorMessage = null
+                    },
+                    label = { Text("Nome") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                    colors = textFieldColors,
+                    shape = RoundedCornerShape(FioRadius.md),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                Spacer(Modifier.height(FioSpace.s3))
+
+                OutlinedTextField(
+                    value = lastName,
+                    onValueChange = {
+                        lastName = it
+                        errorMessage = null
+                    },
+                    label = { Text("Sobrenome") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                    colors = textFieldColors,
+                    shape = RoundedCornerShape(FioRadius.md),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                Spacer(Modifier.height(FioSpace.s3))
+
+                OutlinedTextField(
+                    value = email,
+                    onValueChange = {
+                        email = it
+                        errorMessage = null
+                    },
+                    label = { Text("Email") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                    colors = textFieldColors,
+                    shape = RoundedCornerShape(FioRadius.md),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                errorMessage?.let { error ->
+                    Spacer(Modifier.height(FioSpace.s2))
+                    Text(
+                        text = error,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+
+                Spacer(Modifier.height(FioSpace.s6))
+
+                // Submit button
+                Button(
+                    onClick = {
+                        if (!canSubmit) {
+                            errorMessage = "Preencha todos os campos para continuar."
+                        } else {
+                            onSaveProfile(
+                                UserProfile(
+                                    firstName = firstName.trim(),
+                                    lastName = lastName.trim(),
+                                    email = email.trim(),
+                                ),
+                            )
+                        }
+                    },
+                    enabled = canSubmit,
+                    shape = RoundedCornerShape(32.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (cosmic) {
+                            if (canSubmit) Color(0xD91E4447) else Color(0x660B2023)
+                        } else MaterialTheme.colorScheme.primary,
+                        contentColor = if (cosmic) {
+                            if (canSubmit) CosmicGoldSoft else CosmicOnSurfaceVariant.copy(alpha = 0.50f)
+                        } else MaterialTheme.colorScheme.onPrimary,
+                        disabledContainerColor = if (cosmic) Color(0x660B2023) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                        disabledContentColor = if (cosmic) CosmicOnSurfaceVariant.copy(alpha = 0.50f) else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.40f),
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 52.dp),
+                ) {
+                    Text(
+                        text = "Entrar no Fio",
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.Medium,
+                            letterSpacing = 0.5.sp,
+                        ),
+                    )
+                }
+            }
+        }
+    }
+}
