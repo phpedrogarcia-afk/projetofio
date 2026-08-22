@@ -125,12 +125,12 @@ internal fun CosmicOrnament(
                     val x1 = left + inset
                     val x2 = right - inset
                     // Step terrace line
-                    drawLine(line.copy(alpha = .70f), Offset(x1, y), Offset(x2, y), fine.width)
+                    drawLine(line.copy(alpha = .45f), Offset(x1, y), Offset(x2, y), fine.width)
                     // Step risers
                     if (i < steps - 1) {
                         val nextY = baseY - (baseY - topY) * ((i + 1).toFloat() / steps)
-                        drawLine(line.copy(alpha = .45f), Offset(x1, y), Offset(x1, nextY), fine.width)
-                        drawLine(line.copy(alpha = .45f), Offset(x2, y), Offset(x2, nextY), fine.width)
+                        drawLine(line.copy(alpha = .25f), Offset(x1, y), Offset(x1, nextY), fine.width)
+                        drawLine(line.copy(alpha = .25f), Offset(x2, y), Offset(x2, nextY), fine.width)
                     }
                 }
                 // Central staircase
@@ -138,29 +138,22 @@ internal fun CosmicOrnament(
                     val progress = i.toFloat() / steps
                     val y = baseY - (baseY - topY) * progress
                     val stairHalfWidth = (size.width * .12f) * (1f - progress * 0.45f)
-                    drawLine(line.copy(alpha = .85f), Offset(centerX - stairHalfWidth, y), Offset(centerX + stairHalfWidth, y), fine.width)
+                    drawLine(line.copy(alpha = .55f), Offset(centerX - stairHalfWidth, y), Offset(centerX + stairHalfWidth, y), fine.width)
                 }
                 // Stairway lateral borders
-                drawLine(line.copy(alpha = .70f), Offset(centerX - size.width * .12f, baseY), Offset(centerX - size.width * .06f, topY), fine.width)
-                drawLine(line.copy(alpha = .70f), Offset(centerX + size.width * .12f, baseY), Offset(centerX + size.width * .06f, topY), fine.width)
+                drawLine(line.copy(alpha = .40f), Offset(centerX - size.width * .12f, baseY), Offset(centerX - size.width * .06f, topY), fine.width)
+                drawLine(line.copy(alpha = .40f), Offset(centerX + size.width * .12f, baseY), Offset(centerX + size.width * .06f, topY), fine.width)
                 // Summit temple platform
-                val templeWidth = size.width * .16f
-                val templeHeight = size.height * .08f
+                val templeWidth = size.width * .14f
+                val templeHeight = size.height * .06f
                 drawRect(
-                    color = line.copy(alpha = .75f),
+                    color = line.copy(alpha = .50f),
                     topLeft = Offset(centerX - templeWidth * .5f, topY - templeHeight),
                     size = androidx.compose.ui.geometry.Size(templeWidth, templeHeight),
                     style = fine,
                 )
-                // Summit radiant star
-                val starCenter = Offset(centerX, topY - templeHeight - size.height * .06f)
-                drawCircle(CosmicGoldSoft.copy(alpha = .95f), radius * .09f, starCenter)
-                val starR = radius * .38f
-                drawLine(CosmicGoldSoft.copy(alpha = .75f), starCenter - Offset(starR, 0f), starCenter + Offset(starR, 0f), fine.width * 1.2f)
-                drawLine(CosmicGoldSoft.copy(alpha = .75f), starCenter - Offset(0f, starR), starCenter + Offset(0f, starR), fine.width * 1.2f)
-                val starDiag = starR * .5f
-                drawLine(CosmicGoldSoft.copy(alpha = .50f), starCenter - Offset(starDiag, starDiag), starCenter + Offset(starDiag, starDiag), fine.width)
-                drawLine(CosmicGoldSoft.copy(alpha = .50f), starCenter - Offset(starDiag, -starDiag), starCenter + Offset(starDiag, -starDiag), fine.width)
+                // Delicate apex point
+                drawCircle(CosmicGoldSoft.copy(alpha = .60f), radius * .04f, Offset(centerX, topY - templeHeight - size.height * .02f))
             }
             CosmicOrnament.ASTROLABE_RING -> {
                 // Concentric calibrated astrolabe ring with degree ticks and radiant star
