@@ -1,0 +1,192 @@
+package com.projetofio.app.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import com.projetofio.app.ui.theme.FioSpace
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun TemporalLockDialog(
+    current: Instant? = null,
+    onDismiss: () -> Unit,
+    onSelect: (Instant?) -> Unit,
+) {
+    var selectedDaysAhead by remember { mutableStateOf<Long?>(30L) }
+    var customDate by remember { mutableStateOf<LocalDate?>(null) }
+    var showDatePicker by remember { mutableStateOf(false) }
+
+    val today = LocalDate.now()
+    val chosenDate = customDate ?: today.plusDays(selectedDaysAhead ?: 30L)
+    val formatter = DateTimeFormatter.ofPattern("d 'de' MMMM 'de' yyyy", Locale.forLanguageTag("pt-BR"))
+    val isFuture = chosenDate.isAfter(today)
+
+    if (showDatePicker) {
+        val initialDate = customDate ?: today.plusDays(30L)
+        val datePickerState = rememberDatePickerState(
+            initialSelectedDateMillis = datePickerMillis(initialDate),
+        )
+        val selectedPickerDate = datePickerState.selectedDateMillis?.let(::datePickerDate)
+        val isPickerDateFuture = selectedPickerDate?.isAfter(today) == true
+
+        DatePickerDialog(
+            onDismissRequest = { showDatePicker = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        selectedPickerDate?.let { date ->
+                            if (date.isAfter(today)) {
+                                customDate = date
+                                selectedDaysAhead = null
+                            }
+                        }
+                        showDatePicker = false
+                    },
+                    enabled = isPickerDateFuture,
+                ) {
+                    Text("Escolher")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDatePicker = false }) {
+                    Text("Cancelar")
+                }
+            },
+        ) {
+            Column {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                        .padding(horizontal = FioSpace.s5, vertical = FioSpace.s4),
+                ) {
+                    Text(
+                        "Escolher data do lacre",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        selectedPickerDate?.format(formatter) ?: "Escolha um dia",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier
+                            .padding(top = FioSpace.s1)
+                            .testTag("fio-lock-date-picker-headline"),
+                    )
+                    if (selectedPickerDate != null && !isPickerDateFuture) {
+                        Text(
+                            "O lacre exige uma data futura.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.padding(top = FioSpace.s1),
+                        )
+                    }
+                }
+                DatePicker(
+                    state = datePickerState,
+                    showModeToggle = false,
+                    title = null,
+                    headline = null,
+                )
+            }
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Lacrar no tempo") },
+        text = {
+            Column {
+                Text(
+                    text = "Ao lacrar, você não poderá abrir esta nota nem ler seu conteúdo até a data definida.",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Spacer(Modifier.height(FioSpace.s4))
+                Text(
+                    text = "Duração do lacre:",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Spacer(Modifier.height(FioSpace.s2))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    listOf(7L to "1 sem", 30L to "1 mês", 90L to "3 meses", 365L to "1 ano").forEach { (days, label) ->
+                        FilterChip(
+                            selected = selectedDaysAhead == days,
+                            onClick = {
+                                selectedDaysAhead = days
+                                customDate = null
+                            },
+                            label = { Text(label, style = MaterialTheme.typography.labelSmall) },
+                        )
+                    }
+                }
+                Spacer(Modifier.height(FioSpace.s2))
+                OutlinedButton(
+                    onClick = { showDatePicker = true },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        if (customDate != null) "Data escolhida: ${customDate!!.format(formatter)}" else "Escolher outra data...",
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                }
+                Spacer(Modifier.height(FioSpace.s3))
+                Text(
+                    text = "Abre em: ${chosenDate.format(formatter)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.tertiary,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    val instant = chosenDate.atStartOfDay(ZoneId.systemDefault()).toInstant()
+                    onSelect(instant)
+                },
+                enabled = isFuture,
+            ) {
+                Text("Confirmar lacre")
+            }
+        },
+        dismissButton = {
+            Row {
+                if (current != null) {
+                    TextButton(onClick = { onSelect(null) }) { Text("Remover lacre") }
+                }
+                TextButton(onClick = onDismiss) { Text("Cancelar") }
+            }
+        },
+    )
+}
