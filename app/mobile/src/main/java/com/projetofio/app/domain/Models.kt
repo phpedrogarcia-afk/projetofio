@@ -3,7 +3,7 @@ package com.projetofio.app.domain
 import java.time.Instant
 import java.time.LocalDate
 
-const val CURRENT_RECORD_SCHEMA_VERSION = 4
+const val CURRENT_RECORD_SCHEMA_VERSION = 5
 const val RECENTLY_DELETED_RETENTION_DAYS = 30L
 
 /**
@@ -72,11 +72,13 @@ data class Entry(
     val deletedAt: Instant? = null,
     val purgeAfter: Instant? = null,
     // FIO-P19 A1: requested delivery window. Both are null for organic entries.
-    // When set, the engine treats this entry as a priority candidate within the window.
-    // If the window expires without a safe delivery, both fields are cleared and the
-    // entry returns to the organic ELIGIBLE pool — nothing is delivered by force.
     val requestedWindowStart: Instant? = null,
     val requestedWindowEnd: Instant? = null,
+    // FIO-PRODUCT-COMPLETION-01: explicit actions & lifecycle states
+    val isFavorite: Boolean = false,
+    val isPinned: Boolean = false,
+    val lockedUntil: Instant? = null,
+    val expiresAt: Instant? = null,
     val schemaVersion: Int = CURRENT_RECORD_SCHEMA_VERSION,
 ) {
     init {
@@ -94,7 +96,30 @@ data class Entry(
             }
         }
     }
+
+    fun isLocked(now: Instant = Instant.now()): Boolean = lockedUntil != null && now.isBefore(lockedUntil)
+
+    fun isExpired(now: Instant = Instant.now()): Boolean = expiresAt != null && now.isAfter(expiresAt)
 }
+
+/**
+ * Separate layer for thoughts added after writing the original entry.
+ * Preserves the autobiographical original byte-for-byte.
+ */
+data class EntryObservation(
+    val id: String,
+    val entryId: String,
+    val createdAt: Instant,
+    val content: String,
+    val schemaVersion: Int = CURRENT_RECORD_SCHEMA_VERSION,
+) {
+    init {
+        require(id.isNotBlank())
+        require(entryId.isNotBlank())
+        require(content.isNotBlank())
+    }
+}
+
 
 
 data class ImportBatch(

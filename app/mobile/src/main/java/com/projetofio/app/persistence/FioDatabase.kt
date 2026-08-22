@@ -13,13 +13,15 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         ReturnEntity::class,
         ImportBatchEntity::class,
         ImportBatchItemEntity::class,
+        EntryObservationEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = true,
 )
 abstract class FioDatabase : RoomDatabase() {
     abstract fun fioDao(): FioDao
 }
+
 
 val MIGRATION_1_2 = object : Migration(1, 2) {
     override fun migrate(db: SupportSQLiteDatabase) {
@@ -113,4 +115,32 @@ val MIGRATION_3_4 = object : Migration(3, 4) {
         db.execSQL("CREATE INDEX IF NOT EXISTS index_entries_purge_after ON entries(purge_after)")
     }
 }
+
+val MIGRATION_4_5 = object : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE entries ADD COLUMN is_favorite INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE entries ADD COLUMN is_pinned INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE entries ADD COLUMN locked_until INTEGER")
+        db.execSQL("ALTER TABLE entries ADD COLUMN expires_at INTEGER")
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_entries_is_favorite ON entries(is_favorite)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_entries_is_pinned ON entries(is_pinned)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_entries_locked_until ON entries(locked_until)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_entries_expires_at ON entries(expires_at)")
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS entry_observations (
+                id TEXT NOT NULL PRIMARY KEY,
+                entry_id TEXT NOT NULL,
+                created_at INTEGER NOT NULL,
+                content_envelope BLOB NOT NULL,
+                schema_version INTEGER NOT NULL,
+                FOREIGN KEY(entry_id) REFERENCES entries(id) ON UPDATE NO ACTION ON DELETE CASCADE
+            )
+            """.trimIndent(),
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_entry_observations_entry_id ON entry_observations(entry_id)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_entry_observations_created_at ON entry_observations(created_at)")
+    }
+}
+
 

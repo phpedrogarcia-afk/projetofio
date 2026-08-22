@@ -46,8 +46,9 @@ abstract class FioDao {
     @Query("UPDATE entries SET deleted_at = :deletedAt, purge_after = :purgeAfter, updated_at = :deletedAt WHERE id = :id AND deleted_at IS NULL")
     abstract suspend fun softDelete(id: String, deletedAt: Long, purgeAfter: Long): Int
 
-    @Query("UPDATE entries SET deleted_at = NULL, purge_after = NULL, updated_at = :recoveredAt WHERE id = :id AND deleted_at IS NOT NULL")
+    @Query("UPDATE entries SET deleted_at = NULL, purge_after = NULL, expires_at = NULL, updated_at = :recoveredAt WHERE id = :id AND deleted_at IS NOT NULL")
     abstract suspend fun recover(id: String, recoveredAt: Long): Int
+
 
     @Query("DELETE FROM entries WHERE id = :id AND deleted_at IS NOT NULL")
     abstract suspend fun purge(id: String): Int
@@ -161,6 +162,31 @@ abstract class FioDao {
         return RollbackRows(rolledBack, returnIds.distinct(), edited)
     }
 
-    @Query("SELECT (SELECT COUNT(*) FROM entries) + (SELECT COUNT(*) FROM drafts) + (SELECT COUNT(*) FROM import_batches WHERE source_file_name_envelope IS NOT NULL)")
+    @Query("SELECT (SELECT COUNT(*) FROM entries) + (SELECT COUNT(*) FROM drafts) + (SELECT COUNT(*) FROM import_batches WHERE source_file_name_envelope IS NOT NULL) + (SELECT COUNT(*) FROM entry_observations)")
     abstract fun encryptedRecordCount(): Int
+
+    @Query("UPDATE entries SET is_favorite = :isFavorite, updated_at = :updatedAt WHERE id = :id AND deleted_at IS NULL")
+    abstract suspend fun updateFavorite(id: String, isFavorite: Boolean, updatedAt: Long): Int
+
+    @Query("UPDATE entries SET is_pinned = :isPinned, updated_at = :updatedAt WHERE id = :id AND deleted_at IS NULL")
+    abstract suspend fun updatePinned(id: String, isPinned: Boolean, updatedAt: Long): Int
+
+    @Query("UPDATE entries SET locked_until = :lockedUntil, updated_at = :updatedAt WHERE id = :id AND deleted_at IS NULL")
+    abstract suspend fun lockEntry(id: String, lockedUntil: Long, updatedAt: Long): Int
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    abstract suspend fun insertObservation(observation: EntryObservationEntity)
+
+    @Query("SELECT * FROM entry_observations WHERE entry_id = :entryId ORDER BY created_at ASC, id ASC")
+    abstract fun observeObservations(entryId: String): Flow<List<EntryObservationEntity>>
+
+    @Query("SELECT * FROM entry_observations WHERE entry_id = :entryId ORDER BY created_at ASC, id ASC")
+    abstract suspend fun loadObservations(entryId: String): List<EntryObservationEntity>
+
+    @Query("DELETE FROM entry_observations WHERE id = :id")
+    abstract suspend fun deleteObservation(id: String): Int
+
+    @Query("UPDATE entries SET deleted_at = :now, purge_after = :purgeAfter, updated_at = :now WHERE expires_at IS NOT NULL AND expires_at <= :now AND deleted_at IS NULL")
+    abstract suspend fun trashExpiredEphemeral(now: Long, purgeAfter: Long): Int
 }
+

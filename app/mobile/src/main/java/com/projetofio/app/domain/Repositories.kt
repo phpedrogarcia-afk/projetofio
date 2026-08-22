@@ -17,7 +17,15 @@ interface FioRepository {
     suspend fun purgeExpired(nowMillis: Long): Int
     suspend fun loadSettings(): AppSettings
     suspend fun saveSettings(settings: AppSettings)
+    suspend fun setFavorite(id: String, isFavorite: Boolean)
+    suspend fun setPinned(id: String, isPinned: Boolean)
+    suspend fun lockEntry(id: String, lockedUntilMillis: Long)
+    suspend fun addObservation(observation: EntryObservation)
+    suspend fun loadObservations(entryId: String): List<EntryObservation>
+    fun observeObservations(entryId: String): Flow<List<EntryObservation>>
+    suspend fun processExpiredEphemeralEntries(nowMillis: Long): Int
 }
+
 
 interface ReturnRepository {
     suspend fun loadReturnHistory(): List<ReturnAttempt>

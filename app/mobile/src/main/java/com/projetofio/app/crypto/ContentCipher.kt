@@ -5,7 +5,9 @@ enum class RecordKind(val wireName: String) {
     DRAFT("draft"),
     IMPORT_FINGERPRINT("import-fingerprint"),
     IMPORT_SOURCE_FILE("import-source-file"),
+    OBSERVATION("observation"),
 }
+
 
 interface ContentCipher {
     fun seal(plaintext: String, kind: RecordKind, recordId: String, schemaVersion: Int): ByteArray

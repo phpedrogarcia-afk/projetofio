@@ -11,6 +11,10 @@ import androidx.room.ForeignKey
     indices = [
         Index(value = ["deleted_at", "original_created_at"]),
         Index(value = ["purge_after"]),
+        Index(value = ["is_favorite"]),
+        Index(value = ["is_pinned"]),
+        Index(value = ["locked_until"]),
+        Index(value = ["expires_at"]),
     ],
 )
 data class EntryEntity(
@@ -24,17 +28,44 @@ data class EntryEntity(
     @ColumnInfo(name = "content_format") val contentFormat: String,
     @ColumnInfo(name = "return_mode") val returnMode: String,
     @ColumnInfo(name = "last_returned_at") val lastReturnedAt: Long? = null,
+
     @ColumnInfo(name = "return_count", defaultValue = "0") val returnCount: Int = 0,
     @ColumnInfo(name = "import_batch_id") val importBatchId: String? = null,
     @ColumnInfo(name = "import_fingerprint_envelope", typeAffinity = ColumnInfo.BLOB) val importFingerprintEnvelope: ByteArray? = null,
     @ColumnInfo(name = "deleted_at") val deletedAt: Long?,
     @ColumnInfo(name = "purge_after") val purgeAfter: Long?,
-    // FIO-P19 A1: requested delivery window. NULL for organic (Someday) entries.
-    // Schema 4 adds these two columns via additive MIGRATION_3_4.
     @ColumnInfo(name = "requested_window_start") val requestedWindowStart: Long? = null,
     @ColumnInfo(name = "requested_window_end") val requestedWindowEnd: Long? = null,
+    @ColumnInfo(name = "is_favorite", defaultValue = "0") val isFavorite: Boolean = false,
+    @ColumnInfo(name = "is_pinned", defaultValue = "0") val isPinned: Boolean = false,
+    @ColumnInfo(name = "locked_until") val lockedUntil: Long? = null,
+    @ColumnInfo(name = "expires_at") val expiresAt: Long? = null,
     @ColumnInfo(name = "schema_version") val schemaVersion: Int,
 )
+
+@Entity(
+    tableName = "entry_observations",
+    foreignKeys = [
+        ForeignKey(
+            entity = EntryEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["entry_id"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [
+        Index(value = ["entry_id"]),
+        Index(value = ["created_at"]),
+    ],
+)
+data class EntryObservationEntity(
+    @PrimaryKey val id: String,
+    @ColumnInfo(name = "entry_id") val entryId: String,
+    @ColumnInfo(name = "created_at") val createdAt: Long,
+    @ColumnInfo(name = "content_envelope", typeAffinity = ColumnInfo.BLOB) val contentEnvelope: ByteArray,
+    @ColumnInfo(name = "schema_version") val schemaVersion: Int,
+)
+
 
 
 

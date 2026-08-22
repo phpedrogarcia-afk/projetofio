@@ -26,7 +26,9 @@ import com.projetofio.app.domain.ReturnRepository
 import com.projetofio.app.domain.ReturnState
 import com.projetofio.app.domain.ReturnMode
 import com.projetofio.app.domain.SearchRepository
+import com.projetofio.app.domain.RECENTLY_DELETED_RETENTION_DAYS
 import java.time.Clock
+
 import java.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -105,6 +107,60 @@ class RoomFioRepository(
 
     override suspend fun saveSettings(settings: AppSettings) = io { dao.upsertSettings(settings.toEntity()) }
 
+    override suspend fun setFavorite(id: String, isFavorite: Boolean) = io {
+        check(dao.updateFavorite(id, isFavorite, clock.millis()) == 1) { "Entry is unavailable for favorite toggle" }
+    }
+
+    override suspend fun setPinned(id: String, isPinned: Boolean) = io {
+        check(dao.updatePinned(id, isPinned, clock.millis()) == 1) { "Entry is unavailable for pin toggle" }
+    }
+
+    override suspend fun lockEntry(id: String, lockedUntilMillis: Long) = io {
+        check(dao.lockEntry(id, lockedUntilMillis, clock.millis()) == 1) { "Entry is unavailable for lock" }
+    }
+
+    override suspend fun addObservation(observation: com.projetofio.app.domain.EntryObservation) = io {
+        dao.insertObservation(
+            EntryObservationEntity(
+                id = observation.id,
+                entryId = observation.entryId,
+                createdAt = observation.createdAt.toEpochMilli(),
+                contentEnvelope = cipher.seal(observation.content, RecordKind.OBSERVATION, observation.id, observation.schemaVersion),
+                schemaVersion = observation.schemaVersion,
+            ),
+        )
+    }
+
+    override suspend fun loadObservations(entryId: String): List<com.projetofio.app.domain.EntryObservation> = io {
+        dao.loadObservations(entryId).map { row ->
+            com.projetofio.app.domain.EntryObservation(
+                id = row.id,
+                entryId = row.entryId,
+                createdAt = Instant.ofEpochMilli(row.createdAt),
+                content = cipher.open(row.contentEnvelope, RecordKind.OBSERVATION, row.id, row.schemaVersion),
+                schemaVersion = row.schemaVersion,
+            )
+        }
+    }
+
+    override fun observeObservations(entryId: String): Flow<List<com.projetofio.app.domain.EntryObservation>> = dao.observeObservations(entryId)
+        .map { rows ->
+            rows.map { row ->
+                com.projetofio.app.domain.EntryObservation(
+                    id = row.id,
+                    entryId = row.entryId,
+                    createdAt = Instant.ofEpochMilli(row.createdAt),
+                    content = cipher.open(row.contentEnvelope, RecordKind.OBSERVATION, row.id, row.schemaVersion),
+                    schemaVersion = row.schemaVersion,
+                )
+            }
+        }
+        .flowOn(Dispatchers.IO)
+
+    override suspend fun processExpiredEphemeralEntries(nowMillis: Long): Int = io {
+        dao.trashExpiredEphemeral(nowMillis, nowMillis + (RECENTLY_DELETED_RETENTION_DAYS * 86_400_000L))
+    }
+
     private fun encryptEntry(entry: Entry): EntryEntity = EntryEntity(
         id = entry.id,
         createdAt = entry.createdAt.toEpochMilli(),
@@ -125,6 +181,10 @@ class RoomFioRepository(
         purgeAfter = entry.purgeAfter?.toEpochMilli(),
         requestedWindowStart = entry.requestedWindowStart?.toEpochMilli(),
         requestedWindowEnd = entry.requestedWindowEnd?.toEpochMilli(),
+        isFavorite = entry.isFavorite,
+        isPinned = entry.isPinned,
+        lockedUntil = entry.lockedUntil?.toEpochMilli(),
+        expiresAt = entry.expiresAt?.toEpochMilli(),
         schemaVersion = entry.schemaVersion,
     )
 
@@ -148,8 +208,13 @@ class RoomFioRepository(
         purgeAfter = row.purgeAfter?.let(Instant::ofEpochMilli),
         requestedWindowStart = row.requestedWindowStart?.let(Instant::ofEpochMilli),
         requestedWindowEnd = row.requestedWindowEnd?.let(Instant::ofEpochMilli),
+        isFavorite = row.isFavorite,
+        isPinned = row.isPinned,
+        lockedUntil = row.lockedUntil?.let(Instant::ofEpochMilli),
+        expiresAt = row.expiresAt?.let(Instant::ofEpochMilli),
         schemaVersion = row.schemaVersion,
     )
+
 
     private fun AppSettingsEntity.toDomain() = AppSettings(
         returnConsentState = ReturnConsentState.valueOf(returnConsentState),
