@@ -24,7 +24,7 @@ class AccessibilityContractTest {
             composeRule.onAllNodesWithText("Fio").fetchSemanticsNodes().isNotEmpty()
         }
 
-        listOf("Abrir Escrever", "Abrir Encontrar", "Abrir Arquivo").forEach { description ->
+        listOf("Abrir Início", "Abrir Arquivo", "Abrir Ajustes").forEach { description ->
             composeRule
                 .onNodeWithContentDescription(description)
                 .assertWidthIsAtLeast(48.dp)
@@ -38,15 +38,16 @@ class AccessibilityContractTest {
 
     @Test
     fun primaryDestinationsAreAlwaysOneTapAway() {
-        composeRule.onNodeWithContentDescription("Tela Escrever").assertIsDisplayed()
-
-        composeRule.onNodeWithContentDescription("Abrir Encontrar").performClick()
-        composeRule.onNodeWithContentDescription("Tela Encontrar").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Tela Início").assertIsDisplayed()
 
         composeRule.onNodeWithContentDescription("Abrir Arquivo").performClick()
         composeRule.onNodeWithContentDescription("Tela Arquivo").assertIsDisplayed()
 
-        composeRule.onNodeWithContentDescription("Abrir Escrever").performClick()
-        composeRule.onNodeWithContentDescription("Tela Escrever").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Abrir Ajustes").performClick()
+        composeRule.onNodeWithContentDescription("Tela Ajustes").assertIsDisplayed()
+
+        composeRule.onNodeWithContentDescription("Abrir Início").performClick()
+        composeRule.onNodeWithContentDescription("Tela Início").assertIsDisplayed()
     }
 }
+

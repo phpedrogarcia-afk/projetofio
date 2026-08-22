@@ -153,5 +153,20 @@ class FioServiceTest {
         override suspend fun purgeExpired(nowMillis: Long): Int = 0
         override suspend fun loadSettings() = settings
         override suspend fun saveSettings(settings: AppSettings) { this.settings = settings }
+        override suspend fun setFavorite(id: String, isFavorite: Boolean) {
+            active.value = active.value.map { if (it.id == id) it.copy(isFavorite = isFavorite) else it }
+        }
+        override suspend fun setPinned(id: String, isPinned: Boolean) {
+            active.value = active.value.map { if (it.id == id) it.copy(isPinned = isPinned) else it }
+        }
+        override suspend fun lockEntry(id: String, lockedUntilMillis: Long) {
+            active.value = active.value.map { if (it.id == id) it.copy(lockedUntil = Instant.ofEpochMilli(lockedUntilMillis)) else it }
+        }
+        val observations = mutableListOf<com.projetofio.app.domain.EntryObservation>()
+        override suspend fun addObservation(observation: com.projetofio.app.domain.EntryObservation) { observations += observation }
+        override suspend fun loadObservations(entryId: String): List<com.projetofio.app.domain.EntryObservation> = observations.filter { it.entryId == entryId }
+        override fun observeObservations(entryId: String): Flow<List<com.projetofio.app.domain.EntryObservation>> = MutableStateFlow(observations.filter { it.entryId == entryId })
+        override suspend fun processExpiredEphemeralEntries(nowMillis: Long): Int = 0
     }
 }
+

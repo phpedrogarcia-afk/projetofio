@@ -101,6 +101,43 @@ class M3RepositoryContractTest {
         }
     }
 
+    @Test
+    fun recoveringExpiredEphemeralEntryClearsExpiresAtInRealRoomDatabase() = runBlocking {
+        val now = committedAt.toEpochMilli()
+        val expiredAt = committedAt.minusSeconds(3600)
+        val entry = Entry(
+            id = "ephemeral-1",
+            createdAt = committedAt,
+            originalCreatedAt = committedAt,
+            originalTimeZone = "Z",
+            updatedAt = committedAt,
+            content = "conteúdo efêmero",
+            expiresAt = expiredAt,
+        )
+        repository.insertEntryAndClearDraft(entry)
+
+        // 1. Process expiration in real Room
+        val count = repository.processExpiredEphemeralEntries(now)
+        assertEquals(1, count)
+        assertEquals(0, repository.observeActiveEntries().first().size)
+        assertEquals(1, repository.observeDeletedEntries().first().size)
+
+        // 2. Recover entry from trash
+        repository.recoverEntry(entry.id)
+
+        // 3. Confirm entry is active and expiresAt is cleared to null
+        val active = repository.observeActiveEntries().first()
+        assertEquals(1, active.size)
+        assertEquals(null, active[0].expiresAt)
+        assertEquals(null, active[0].deletedAt)
+
+        // 4. Second expiration run must not re-trash the entry
+        val secondCount = repository.processExpiredEphemeralEntries(now + 1000)
+        assertEquals(0, secondCount)
+        assertEquals(1, repository.observeActiveEntries().first().size)
+    }
+
+
     private fun imported(id: String, content: String, fingerprint: String) = Entry(
         id = id,
         createdAt = committedAt,

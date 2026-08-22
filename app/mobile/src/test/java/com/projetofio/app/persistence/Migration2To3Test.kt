@@ -39,9 +39,10 @@ class Migration2To3Test {
         // Let Room perform the migration itself (this is how end users upgrade).
         val db3 = Room.databaseBuilder(context, FioDatabase::class.java, dbFile.absolutePath)
             .fallbackToDestructiveMigration(false)
-            .addMigrations(MIGRATION_2_3, MIGRATION_3_4)
+            .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
             .allowMainThreadQueries()
             .build()
+
 
         try {
             val entries = db3.count("entries")
@@ -251,13 +252,14 @@ class Migration2To3Test {
             }
 
     private fun assertStructuralIdentity(db: FioDatabase) {
-        // Column sets of entries after migration must equal schema-4.
+        // Column sets of entries after migration must equal schema-5.
         val expectedEntriesColumns = listOf(
             "id", "created_at", "original_created_at", "original_time_zone", "updated_at",
             "source", "content_envelope", "content_format", "return_mode", "last_returned_at",
             "return_count", "deleted_at", "purge_after", "schema_version",
             "import_batch_id", "import_fingerprint_envelope",
             "requested_window_start", "requested_window_end",
+            "is_favorite", "is_pinned", "locked_until", "expires_at",
         )
         val actual = db.openHelper.writableDatabase.query(
             androidx.sqlite.db.SimpleSQLiteQuery("PRAGMA table_info(entries)"),
@@ -267,11 +269,12 @@ class Migration2To3Test {
             }
         }
         assertEquals(
-            "entries column SET must match the schema-4 entity (ADD COLUMN appends physically)",
+            "entries column SET must match the schema-5 entity (ADD COLUMN appends physically)",
             expectedEntriesColumns.toSet(),
             actual.toSet(),
         )
         assertEquals("physical column order must be stable after migration", expectedEntriesColumns, actual)
+
     }
 
     private fun count(db: SupportSQLiteDatabase, table: String, where: String? = null): Int =

@@ -63,8 +63,10 @@ class NoteBasicsContractTest {
             .onNodeWithContentDescription(original, substring = true)
             .performClick()
         composeRule.onNodeWithText("Editar").assertIsDisplayed().performClick()
-        composeRule.onNode(hasSetTextAction()).performTextReplacement(edited)
+        composeRule.onNodeWithContentDescription("Campo editar entrada").performTextReplacement(edited)
         composeRule.onNodeWithText("Guardar alterações").performClick()
+
+
 
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule
@@ -81,7 +83,7 @@ class NoteBasicsContractTest {
         composeRule.onNodeWithText("Mover").performClick()
 
         composeRule.onNodeWithText(edited).assertDoesNotExist()
-        composeRule.onNodeWithText("Ajustes").performClick()
+        composeRule.onNodeWithContentDescription("Abrir Ajustes").performClick()
         composeRule
             .onNodeWithContentDescription("Excluídos recentemente", substring = true)
             .performClick()
@@ -106,8 +108,9 @@ class NoteBasicsContractTest {
 
     @Test
     fun settingsOverviewUsesPlainLanguageAndFocusedDestinations() {
-        composeRule.onNodeWithText("Ajustes").performClick()
+        composeRule.onNodeWithContentDescription("Abrir Ajustes").performClick()
         composeRule.onNodeWithContentDescription("Tela Ajustes").assertIsDisplayed()
+
         composeRule.onNodeWithText("M1", substring = true).assertDoesNotExist()
         composeRule.onNodeWithText("validação", substring = true, ignoreCase = true).assertDoesNotExist()
         composeRule.onNodeWithText("lote", substring = true, ignoreCase = true).assertDoesNotExist()

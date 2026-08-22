@@ -165,4 +165,12 @@ private open class NoOpRepository : FioRepository {
     override suspend fun loadSettings(): com.projetofio.app.domain.AppSettings =
         com.projetofio.app.domain.AppSettings()
     override suspend fun saveSettings(settings: com.projetofio.app.domain.AppSettings) = Unit
+    override suspend fun setFavorite(id: String, isFavorite: Boolean) = Unit
+    override suspend fun setPinned(id: String, isPinned: Boolean) = Unit
+    override suspend fun lockEntry(id: String, lockedUntilMillis: Long) = Unit
+    override suspend fun addObservation(observation: com.projetofio.app.domain.EntryObservation) = Unit
+    override suspend fun loadObservations(entryId: String): List<com.projetofio.app.domain.EntryObservation> = emptyList()
+    override fun observeObservations(entryId: String): Flow<List<com.projetofio.app.domain.EntryObservation>> = kotlinx.coroutines.flow.flowOf(emptyList())
+    override suspend fun processExpiredEphemeralEntries(nowMillis: Long): Int = 0
 }
+

@@ -4,7 +4,9 @@ import com.projetofio.app.domain.AppLockMode
 import com.projetofio.app.domain.AppSettings
 import com.projetofio.app.domain.Draft
 import com.projetofio.app.domain.Entry
+import com.projetofio.app.domain.EntryObservation
 import com.projetofio.app.domain.FioRepository
+
 import com.projetofio.app.domain.IdGenerator
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -138,5 +140,13 @@ class DraftSurvivesFailedInsertTest {
         override suspend fun purgeExpired(nowMillis: Long): Int = 0
         override suspend fun loadSettings(): AppSettings = AppSettings()
         override suspend fun saveSettings(settings: AppSettings) {}
+        override suspend fun setFavorite(id: String, isFavorite: Boolean) {}
+        override suspend fun setPinned(id: String, isPinned: Boolean) {}
+        override suspend fun lockEntry(id: String, lockedUntilMillis: Long) {}
+        override suspend fun addObservation(observation: EntryObservation) {}
+        override suspend fun loadObservations(entryId: String): List<EntryObservation> = emptyList()
+        override fun observeObservations(entryId: String): Flow<List<EntryObservation>> = MutableStateFlow(emptyList())
+        override suspend fun processExpiredEphemeralEntries(nowMillis: Long): Int = 0
     }
 }
+

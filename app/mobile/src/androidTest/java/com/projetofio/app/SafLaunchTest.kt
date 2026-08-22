@@ -2,6 +2,7 @@ package com.projetofio.app
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -17,7 +18,7 @@ class SafLaunchTest {
 
     @Test
     fun textExportPickerLaunchesWithoutCrashing() {
-        composeRule.onNodeWithText("Ajustes").performClick()
+        composeRule.onNodeWithContentDescription("Abrir Ajustes").performClick()
         composeRule.onNodeWithText("Exportar uma cópia").performClick()
         composeRule.onNodeWithText("Exportar uma cópia").assertIsDisplayed()
         val appPackageName = composeRule.activity.packageName

@@ -188,7 +188,15 @@ class TimeReturnsServiceTest {
         override suspend fun purgeExpired(nowMillis: Long) = 0
         override suspend fun loadSettings() = settings
         override suspend fun saveSettings(settings: AppSettings) { this.settings = settings }
+        override suspend fun setFavorite(id: String, isFavorite: Boolean) = Unit
+        override suspend fun setPinned(id: String, isPinned: Boolean) = Unit
+        override suspend fun lockEntry(id: String, lockedUntilMillis: Long) = Unit
+        override suspend fun addObservation(observation: com.projetofio.app.domain.EntryObservation) = Unit
+        override suspend fun loadObservations(entryId: String): List<com.projetofio.app.domain.EntryObservation> = emptyList()
+        override fun observeObservations(entryId: String): Flow<List<com.projetofio.app.domain.EntryObservation>> = MutableStateFlow(emptyList())
+        override suspend fun processExpiredEphemeralEntries(nowMillis: Long): Int = 0
         override suspend fun loadReturnHistory() = history.toList()
+
         override suspend fun loadReturnsForEntry(entryId: String) = history.filter { it.entryId == entryId }
         override suspend fun findReturn(id: String) = history.find { it.id == id }
         override suspend fun insertReturnIfNoPending(attempt: ReturnAttempt): Boolean {

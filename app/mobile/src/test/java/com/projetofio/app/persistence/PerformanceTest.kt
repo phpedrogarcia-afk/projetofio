@@ -76,9 +76,13 @@ class PerformanceTest {
               ${if (deleted) (now + 86_400) else "NULL"},
               NULL,
               NULL,
-              4)
+              0,
+              0,
+              NULL,
+              NULL,
+              5)
             """.trimIndent(),
-            arrayOf("cipher:$i:conteúdo de teste do registro número $i com algumas palavras".encodeToByteArray()),
+            arrayOf(("payload-for-entry-$i$extra").encodeToByteArray()),
         )
     }
 

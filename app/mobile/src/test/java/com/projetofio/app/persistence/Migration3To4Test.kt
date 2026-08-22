@@ -35,9 +35,10 @@ class Migration3To4Test {
 
         val db4 = Room.databaseBuilder(context, FioDatabase::class.java, dbFile.absolutePath)
             .fallbackToDestructiveMigration(false)
-            .addMigrations(MIGRATION_3_4)
+            .addMigrations(MIGRATION_3_4, MIGRATION_4_5)
             .allowMainThreadQueries()
             .build()
+
 
         try {
             val entries = db4.count("entries")
@@ -246,6 +247,7 @@ class Migration3To4Test {
             "return_count", "import_batch_id", "import_fingerprint_envelope",
             "deleted_at", "purge_after", "schema_version",
             "requested_window_start", "requested_window_end",
+            "is_favorite", "is_pinned", "locked_until", "expires_at",
         )
         val actual = db.openHelper.writableDatabase.query(
             androidx.sqlite.db.SimpleSQLiteQuery("PRAGMA table_info(entries)"),
@@ -255,11 +257,12 @@ class Migration3To4Test {
             }
         }
         assertEquals(
-            "entries column SET must match schema-4",
+            "entries column SET must match schema-5",
             expectedEntriesColumns.toSet(),
             actual.toSet(),
         )
     }
+
 
     private fun FioDatabase.count(table: String, where: String? = null): Int =
         this.openHelper.writableDatabase.query(
