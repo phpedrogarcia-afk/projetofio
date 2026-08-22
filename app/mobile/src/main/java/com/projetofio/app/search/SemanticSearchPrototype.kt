@@ -132,7 +132,7 @@ class HybridSearchService(
         var sealedSkipped = 0
         // --- Lexical arm (identical filter contract as V1).
         for (entry in entries) {
-            if (lexical.isSealed(entry.id)) {
+            if (lexical.isSealed(entry.id) || entry.isLocked()) {
                 if (settings.sealedBehavior == SealedSearchBehavior.COUNT_ONLY &&
                     lexical.matchesQuery(entry, queryTokens)) {
                     sealedSkipped++
@@ -157,22 +157,17 @@ class HybridSearchService(
         }
 
         // --- Vector arm (bounded by the quality/latency budget).
-        // Runs ONLY over non-lexical candidates (sealed/soft-deleted already
-        // excluded by V1 contract). The vector arm can surface relevant
-        // entries the lexical arm missed (paraphrase recall); it never
-        // re-introduces sealed or deleted content.
+        // Runs ONLY over non-lexical candidates (sealed/locked/soft-deleted already
+        // excluded by V1 contract).
         val vectorOrdered = runCatching {
-            // The vector arm inherits the SAME filter contract as the lexical
-            // arm (filters are applied BEFORE fusion, over all live entries),
-            // so the vector never re-introduces entries that time/returned
-            // filters discarded (e.g. a "recent" edit is not an "old"
-            // autobiographical date — originalCreatedAt is the filter axis).
             val vectorCandidates = entries.filter { e ->
                 e.id !in lexHits.keys &&
                     !lexical.isSealed(e.id) &&
+                    !e.isLocked() &&
                     e.deletedAt == null &&
                     lexical.matchesFilters(e, query, returnsByEntry[e.id])
             }
+
             val queryEmb = embeddingProvider.embed(listOf(query.terms)).first()
             val docEmbs = embeddingProvider.embed(vectorCandidates.map { it.content })
             val scored = vectorCandidates.mapIndexed { i, e -> cosine(queryEmb, docEmbs[i]) to e }

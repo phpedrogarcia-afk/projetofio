@@ -56,13 +56,14 @@ class LocalSearchService(
         var sealedSkipped = 0
 
         for (entry in entries) {
-            // Sealed entries are outside this V1 scope (threat model).
-            if (isSealed(entry.id)) {
+            // Sealed/Locked entries are outside this search scope (threat model).
+            if (isSealed(entry.id) || entry.isLocked()) {
                 if (settings.sealedBehavior == SealedSearchBehavior.COUNT_ONLY && matchesQuery(entry, queryTokens)) {
                     sealedSkipped++
                 }
                 continue
             }
+
 
             if (!matchesFilters(entry, query, returnsByEntry[entry.id])) continue
             if (!matchesQuery(entry, queryTokens)) continue

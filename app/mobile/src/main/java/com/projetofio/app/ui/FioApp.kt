@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -27,7 +28,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.projetofio.app.domain.Entry
 import com.projetofio.app.R
@@ -36,7 +36,7 @@ import com.projetofio.app.ui.theme.FioVisualTheme
 import com.projetofio.app.ui.theme.FioThemeContext
 import kotlinx.coroutines.delay
 
-private enum class MainSurface { SAVE, FIND, ARCHIVE, SETTINGS }
+private enum class MainSurface { HOME, ARCHIVE, SETTINGS }
 
 @Composable
 fun FioApp(
@@ -53,7 +53,7 @@ fun FioApp(
     onVisualThemeSelected: (FioVisualTheme) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    var surface by remember { mutableStateOf(MainSurface.SAVE) }
+    var surface by remember { mutableStateOf(MainSurface.HOME) }
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
     val isSaved = state.savedNotice
@@ -79,26 +79,18 @@ fun FioApp(
         containerColor = fioScreenContainerColor(),
         contentColor = MaterialTheme.colorScheme.onBackground,
         bottomBar = {
-            if (surface != MainSurface.SETTINGS) {
-                FioPrimaryNavigation(
-                    selected = surface,
-                    onSelect = { destination ->
-                        focusManager.clearFocus()
-                        keyboardController?.hide()
-                        surface = destination
-                    },
-                )
-            }
+            FioPrimaryNavigation(
+                selected = surface,
+                onSelect = { destination ->
+                    focusManager.clearFocus()
+                    keyboardController?.hide()
+                    surface = destination
+                },
+            )
         },
     ) { padding ->
         when (surface) {
-            MainSurface.SAVE -> HomeScreen(
-                state = state,
-                viewModel = viewModel,
-                padding = padding,
-                onOpenSettings = { surface = MainSurface.SETTINGS },
-            )
-            MainSurface.FIND -> SearchScreen(
+            MainSurface.HOME -> HomeScreen(
                 state = state,
                 viewModel = viewModel,
                 padding = padding,
@@ -119,7 +111,7 @@ fun FioApp(
                 authorizeFresh = authorizeFresh,
                 onExportMarkdown = onExportMarkdown,
                 onExportText = onExportText,
-                onBack = { surface = MainSurface.SAVE },
+                onBack = { surface = MainSurface.HOME },
                 onEnableReturns = onEnableReturns,
                 onOpenPendingReturn = onOpenPendingReturn,
                 onSelectImport = onSelectImport,
@@ -137,9 +129,9 @@ private fun FioPrimaryNavigation(
 ) {
     val isCosmic = FioThemeContext.current.isCosmic
     val destinations = listOf(
-        Triple(MainSurface.SAVE, "Escrever", R.drawable.ic_write),
-        Triple(MainSurface.FIND, "Encontrar", R.drawable.ic_find),
+        Triple(MainSurface.HOME, "Início", R.drawable.ic_write),
         Triple(MainSurface.ARCHIVE, "Arquivo", R.drawable.ic_archive),
+        Triple(MainSurface.SETTINGS, "Ajustes", R.drawable.ic_settings),
     )
     Column {
         if (!isCosmic) {
