@@ -51,6 +51,45 @@ class ProductCompletionFeaturesTest {
     }
 
     @Test
+    fun `saveEntry with specific custom lock date locks entry until exact date`() = runBlocking {
+        val repo = MemoryFioRepository()
+        val service = FioService(repo, clock, ids)
+
+        val targetDate = java.time.LocalDate.of(2026, 12, 31)
+        val lockInstant = targetDate.atStartOfDay(ZoneId.of("America/Sao_Paulo")).toInstant()
+
+        val entry = service.saveEntry(
+            content = "Lembrança de fim de ano",
+            lockedUntil = lockInstant,
+        )
+
+        assertEquals(lockInstant, entry.lockedUntil)
+        assertTrue(entry.isLocked(clock.instant()))
+        assertTrue(entry.isLocked(Instant.parse("2026-12-30T23:59:59Z")))
+        assertFalse(entry.isLocked(Instant.parse("2027-01-01T03:00:00Z")))
+    }
+
+    @Test
+    fun `locking existing entry with custom date updates lockedUntil`() = runBlocking {
+        val repo = MemoryFioRepository()
+        val service = FioService(repo, clock, ids)
+
+        val entry = service.saveEntry("Nota inicial aberta")
+        assertFalse(entry.isLocked(clock.instant()))
+
+        val customFutureDate = java.time.LocalDate.of(2027, 6, 15)
+        val lockInstant = customFutureDate.atStartOfDay(ZoneId.of("America/Sao_Paulo")).toInstant()
+
+        service.lockEntry(entry.id, lockInstant)
+
+        val updated = repo.findEntry(entry.id)
+        assertNotNull(updated)
+        assertEquals(lockInstant, updated!!.lockedUntil)
+        assertTrue(updated.isLocked(clock.instant()))
+    }
+
+
+    @Test
     fun `toggle favorite and pinned updates repository state`() = runBlocking {
         val repo = MemoryFioRepository()
         val service = FioService(repo, clock, ids)
