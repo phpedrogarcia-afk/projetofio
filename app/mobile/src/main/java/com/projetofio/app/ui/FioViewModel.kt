@@ -90,6 +90,7 @@ class FioViewModel(
         viewModelScope.launch {
             runCatching {
                 service.purgeExpired()
+                service.processExpiredEphemeralEntries()
                 val draft = service.loadDraft()
                 val settings = service.loadSettings()
                 val text = draft?.content.orEmpty()
@@ -102,6 +103,7 @@ class FioViewModel(
                 if (m3EngineeringEnabled) refreshImportBatches()
             }.onFailure(::showDataFailure)
         }
+
         viewModelScope.launch {
             service.observeActiveEntries()
                 .catch { showDataFailure(it, archive = true) }
@@ -166,13 +168,17 @@ class FioViewModel(
         mutableState.update { it.copy(savedNotice = false) }
     }
 
-    fun saveEntry(policy: ReturnPolicy = ReturnPolicy.Someday) {
+    fun saveEntry(
+        policy: ReturnPolicy = ReturnPolicy.Someday,
+        lockedUntil: java.time.Instant? = null,
+        expiresAt: java.time.Instant? = null,
+    ) {
         val content = state.value.draftText
         if (content.isBlank() || !saveInProgress.compareAndSet(false, true)) return
         mutableState.update { it.copy(saving = true, savedNotice = false, recoverableError = null) }
         viewModelScope.launch {
             try {
-                service.saveEntry(content, policy)
+                service.saveEntry(content, policy, lockedUntil, expiresAt)
                 draftChanges.value = ""
                 mutableState.update { it.copy(draftText = "", saving = false, savedNotice = true) }
                 if (m2EngineeringEnabled) {
@@ -195,6 +201,24 @@ class FioViewModel(
         }
     }
 
+    fun toggleFavorite(id: String, current: Boolean) = launchAction {
+        service.setFavorite(id, !current)
+    }
+
+    fun togglePinned(id: String, current: Boolean) = launchAction {
+        service.setPinned(id, !current)
+    }
+
+    fun lockEntry(id: String, lockedUntil: java.time.Instant) = launchAction {
+        service.lockEntry(id, lockedUntil)
+    }
+
+    fun addObservation(entryId: String, content: String) = launchAction {
+        service.addObservation(entryId, content)
+    }
+
+    fun observeObservations(entryId: String): kotlinx.coroutines.flow.Flow<List<com.projetofio.app.domain.EntryObservation>> =
+        service.observeObservations(entryId)
 
     fun editEntry(id: String, content: String) = launchAction {
         service.editEntry(id, content)
@@ -222,6 +246,7 @@ class FioViewModel(
     }
 
     suspend fun buildExport(format: ExportFormat): String = service.export(format)
+
 
     fun previewImport(bytes: ByteArray, source: ImportSource, sourceFileName: String?) {
         if (!m3EngineeringEnabled) return

@@ -48,14 +48,21 @@ internal fun NoteScreen(
     contentPadding: PaddingValues = PaddingValues(),
     onEdit: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
+    onToggleFavorite: (() -> Unit)? = null,
+    onTogglePinned: (() -> Unit)? = null,
+    onLock: ((java.time.Instant) -> Unit)? = null,
+    observations: List<com.projetofio.app.domain.EntryObservation> = emptyList(),
+    onAddObservation: ((String) -> Unit)? = null,
 ) {
     BackHandler(onBack = onBack)
     val cosmic = FioThemeContext.current.isCosmic
+    val clipboardManager = androidx.compose.ui.platform.LocalClipboardManager.current
+    var copiedNotice by remember { mutableStateOf(false) }
+    var showLockDialog by remember { mutableStateOf(false) }
+    var observationText by remember { mutableStateOf("") }
+
     Surface(
         modifier = Modifier.fillMaxSize().padding(contentPadding),
-        // Reading is intentionally quieter than the other cosmic surfaces.
-        // The translucent veil retains depth at the edges without placing
-        // bright stars or line-art behind the person's full text.
         color = if (cosmic) MaterialTheme.colorScheme.background.copy(alpha = .84f) else fioScreenContainerColor(),
     ) {
         Column(
@@ -63,6 +70,7 @@ internal fun NoteScreen(
                 .padding(horizontal = FioSpace.s5, vertical = FioSpace.s4)
                 .verticalScroll(rememberScrollState()),
         ) {
+            // Navigation & Action Bar
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -79,60 +87,218 @@ internal fun NoteScreen(
                         .semantics { contentDescription = "Voltar" },
                 )
                 Spacer(Modifier.weight(1f))
-                if (cosmic) {
+
+                if (onToggleFavorite != null) {
                     Text(
-                        text = "✦",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.70f),
-                        modifier = Modifier.padding(end = FioSpace.s3),
+                        text = if (entry.isFavorite) "★" else "☆",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = if (entry.isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier
+                            .clickable(onClick = onToggleFavorite)
+                            .heightIn(min = 48.dp)
+                            .widthIn(min = 48.dp)
+                            .padding(12.dp)
+                            .semantics { contentDescription = if (entry.isFavorite) "Desfavoritar" else "Favoritar" },
                     )
                 }
-                if (onEdit != null) {
-                    TextButton(onClick = onEdit, modifier = Modifier.heightIn(min = 48.dp)) {
-                        Text("Editar", style = MaterialTheme.typography.labelLarge)
+
+                if (onTogglePinned != null) {
+                    Text(
+                        text = "📌",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = if (entry.isPinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                        modifier = Modifier
+                            .clickable(onClick = onTogglePinned)
+                            .heightIn(min = 48.dp)
+                            .widthIn(min = 48.dp)
+                            .padding(12.dp)
+                            .semantics { contentDescription = if (entry.isPinned) "Desafixar" else "Fixar no topo" },
+                    )
+                }
+
+                if (!entry.isLocked()) {
+                    TextButton(
+                        onClick = {
+                            clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(entry.content))
+                            copiedNotice = true
+                        },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) {
+                        Text(if (copiedNotice) "Copiado!" else "Copiar", style = MaterialTheme.typography.labelLarge)
+                    }
+
+                    if (onEdit != null) {
+                        TextButton(onClick = onEdit, modifier = Modifier.heightIn(min = 48.dp)) {
+                            Text("Editar", style = MaterialTheme.typography.labelLarge)
+                        }
                     }
                 }
             }
+
             Spacer(Modifier.height(FioSpace.s4))
-            SelectionContainer {
-                Column {
-                    Text(
-                        text = noteDate(entry),
-                        style = if (cosmic) MaterialTheme.typography.titleMedium else MaterialTheme.typography.labelLarge,
-                        color = if (cosmic) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(
-                        text = noteRelativeDate(entry),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.tertiary,
-                        modifier = Modifier.padding(top = FioSpace.s1),
-                    )
-                    Spacer(Modifier.height(FioSpace.s6))
-                    val paragraphs = entry.content.split("\n\n", limit = 2)
-                    if (cosmic && paragraphs.isNotEmpty()) {
+
+            // Locked state representation vs Open reading
+            if (entry.isLocked()) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = FioSpace.s5),
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(FioSpace.s5),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
                         Text(
-                            text = paragraphs[0],
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                color = MaterialTheme.colorScheme.onBackground,
-                            ),
+                            text = "🔒",
+                            style = MaterialTheme.typography.headlineMedium,
+                            modifier = Modifier.padding(bottom = FioSpace.s3),
                         )
-                        if (paragraphs.size > 1) {
-                            Spacer(Modifier.height(FioSpace.s4))
+                        Text(
+                            text = "Lembrança lacrada",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        Text(
+                            text = "Abre em ${formatInstant(entry.lockedUntil, entry.originalTimeZone)}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = FioSpace.s1, bottom = FioSpace.s3),
+                        )
+                        Text(
+                            text = "Esta nota foi lacrada voluntariamente no tempo. O conteúdo permanece totalmente protegido e inacessível até a data de desbloqueio.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        )
+                    }
+                }
+            } else {
+                SelectionContainer {
+                    Column {
+                        Text(
+                            text = noteDate(entry),
+                            style = if (cosmic) MaterialTheme.typography.titleMedium else MaterialTheme.typography.labelLarge,
+                            color = if (cosmic) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            text = noteRelativeDate(entry),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.tertiary,
+                            modifier = Modifier.padding(top = FioSpace.s1),
+                        )
+                        Spacer(Modifier.height(FioSpace.s6))
+                        val paragraphs = entry.content.split("\n\n", limit = 2)
+                        if (cosmic && paragraphs.isNotEmpty()) {
                             Text(
-                                text = paragraphs[1],
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.90f),
+                                text = paragraphs[0],
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    color = MaterialTheme.colorScheme.onBackground,
+                                ),
+                            )
+                            if (paragraphs.size > 1) {
+                                Spacer(Modifier.height(FioSpace.s4))
+                                Text(
+                                    text = paragraphs[1],
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.90f),
+                                )
+                            }
+                        } else {
+                            Text(
+                                text = entry.content,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onBackground,
                             )
                         }
-                    } else {
-                        Text(
-                            text = entry.content,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onBackground,
-                        )
+                    }
+                }
+
+                // Observations Layer (Separate from original autobiographical text)
+                Spacer(Modifier.height(FioSpace.s6))
+                Text(
+                    text = "Observações posteriores",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                    text = "Pensamentos adicionados depois, sem reescrever o texto original.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = FioSpace.s3),
+                )
+
+                if (observations.isEmpty()) {
+                    Text(
+                        text = "Nenhuma observação ainda.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                    )
+                } else {
+                    observations.forEach { obs ->
+                        Surface(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = FioSpace.s2),
+                            shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+                            border = androidx.compose.foundation.BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant),
+                        ) {
+                            Column(modifier = Modifier.padding(FioSpace.s3)) {
+                                Text(
+                                    text = "Observado em ${formatInstant(obs.createdAt, entry.originalTimeZone)}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.tertiary,
+                                )
+                                Spacer(Modifier.height(FioSpace.s1))
+                                Text(
+                                    text = obs.content,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Add observation field
+                if (onAddObservation != null) {
+                    Spacer(Modifier.height(FioSpace.s3))
+                    OutlinedTextField(
+                        value = observationText,
+                        onValueChange = { observationText = it },
+                        placeholder = { Text("Adicionar uma nova observação...", style = MaterialTheme.typography.bodySmall) },
+                        modifier = Modifier.fillMaxWidth(),
+                        minLines = 2,
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(top = FioSpace.s2),
+                        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.End,
+                    ) {
+                        TextButton(
+                            onClick = {
+                                if (observationText.isNotBlank()) {
+                                    onAddObservation(observationText.trim())
+                                    observationText = ""
+                                }
+                            },
+                            enabled = observationText.isNotBlank(),
+                        ) {
+                            Text("Guardar observação")
+                        }
+                    }
+                }
+
+                // Lock Option inside note
+                if (onLock != null && entry.lockedUntil == null) {
+                    Spacer(Modifier.height(FioSpace.s5))
+                    TextButton(
+                        onClick = { showLockDialog = true },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) {
+                        Text("🔒 Lacrar esta lembrança no tempo...", color = MaterialTheme.colorScheme.primary)
                     }
                 }
             }
+
             Spacer(Modifier.height(FioSpace.s6))
             if (onDelete != null) {
                 Spacer(Modifier.height(FioSpace.s4))
@@ -146,7 +312,85 @@ internal fun NoteScreen(
             Spacer(Modifier.height(FioSpace.s5))
         }
     }
+
+    if (showLockDialog && onLock != null) {
+        LockEntryDialog(
+            onDismiss = { showLockDialog = false },
+            onConfirm = { instant ->
+                showLockDialog = false
+                onLock(instant)
+            },
+        )
+    }
 }
+
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun LockEntryDialog(
+    onDismiss: () -> Unit,
+    onConfirm: (java.time.Instant) -> Unit,
+) {
+    var daysAhead by remember { mutableStateOf(30L) }
+    val chosenDate = java.time.LocalDate.now().plusDays(daysAhead)
+    val formatter = DateTimeFormatter.ofPattern("d 'de' MMMM 'de' yyyy", Locale.forLanguageTag("pt-BR"))
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Lacrar no tempo") },
+        text = {
+            Column {
+                Text(
+                    text = "Ao lacrar, você não poderá abrir esta nota nem ler seu conteúdo até a data definida.",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Spacer(Modifier.height(FioSpace.s4))
+                Text(
+                    text = "Duração do lacre:",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Spacer(Modifier.height(FioSpace.s2))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween,
+                ) {
+                    listOf(7L to "1 sem", 30L to "1 mês", 90L to "3 meses", 365L to "1 ano").forEach { (days, label) ->
+                        androidx.compose.material3.FilterChip(
+                            selected = daysAhead == days,
+                            onClick = { daysAhead = days },
+                            label = { Text(label, style = MaterialTheme.typography.labelSmall) },
+                        )
+                    }
+                }
+                Spacer(Modifier.height(FioSpace.s3))
+                Text(
+                    text = "Abre em: ${chosenDate.format(formatter)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.tertiary,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    val instant = chosenDate.atStartOfDay(ZoneId.systemDefault()).toInstant()
+                    onConfirm(instant)
+                },
+            ) {
+                Text("Confirmar lacre")
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
+    )
+}
+
+private fun formatInstant(instant: java.time.Instant?, zoneName: String?): String {
+    if (instant == null) return ""
+    val zone = runCatching { ZoneId.of(zoneName ?: "UTC") }.getOrDefault(ZoneId.of("UTC"))
+    val formatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(Locale.forLanguageTag("pt-BR"))
+    return formatter.format(instant.atZone(zone).toLocalDate())
+}
+
 
 
 private fun noteDate(entry: Entry): String {
@@ -181,10 +425,13 @@ internal fun EditEntryDialog(entry: Entry, onDismiss: () -> Unit, onSave: (Strin
             OutlinedTextField(
                 value = text,
                 onValueChange = { text = it },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics { contentDescription = "Campo editar entrada" },
                 minLines = 6,
             )
         },
+
         confirmButton = {
             TextButton(onClick = { onSave(text) }, enabled = text.isNotBlank()) {
                 Text("Guardar alterações")

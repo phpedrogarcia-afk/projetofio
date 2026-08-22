@@ -26,12 +26,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -175,7 +177,7 @@ internal fun HomeScreen(
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.semantics {
                         heading()
-                        contentDescription = "Tela Escrever"
+                        contentDescription = "Tela Início"
                     },
                 )
                 if (cosmic) {
@@ -189,20 +191,10 @@ internal fun HomeScreen(
                     )
                 }
             }
-            Spacer(Modifier.weight(1f))
-            TextButton(
-                onClick = onOpenSettings,
-                modifier = Modifier.heightIn(min = 48.dp),
-            ) {
-                Text(
-                    text = "Ajustes",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
         }
 
         Spacer(Modifier.height(if (cosmic) FioSpace.s5 else FioSpace.s6))
+
 
         // The prompt — small, calm, in the body scale.
         Text(
@@ -261,6 +253,11 @@ internal fun HomeScreen(
             is ReturnPolicy.OnDate -> p.date.format(Formatter.ptDate)
             ReturnPolicy.Never -> "Nunca"
         }
+        var lockedUntil by remember { mutableStateOf<Instant?>(null) }
+        var expiresAt by remember { mutableStateOf<Instant?>(null) }
+        var showLockSheet by remember { mutableStateOf(false) }
+        var showEphemeralSheet by remember { mutableStateOf(false) }
+
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -299,6 +296,35 @@ internal fun HomeScreen(
             )
         }
 
+        // Secondary controls: Lock and Ephemeral
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = FioSpace.s2),
+            horizontalArrangement = Arrangement.spacedBy(FioSpace.s2),
+        ) {
+            androidx.compose.material3.FilterChip(
+                selected = lockedUntil != null,
+                onClick = { showLockSheet = true },
+                label = {
+                    Text(
+                        if (lockedUntil != null) "🔒 Lacrada no tempo" else "🔒 Lacrar...",
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                },
+            )
+            androidx.compose.material3.FilterChip(
+                selected = expiresAt != null,
+                onClick = { showEphemeralSheet = true },
+                label = {
+                    Text(
+                        if (expiresAt != null) "⏳ Nota efêmera" else "⏳ Validade...",
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                },
+            )
+        }
+
         // Error pill (terracotta, discreet, with icon) — replaces the
         // full-width red text block for recoverable errors.
         state.recoverableError?.let {
@@ -325,13 +351,14 @@ internal fun HomeScreen(
         }
 
         // Primary action — the tallest, warmest touch target in the app.
-        // FIO-P19 A1: passes the chosen policy to the ViewModel so it reaches the service.
         val pressed by interactionSource.collectIsPressedAsState()
         Button(
             onClick = {
                 focusManager.clearFocus()
                 keyboardController?.hide()
-                viewModel.saveEntry(policy)
+                viewModel.saveEntry(policy, lockedUntil, expiresAt)
+                lockedUntil = null
+                expiresAt = null
             },
             enabled = state.draftText.isNotBlank() && !state.saving,
             interactionSource = interactionSource,
@@ -353,6 +380,29 @@ internal fun HomeScreen(
         ) {
             Text(if (state.saving) "Guardando…" else "Guardar", style = MaterialTheme.typography.labelMedium)
         }
+
+        if (showLockSheet) {
+            HomeLockDialog(
+                current = lockedUntil,
+                onDismiss = { showLockSheet = false },
+                onSelect = { instant ->
+                    lockedUntil = instant
+                    showLockSheet = false
+                },
+            )
+        }
+
+        if (showEphemeralSheet) {
+            HomeEphemeralDialog(
+                current = expiresAt,
+                onDismiss = { showEphemeralSheet = false },
+                onSelect = { instant ->
+                    expiresAt = instant
+                    showEphemeralSheet = false
+                },
+            )
+        }
+
         }
     }
 
@@ -641,6 +691,141 @@ internal fun datePickerMillis(date: LocalDate): Long =
 
 internal fun datePickerDate(millis: Long): LocalDate =
     Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
+
+@Composable
+internal fun HomeLockDialog(
+    current: Instant?,
+    onDismiss: () -> Unit,
+    onSelect: (Instant?) -> Unit,
+) {
+    var daysAhead by remember { mutableStateOf(30L) }
+    val chosenDate = LocalDate.now().plusDays(daysAhead)
+    val formatter = java.time.format.DateTimeFormatter.ofPattern("d 'de' MMMM 'de' yyyy", java.util.Locale.forLanguageTag("pt-BR"))
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Lacrar no tempo") },
+        text = {
+            Column {
+                Text(
+                    text = "Ao lacrar, você não poderá abrir esta nota nem ler seu conteúdo até a data definida.",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Spacer(Modifier.height(FioSpace.s4))
+                Text(
+                    text = "Duração do lacre:",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Spacer(Modifier.height(FioSpace.s2))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    listOf(7L to "1 sem", 30L to "1 mês", 90L to "3 meses", 365L to "1 ano").forEach { (days, label) ->
+                        androidx.compose.material3.FilterChip(
+                            selected = daysAhead == days,
+                            onClick = { daysAhead = days },
+                            label = { Text(label, style = MaterialTheme.typography.labelSmall) },
+                        )
+                    }
+                }
+                Spacer(Modifier.height(FioSpace.s3))
+                Text(
+                    text = "Abre em: ${chosenDate.format(formatter)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.tertiary,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    val instant = chosenDate.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant()
+                    onSelect(instant)
+                },
+            ) {
+                Text("Confirmar lacre")
+            }
+        },
+        dismissButton = {
+            Row {
+                if (current != null) {
+                    TextButton(onClick = { onSelect(null) }) { Text("Remover lacre") }
+                }
+                TextButton(onClick = onDismiss) { Text("Cancelar") }
+            }
+        },
+    )
+}
+
+@Composable
+internal fun HomeEphemeralDialog(
+    current: Instant?,
+    onDismiss: () -> Unit,
+    onSelect: (Instant?) -> Unit,
+) {
+    var daysAhead by remember { mutableStateOf(7L) }
+    val chosenDate = LocalDate.now().plusDays(daysAhead)
+    val formatter = java.time.format.DateTimeFormatter.ofPattern("d 'de' MMMM 'de' yyyy", java.util.Locale.forLanguageTag("pt-BR"))
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Nota efêmera") },
+        text = {
+            Column {
+                Text(
+                    text = "Notas efêmeras são pensamentos com prazo. Após expirarem, são movidas com segurança para os Excluídos recentemente (onde ficam por 30 dias para recuperação).",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Spacer(Modifier.height(FioSpace.s4))
+                Text(
+                    text = "Tempo de permanência:",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Spacer(Modifier.height(FioSpace.s2))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    listOf(2L to "2 dias", 7L to "1 sem", 30L to "1 mês").forEach { (days, label) ->
+                        androidx.compose.material3.FilterChip(
+                            selected = daysAhead == days,
+                            onClick = { daysAhead = days },
+                            label = { Text(label, style = MaterialTheme.typography.labelSmall) },
+                        )
+                    }
+                }
+                Spacer(Modifier.height(FioSpace.s3))
+                Text(
+                    text = "Expira em: ${chosenDate.format(formatter)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.tertiary,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    val instant = chosenDate.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant()
+                    onSelect(instant)
+                },
+            ) {
+                Text("Confirmar validade")
+            }
+        },
+        dismissButton = {
+            Row {
+                if (current != null) {
+                    TextButton(onClick = { onSelect(null) }) { Text("Tornar permanente") }
+                }
+                TextButton(onClick = onDismiss) { Text("Cancelar") }
+            }
+        },
+    )
+}
+
 
 // ===========================================================================
 // FIND — deliberate retrieval has its own quiet surface. It never shares the

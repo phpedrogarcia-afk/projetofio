@@ -48,7 +48,12 @@ class FioService(
 
     suspend fun clearDraft() = repository.clearDraft()
 
-    suspend fun saveEntry(content: String, policy: ReturnPolicy = ReturnPolicy.Someday): Entry {
+    suspend fun saveEntry(
+        content: String,
+        policy: ReturnPolicy = ReturnPolicy.Someday,
+        lockedUntil: Instant? = null,
+        expiresAt: Instant? = null,
+    ): Entry {
         require(content.isNotBlank()) { "Blank entries are not persisted" }
         // Close the debounce gap: the exact editor state becomes a recoverable,
         // encrypted Draft before the Entry transaction is attempted.
@@ -69,10 +74,40 @@ class FioService(
             returnMode = returnMode,
             requestedWindowStart = windowStart,
             requestedWindowEnd = windowEnd,
+            lockedUntil = lockedUntil,
+            expiresAt = expiresAt,
         )
         repository.insertEntryAndClearDraft(entry)
         return entry
     }
+
+    suspend fun setFavorite(id: String, isFavorite: Boolean) = repository.setFavorite(id, isFavorite)
+
+    suspend fun setPinned(id: String, isPinned: Boolean) = repository.setPinned(id, isPinned)
+
+    suspend fun lockEntry(id: String, lockedUntil: Instant) = repository.lockEntry(id, lockedUntil.toEpochMilli())
+
+    suspend fun addObservation(entryId: String, content: String): com.projetofio.app.domain.EntryObservation {
+        require(content.isNotBlank()) { "Blank observations are not persisted" }
+        val obs = com.projetofio.app.domain.EntryObservation(
+            id = ids.newId(),
+            entryId = entryId,
+            createdAt = clock.instant(),
+            content = content,
+        )
+        repository.addObservation(obs)
+        return obs
+    }
+
+    suspend fun loadObservations(entryId: String): List<com.projetofio.app.domain.EntryObservation> =
+        repository.loadObservations(entryId)
+
+    fun observeObservations(entryId: String): Flow<List<com.projetofio.app.domain.EntryObservation>> =
+        repository.observeObservations(entryId)
+
+    suspend fun processExpiredEphemeralEntries(): Int =
+        repository.processExpiredEphemeralEntries(clock.millis())
+
 
     /**
      * Maps a [ReturnPolicy] chosen at save time to the three domain fields that
