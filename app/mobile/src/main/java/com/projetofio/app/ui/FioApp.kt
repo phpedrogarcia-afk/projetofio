@@ -35,6 +35,24 @@ import com.projetofio.app.ui.theme.fioScreenContainerColor
 import com.projetofio.app.ui.theme.FioVisualTheme
 import com.projetofio.app.ui.theme.FioThemeContext
 import kotlinx.coroutines.delay
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.sp
+import com.projetofio.app.ui.theme.CosmicGoldBorder
+import com.projetofio.app.ui.theme.CosmicGoldGlow
+import com.projetofio.app.ui.theme.CosmicGoldSoft
+import com.projetofio.app.ui.theme.CosmicOnSurfaceVariant
+import com.projetofio.app.ui.theme.CosmicOutlineVariant
 
 private enum class MainSurface { HOME, ARCHIVE, SETTINGS }
 
@@ -133,49 +151,158 @@ private fun FioPrimaryNavigation(
         Triple(MainSurface.ARCHIVE, "Arquivo", R.drawable.ic_archive),
         Triple(MainSurface.SETTINGS, "Ajustes", R.drawable.ic_settings),
     )
-    Column {
-        if (!isCosmic) {
+
+    if (isCosmic) {
+        CosmicNavigationBar(
+            selected = selected,
+            onSelect = onSelect,
+            destinations = destinations,
+        )
+    } else {
+        Column {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 0.5.dp)
+            NavigationBar(
+                containerColor = MaterialTheme.colorScheme.surface,
+                tonalElevation = 0.dp,
+            ) {
+                destinations.forEach { (destination, label, icon) ->
+                    NavigationBarItem(
+                        selected = selected == destination,
+                        onClick = { onSelect(destination) },
+                        icon = {
+                            Icon(
+                                painter = painterResource(icon),
+                                contentDescription = null,
+                            )
+                        },
+                        label = { Text(label, style = MaterialTheme.typography.labelMedium) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = MaterialTheme.colorScheme.primary,
+                            selectedTextColor = MaterialTheme.colorScheme.primary,
+                            indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        ),
+                        modifier = Modifier
+                            .heightIn(min = 64.dp)
+                            .semantics { contentDescription = "Abrir $label" },
+                    )
+                }
+            }
         }
-        NavigationBar(
-            containerColor = if (isCosmic) {
-                MaterialTheme.colorScheme.surface.copy(alpha = .82f)
-            } else {
-                MaterialTheme.colorScheme.surface
-            },
-            tonalElevation = 0.dp,
-            modifier = if (isCosmic) {
-                Modifier.border(
-                    width = 0.8.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant,
-                    shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp),
-                )
-            } else {
-                Modifier
-            },
-        ) {
-            destinations.forEach { (destination, label, icon) ->
-                NavigationBarItem(
-                    selected = selected == destination,
-                    onClick = { onSelect(destination) },
-                    icon = {
-                        Icon(
-                            painter = painterResource(icon),
-                            contentDescription = null,
-                        )
-                    },
-                    label = { Text(label, style = MaterialTheme.typography.labelMedium) },
-                    colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = MaterialTheme.colorScheme.primary,
-                        selectedTextColor = MaterialTheme.colorScheme.primary,
-                        indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    }
+}
+
+@Composable
+private fun CosmicNavigationBar(
+    selected: MainSurface,
+    onSelect: (MainSurface) -> Unit,
+    destinations: List<Triple<MainSurface, String, Int>>,
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, bottom = 14.dp, top = 4.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Surface(
+            shape = RoundedCornerShape(32.dp),
+            color = Color.Transparent,
+            shadowElevation = 10.dp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    brush = Brush.verticalGradient(
+                        listOf(
+                            Color(0xE60D282B),
+                            Color(0xF5071D20),
+                        ),
                     ),
-                    modifier = Modifier
-                        .heightIn(min = 64.dp)
-                        .semantics { contentDescription = "Abrir $label" },
+                    shape = RoundedCornerShape(32.dp),
                 )
+                .border(
+                    BorderStroke(
+                        1.dp,
+                        Brush.linearGradient(
+                            listOf(
+                                CosmicGoldBorder.copy(alpha = 0.90f),
+                                CosmicOutlineVariant.copy(alpha = 0.30f),
+                                CosmicGoldBorder.copy(alpha = 0.90f),
+                            ),
+                        ),
+                    ),
+                    shape = RoundedCornerShape(32.dp),
+                ),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                destinations.forEach { (destination, label, icon) ->
+                    val isSelected = selected == destination
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                        modifier = Modifier
+                            .clickable(onClick = { onSelect(destination) })
+                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                            .semantics(mergeDescendants = true) {
+                                contentDescription = "Abrir $label"
+                            },
+                    ) {
+                        if (isSelected) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .background(
+                                        brush = Brush.radialGradient(
+                                            listOf(
+                                                CosmicGoldGlow.copy(alpha = 0.42f),
+                                                Color(0x331C3838),
+                                            ),
+                                        ),
+                                        shape = RoundedCornerShape(18.dp),
+                                    )
+                                    .border(
+                                        BorderStroke(1.dp, CosmicGoldBorder.copy(alpha = 0.90f)),
+                                        shape = RoundedCornerShape(18.dp),
+                                    )
+                                    .padding(horizontal = 22.dp, vertical = 6.dp),
+                            ) {
+                                Icon(
+                                    painter = painterResource(icon),
+                                    contentDescription = null,
+                                    tint = CosmicGoldSoft,
+                                    modifier = Modifier.height(21.dp).width(21.dp),
+                                )
+                            }
+                        } else {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.padding(horizontal = 22.dp, vertical = 6.dp),
+                            ) {
+                                Icon(
+                                    painter = painterResource(icon),
+                                    contentDescription = null,
+                                    tint = CosmicOnSurfaceVariant.copy(alpha = 0.70f),
+                                    modifier = Modifier.height(21.dp).width(21.dp),
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = if (isSelected) androidx.compose.ui.text.font.FontWeight.Medium else androidx.compose.ui.text.font.FontWeight.Normal,
+                                fontSize = 11.5.sp,
+                            ),
+                            color = if (isSelected) CosmicGoldSoft else CosmicOnSurfaceVariant.copy(alpha = 0.70f),
+                        )
+                    }
+                }
             }
         }
     }
