@@ -75,6 +75,7 @@ import com.projetofio.app.ui.theme.FioSpace
 import com.projetofio.app.ui.theme.FioThemeContext
 import com.projetofio.app.ui.theme.cosmic.CosmicOrnament
 import com.projetofio.app.ui.theme.cosmic.CosmicOrnament as CosmicOrnamentType
+import androidx.compose.foundation.layout.offset
 import com.projetofio.app.ui.theme.CosmicGoldBorder
 import com.projetofio.app.ui.theme.CosmicGoldGlow
 import com.projetofio.app.ui.theme.CosmicGoldSoft
@@ -133,36 +134,29 @@ internal fun HomeScreen(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(top = 6.dp, end = 2.dp)
-                    .width(210.dp)
-                    .height(175.dp)
-                    .alpha(.14f),
-            )
-            CosmicOrnament(
-                ornament = CosmicOrnamentType.ASTROLABE,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = 18.dp, end = 12.dp)
-                    .width(110.dp)
-                    .height(110.dp),
-                opacity = .15f,
+                    .width(200.dp)
+                    .height(160.dp)
+                    .alpha(.10f),
             )
             CosmicOrnament(
                 ornament = CosmicOrnamentType.OBSERVATORY,
                 modifier = Modifier
                     .align(Alignment.BottomStart)
-                    .padding(start = 0.dp, bottom = 68.dp)
-                    .width(125.dp)
-                    .height(125.dp),
-                opacity = .22f,
+                    .padding(bottom = 35.dp)
+                    .offset(x = (-16).dp)
+                    .width(95.dp)
+                    .height(95.dp),
+                opacity = .08f,
             )
             CosmicOrnament(
                 ornament = CosmicOrnamentType.PYRAMID,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(end = 2.dp, bottom = 66.dp)
-                    .width(148.dp)
-                    .height(148.dp),
-                opacity = .28f,
+                    .padding(bottom = 35.dp)
+                    .offset(x = 18.dp)
+                    .width(110.dp)
+                    .height(110.dp),
+                opacity = .10f,
             )
         }
         Column(modifier = screenModifier) {
@@ -489,17 +483,6 @@ internal fun HomeScreen(
                 .padding(top = FioSpace.s4),
             contentAlignment = Alignment.Center,
         ) {
-            if (cosmic) {
-                CosmicOrnament(
-                    ornament = CosmicOrnamentType.ASTROLABE_RING,
-                    modifier = Modifier
-                        .align(Alignment.CenterStart)
-                        .padding(start = 2.dp)
-                        .height(64.dp)
-                        .width(64.dp),
-                    opacity = if (isEnabled) 0.55f else 0.22f,
-                )
-            }
             Button(
                 onClick = {
                     focusManager.clearFocus()
