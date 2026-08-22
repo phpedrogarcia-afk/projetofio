@@ -75,6 +75,12 @@ import com.projetofio.app.ui.theme.FioSpace
 import com.projetofio.app.ui.theme.FioThemeContext
 import com.projetofio.app.ui.theme.cosmic.CosmicOrnament
 import com.projetofio.app.ui.theme.cosmic.CosmicOrnament as CosmicOrnamentType
+import com.projetofio.app.ui.theme.CosmicGoldBorder
+import com.projetofio.app.ui.theme.CosmicGoldGlow
+import com.projetofio.app.ui.theme.CosmicGoldSoft
+import com.projetofio.app.ui.theme.CosmicOnBackground
+import com.projetofio.app.ui.theme.CosmicOnSurfaceVariant
+import com.projetofio.app.ui.theme.CosmicOutlineVariant
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -118,7 +124,7 @@ internal fun HomeScreen(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .fillMaxSize()
-                    .alpha(.20f),
+                    .alpha(.22f),
             )
             Image(
                 painter = painterResource(R.drawable.cosmic_home_constellations),
@@ -129,40 +135,36 @@ internal fun HomeScreen(
                     .padding(top = 6.dp, end = 2.dp)
                     .width(210.dp)
                     .height(175.dp)
-                    .alpha(.10f),
+                    .alpha(.14f),
             )
-            Image(
-                painter = painterResource(R.drawable.cosmic_home_astrolabe),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
+            CosmicOrnament(
+                ornament = CosmicOrnamentType.ASTROLABE,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 18.dp, end = 12.dp)
+                    .width(110.dp)
+                    .height(110.dp),
+                opacity = .15f,
+            )
+            CosmicOrnament(
+                ornament = CosmicOrnamentType.OBSERVATORY,
                 modifier = Modifier
                     .align(Alignment.BottomStart)
-                    .padding(start = 2.dp, bottom = 62.dp)
-                    .width(155.dp)
-                    .height(155.dp)
-                    .alpha(.10f),
+                    .padding(start = 0.dp, bottom = 68.dp)
+                    .width(125.dp)
+                    .height(125.dp),
+                opacity = .22f,
             )
-            Image(
-                painter = painterResource(R.drawable.cosmic_home_observatory),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
+            CosmicOrnament(
+                ornament = CosmicOrnamentType.PYRAMID,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(end = 2.dp, bottom = 58.dp)
-                    .width(168.dp)
-                    .height(168.dp)
-                    .alpha(.08f),
+                    .padding(end = 2.dp, bottom = 66.dp)
+                    .width(148.dp)
+                    .height(148.dp),
+                opacity = .28f,
             )
         }
-        CosmicOrnament(
-            ornament = CosmicOrnamentType.COMPASS,
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .padding(start = 2.dp, bottom = 72.dp)
-                .height(170.dp)
-                .width(170.dp),
-            opacity = .28f,
-        )
         Column(modifier = screenModifier) {
         // Top row: writing keeps the strongest brand treatment; only the
         // secondary Settings action stays outside primary navigation.
@@ -185,8 +187,9 @@ internal fun HomeScreen(
                         text = "SEUS PENSAMENTOS. GUARDADOS NO TEMPO.",
                         style = MaterialTheme.typography.labelSmall.copy(
                             letterSpacing = 1.6.sp,
+                            fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
                         ),
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.82f),
+                        color = CosmicGoldSoft.copy(alpha = 0.88f),
                         modifier = Modifier.padding(top = 2.dp),
                     )
                 }
@@ -200,12 +203,11 @@ internal fun HomeScreen(
         Text(
             text = "O que está passando pela sua cabeça hoje?",
             style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = if (cosmic) CosmicOnSurfaceVariant else MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(FioSpace.s4))
 
-        // Paper within paper: enough presence to feel intentional, without a
-        // heavy card competing with the person's words.
+        // Paper within paper: smoked mirrored glass in cosmic mode
         val interactionSource = remember { MutableInteractionSource() }
         val editorModifier = if (largeText) {
             Modifier.fillMaxWidth().heightIn(min = 280.dp)
@@ -214,37 +216,68 @@ internal fun HomeScreen(
         }
         Surface(
             modifier = editorModifier
-                .border(1.dp, if (cosmic) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(FioRadius.md)),
-            color = MaterialTheme.colorScheme.surface.copy(alpha = if (cosmic) 0.65f else 0.48f),
-            shape = RoundedCornerShape(FioRadius.md),
-            shadowElevation = if (cosmic) 6.dp else 0.dp,
-        ) {
-            BasicTextField(
-                value = state.draftText,
-                onValueChange = viewModel::onDraftChanged,
-                textStyle = MaterialTheme.typography.bodyMedium.copy(
-                    color = MaterialTheme.colorScheme.onBackground,
-                ),
-                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(FioSpace.s4)
-                    .semantics(mergeDescendants = true) {
-                        contentDescription = "Área de escrita"
-                    },
-                decorationBox = { inner ->
-                    Box {
-                        if (state.draftText.isEmpty()) {
-                            Text(
-                                "Escreva quando quiser.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.62f),
+                .border(
+                    BorderStroke(
+                        1.dp,
+                        if (cosmic) {
+                            Brush.linearGradient(
+                                listOf(
+                                    CosmicGoldBorder.copy(alpha = 0.90f),
+                                    CosmicOutlineVariant.copy(alpha = 0.35f),
+                                    CosmicGoldBorder.copy(alpha = 0.70f),
+                                ),
                             )
+                        } else {
+                            SolidColor(MaterialTheme.colorScheme.outlineVariant)
+                        },
+                    ),
+                    RoundedCornerShape(16.dp),
+                ),
+            color = if (cosmic) Color.Transparent else MaterialTheme.colorScheme.surface.copy(alpha = 0.48f),
+            shape = RoundedCornerShape(16.dp),
+            shadowElevation = if (cosmic) 4.dp else 0.dp,
+        ) {
+            Box(
+                modifier = if (cosmic) {
+                    Modifier
+                        .fillMaxSize()
+                        .background(
+                            brush = Brush.verticalGradient(
+                                listOf(
+                                    Color(0x800D282B),
+                                    Color(0xB3071D20),
+                                ),
+                            ),
+                        )
+                } else Modifier.fillMaxSize(),
+            ) {
+                BasicTextField(
+                    value = state.draftText,
+                    onValueChange = viewModel::onDraftChanged,
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(
+                        color = MaterialTheme.colorScheme.onBackground,
+                    ),
+                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(FioSpace.s4)
+                        .semantics(mergeDescendants = true) {
+                            contentDescription = "Área de escrita"
+                        },
+                    decorationBox = { inner ->
+                        Box {
+                            if (state.draftText.isEmpty()) {
+                                Text(
+                                    "Escreva quando quiser.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = if (cosmic) CosmicOnSurfaceVariant.copy(alpha = 0.55f) else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.62f),
+                                )
+                            }
+                            inner()
                         }
-                        inner()
-                    }
-                },
-            )
+                    },
+                )
+            }
         }
 
         val policyLabel = when (val p = policy) {
@@ -265,10 +298,35 @@ internal fun HomeScreen(
                 .clickable(onClick = { timeSheet = true })
                 .heightIn(min = 48.dp)
                 .background(
-                    MaterialTheme.colorScheme.surface.copy(alpha = if (cosmic) .58f else 0f),
-                    RoundedCornerShape(FioRadius.md),
+                    if (cosmic) {
+                        Brush.horizontalGradient(
+                            listOf(
+                                Color(0x8C0D282B),
+                                Color(0x990A2225),
+                            ),
+                        )
+                    } else {
+                        SolidColor(MaterialTheme.colorScheme.surface.copy(alpha = 0f))
+                    },
+                    RoundedCornerShape(14.dp),
                 )
-                .border(1.dp, if (cosmic) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(FioRadius.md))
+                .border(
+                    BorderStroke(
+                        1.dp,
+                        if (cosmic) {
+                            Brush.horizontalGradient(
+                                listOf(
+                                    CosmicGoldBorder.copy(alpha = 0.85f),
+                                    CosmicOutlineVariant.copy(alpha = 0.35f),
+                                    CosmicGoldBorder.copy(alpha = 0.75f),
+                                ),
+                            )
+                        } else {
+                            SolidColor(MaterialTheme.colorScheme.outlineVariant)
+                        },
+                    ),
+                    RoundedCornerShape(14.dp),
+                )
                 .testTag("fio-return-policy")
                 .padding(horizontal = FioSpace.s3, vertical = FioSpace.s2),
             verticalAlignment = Alignment.CenterVertically,
@@ -276,20 +334,20 @@ internal fun HomeScreen(
             Icon(
                 painter = painterResource(R.drawable.ic_time_return),
                 contentDescription = null,
-                tint = if (cosmic) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = if (cosmic) CosmicGoldSoft else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.height(18.dp).width(18.dp),
             )
             Spacer(Modifier.width(FioSpace.s2))
             Text(
                 text = "Pode voltar · $policyLabel",
                 style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (cosmic) CosmicOnBackground else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f),
             )
             Text(
                 text = "›",
                 style = MaterialTheme.typography.titleMedium,
-                color = if (cosmic) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (cosmic) CosmicGoldSoft else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.semantics {
                     contentDescription = "Escolher quando pode voltar. Escolhido: $policyLabel"
                 },
@@ -303,26 +361,98 @@ internal fun HomeScreen(
                 .padding(top = FioSpace.s2),
             horizontalArrangement = Arrangement.spacedBy(FioSpace.s2),
         ) {
-            androidx.compose.material3.FilterChip(
-                selected = lockedUntil != null,
-                onClick = { showLockSheet = true },
-                label = {
+            if (cosmic) {
+                // Cosmic Smoked Glass Pill Chip for Lock
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 42.dp)
+                        .clickable(onClick = { showLockSheet = true })
+                        .background(
+                            brush = Brush.verticalGradient(
+                                listOf(
+                                    if (lockedUntil != null) Color(0xB31C3838) else Color(0x800D282B),
+                                    if (lockedUntil != null) Color(0xCC0E2528) else Color(0x99071D20),
+                                ),
+                            ),
+                            shape = RoundedCornerShape(14.dp),
+                        )
+                        .border(
+                            BorderStroke(
+                                1.dp,
+                                if (lockedUntil != null) CosmicGoldSoft else CosmicGoldBorder.copy(alpha = 0.65f),
+                            ),
+                            shape = RoundedCornerShape(14.dp),
+                        )
+                        .padding(horizontal = FioSpace.s3, vertical = FioSpace.s2),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                ) {
+                    Text("🔒", style = MaterialTheme.typography.labelSmall)
+                    Spacer(Modifier.width(FioSpace.s1))
                     Text(
-                        if (lockedUntil != null) "🔒 Lacrada no tempo" else "🔒 Lacrar...",
+                        if (lockedUntil != null) "Lacrada no tempo" else "Lacrar...",
                         style = MaterialTheme.typography.labelSmall,
+                        color = CosmicOnBackground,
                     )
-                },
-            )
-            androidx.compose.material3.FilterChip(
-                selected = expiresAt != null,
-                onClick = { showEphemeralSheet = true },
-                label = {
+                }
+
+                // Cosmic Smoked Glass Pill Chip for Ephemeral
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 42.dp)
+                        .clickable(onClick = { showEphemeralSheet = true })
+                        .background(
+                            brush = Brush.verticalGradient(
+                                listOf(
+                                    if (expiresAt != null) Color(0xB31C3838) else Color(0x800D282B),
+                                    if (expiresAt != null) Color(0xCC0E2528) else Color(0x99071D20),
+                                ),
+                            ),
+                            shape = RoundedCornerShape(14.dp),
+                        )
+                        .border(
+                            BorderStroke(
+                                1.dp,
+                                if (expiresAt != null) CosmicGoldSoft else CosmicGoldBorder.copy(alpha = 0.65f),
+                            ),
+                            shape = RoundedCornerShape(14.dp),
+                        )
+                        .padding(horizontal = FioSpace.s3, vertical = FioSpace.s2),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                ) {
+                    Text("⏳", style = MaterialTheme.typography.labelSmall)
+                    Spacer(Modifier.width(FioSpace.s1))
                     Text(
-                        if (expiresAt != null) "⏳ Nota efêmera" else "⏳ Validade...",
+                        if (expiresAt != null) "Nota efêmera" else "Validade...",
                         style = MaterialTheme.typography.labelSmall,
+                        color = CosmicOnBackground,
                     )
-                },
-            )
+                }
+            } else {
+                androidx.compose.material3.FilterChip(
+                    selected = lockedUntil != null,
+                    onClick = { showLockSheet = true },
+                    label = {
+                        Text(
+                            if (lockedUntil != null) "🔒 Lacrada no tempo" else "🔒 Lacrar...",
+                            style = MaterialTheme.typography.labelSmall,
+                        )
+                    },
+                )
+                androidx.compose.material3.FilterChip(
+                    selected = expiresAt != null,
+                    onClick = { showEphemeralSheet = true },
+                    label = {
+                        Text(
+                            if (expiresAt != null) "⏳ Nota efêmera" else "⏳ Validade...",
+                            style = MaterialTheme.typography.labelSmall,
+                        )
+                    },
+                )
+            }
         }
 
         // Error pill (terracotta, discreet, with icon) — replaces the
@@ -352,34 +482,83 @@ internal fun HomeScreen(
 
         // Primary action — the tallest, warmest touch target in the app.
         val pressed by interactionSource.collectIsPressedAsState()
-        Button(
-            onClick = {
-                focusManager.clearFocus()
-                keyboardController?.hide()
-                viewModel.saveEntry(policy, lockedUntil, expiresAt)
-                lockedUntil = null
-                expiresAt = null
-            },
-            enabled = state.draftText.isNotBlank() && !state.saving,
-            interactionSource = interactionSource,
-            shape = RoundedCornerShape(FioRadius.lg),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = if (cosmic) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.primary,
-                contentColor = if (cosmic) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onPrimary,
-                disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.40f),
-            ),
-            border = if (cosmic) BorderStroke(1.dp, MaterialTheme.colorScheme.outline) else null,
+        val isEnabled = state.draftText.isNotBlank() && !state.saving
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = FioSpace.s4)
-                .heightIn(min = 52.dp)
-                .scale(if (pressed) 0.98f else 1f)
-                .alpha(if (pressed) 0.92f else 1f)
-                .semantics { contentDescription = "Guardar lembrança" },
+                .padding(top = FioSpace.s4),
+            contentAlignment = Alignment.Center,
         ) {
-            Text(if (state.saving) "Guardando…" else "Guardar", style = MaterialTheme.typography.labelMedium)
+            if (cosmic) {
+                CosmicOrnament(
+                    ornament = CosmicOrnamentType.ASTROLABE_RING,
+                    modifier = Modifier
+                        .align(Alignment.CenterStart)
+                        .padding(start = 2.dp)
+                        .height(64.dp)
+                        .width(64.dp),
+                    opacity = if (isEnabled) 0.55f else 0.22f,
+                )
+            }
+            Button(
+                onClick = {
+                    focusManager.clearFocus()
+                    keyboardController?.hide()
+                    viewModel.saveEntry(policy, lockedUntil, expiresAt)
+                    lockedUntil = null
+                    expiresAt = null
+                },
+                enabled = isEnabled,
+                interactionSource = interactionSource,
+                shape = RoundedCornerShape(32.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = if (cosmic) {
+                        if (isEnabled) Color(0xD91E4447) else Color(0x660B2023)
+                    } else MaterialTheme.colorScheme.primary,
+                    contentColor = if (cosmic) {
+                        if (isEnabled) CosmicGoldSoft else CosmicOnSurfaceVariant.copy(alpha = 0.50f)
+                    } else MaterialTheme.colorScheme.onPrimary,
+                    disabledContainerColor = if (cosmic) Color(0x660B2023) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                    disabledContentColor = if (cosmic) CosmicOnSurfaceVariant.copy(alpha = 0.50f) else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.40f),
+                ),
+                border = if (cosmic) {
+                    if (isEnabled) {
+                        BorderStroke(
+                            1.2.dp,
+                            Brush.horizontalGradient(
+                                listOf(
+                                    CosmicGoldBorder,
+                                    CosmicGoldSoft,
+                                    CosmicGoldBorder,
+                                ),
+                            ),
+                        )
+                    } else {
+                        BorderStroke(1.dp, CosmicGoldBorder.copy(alpha = 0.38f))
+                    }
+                } else null,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 54.dp)
+                    .scale(if (pressed) 0.98f else 1f)
+                    .alpha(if (pressed) 0.92f else 1f)
+                    .semantics { contentDescription = "Guardar lembrança" },
+            ) {
+                Text(
+                    if (state.saving) "Guardando…" else "Guardar",
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
+                        letterSpacing = 0.5.sp,
+                    ),
+                    color = if (cosmic) {
+                        if (isEnabled) CosmicGoldSoft else CosmicOnSurfaceVariant.copy(alpha = 0.50f)
+                    } else {
+                        if (isEnabled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.40f)
+                    },
+                )
+            }
         }
+
 
         if (showLockSheet) {
             HomeLockDialog(
