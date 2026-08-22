@@ -2,6 +2,7 @@ package com.projetofio.app.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,6 +19,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -25,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,6 +44,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.ZoneId
 import java.util.Locale
+import kotlinx.coroutines.launch
 
 @Composable
 internal fun NoteScreen(
@@ -57,83 +63,91 @@ internal fun NoteScreen(
     BackHandler(onBack = onBack)
     val cosmic = FioThemeContext.current.isCosmic
     val clipboardManager = androidx.compose.ui.platform.LocalClipboardManager.current
-    var copiedNotice by remember { mutableStateOf(false) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
     var showLockDialog by remember { mutableStateOf(false) }
     var observationText by remember { mutableStateOf("") }
 
-    Surface(
-        modifier = Modifier.fillMaxSize().padding(contentPadding),
-        color = if (cosmic) MaterialTheme.colorScheme.background.copy(alpha = .84f) else fioScreenContainerColor(),
-    ) {
-        Column(
-            modifier = Modifier
-                .padding(horizontal = FioSpace.s5, vertical = FioSpace.s4)
-                .verticalScroll(rememberScrollState()),
+    Box(modifier = Modifier.fillMaxSize()) {
+        Surface(
+            modifier = Modifier.fillMaxSize().padding(contentPadding),
+            color = if (cosmic) MaterialTheme.colorScheme.background.copy(alpha = .84f) else fioScreenContainerColor(),
         ) {
-            // Navigation & Action Bar
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
+            Column(
+                modifier = Modifier
+                    .padding(horizontal = FioSpace.s5, vertical = FioSpace.s4)
+                    .verticalScroll(rememberScrollState()),
             ) {
-                Text(
-                    text = "←",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier
-                        .clickable(onClick = onBack)
-                        .heightIn(min = 48.dp)
-                        .widthIn(min = 48.dp)
-                        .padding(12.dp)
-                        .semantics { contentDescription = "Voltar" },
-                )
-                Spacer(Modifier.weight(1f))
-
-                if (onToggleFavorite != null) {
+                // Navigation & Action Bar
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Text(
-                        text = if (entry.isFavorite) "★" else "☆",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = if (entry.isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier
-                            .clickable(onClick = onToggleFavorite)
-                            .heightIn(min = 48.dp)
-                            .widthIn(min = 48.dp)
-                            .padding(12.dp)
-                            .semantics { contentDescription = if (entry.isFavorite) "Desfavoritar" else "Favoritar" },
-                    )
-                }
-
-                if (onTogglePinned != null) {
-                    Text(
-                        text = "📌",
+                        text = "←",
                         style = MaterialTheme.typography.bodyLarge,
-                        color = if (entry.isPinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                        color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier
-                            .clickable(onClick = onTogglePinned)
+                            .clickable(onClick = onBack)
                             .heightIn(min = 48.dp)
                             .widthIn(min = 48.dp)
                             .padding(12.dp)
-                            .semantics { contentDescription = if (entry.isPinned) "Desafixar" else "Fixar no topo" },
+                            .semantics { contentDescription = "Voltar" },
                     )
-                }
+                    Spacer(Modifier.weight(1f))
 
-                if (!entry.isLocked()) {
-                    TextButton(
-                        onClick = {
-                            clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(entry.content))
-                            copiedNotice = true
-                        },
-                        modifier = Modifier.heightIn(min = 48.dp),
-                    ) {
-                        Text(if (copiedNotice) "Copiado!" else "Copiar", style = MaterialTheme.typography.labelLarge)
+                    if (onToggleFavorite != null) {
+                        Text(
+                            text = if (entry.isFavorite) "★" else "☆",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = if (entry.isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier
+                                .clickable(onClick = onToggleFavorite)
+                                .heightIn(min = 48.dp)
+                                .widthIn(min = 48.dp)
+                                .padding(12.dp)
+                                .semantics { contentDescription = if (entry.isFavorite) "Desfavoritar" else "Favoritar" },
+                        )
                     }
 
-                    if (onEdit != null) {
-                        TextButton(onClick = onEdit, modifier = Modifier.heightIn(min = 48.dp)) {
-                            Text("Editar", style = MaterialTheme.typography.labelLarge)
+                    if (onTogglePinned != null) {
+                        Text(
+                            text = "📌",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = if (entry.isPinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                            modifier = Modifier
+                                .clickable(onClick = onTogglePinned)
+                                .heightIn(min = 48.dp)
+                                .widthIn(min = 48.dp)
+                                .padding(12.dp)
+                                .semantics { contentDescription = if (entry.isPinned) "Desafixar" else "Fixar no topo" },
+                        )
+                    }
+
+                    if (!entry.isLocked()) {
+                        TextButton(
+                            onClick = {
+                                clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(entry.content))
+                                coroutineScope.launch {
+                                    snackbarHostState.showSnackbar(
+                                        message = "Texto copiado",
+                                        duration = SnackbarDuration.Short,
+                                    )
+                                }
+                            },
+                            modifier = Modifier.heightIn(min = 48.dp),
+                        ) {
+                            Text("Copiar", style = MaterialTheme.typography.labelLarge)
+                        }
+
+                        if (onEdit != null) {
+                            TextButton(onClick = onEdit, modifier = Modifier.heightIn(min = 48.dp)) {
+                                Text("Editar", style = MaterialTheme.typography.labelLarge)
+                            }
                         }
                     }
                 }
-            }
+
 
             Spacer(Modifier.height(FioSpace.s4))
 
@@ -313,6 +327,16 @@ internal fun NoteScreen(
         }
     }
 
+    androidx.compose.material3.SnackbarHost(
+        hostState = snackbarHostState,
+        modifier = Modifier
+            .align(Alignment.BottomCenter)
+            .padding(contentPadding)
+            .padding(bottom = FioSpace.s4),
+    )
+}
+
+
     if (showLockDialog && onLock != null) {
         LockEntryDialog(
             onDismiss = { showLockDialog = false },
@@ -324,65 +348,20 @@ internal fun NoteScreen(
     }
 }
 
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 private fun LockEntryDialog(
     onDismiss: () -> Unit,
     onConfirm: (java.time.Instant) -> Unit,
 ) {
-    var daysAhead by remember { mutableStateOf(30L) }
-    val chosenDate = java.time.LocalDate.now().plusDays(daysAhead)
-    val formatter = DateTimeFormatter.ofPattern("d 'de' MMMM 'de' yyyy", Locale.forLanguageTag("pt-BR"))
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Lacrar no tempo") },
-        text = {
-            Column {
-                Text(
-                    text = "Ao lacrar, você não poderá abrir esta nota nem ler seu conteúdo até a data definida.",
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                Spacer(Modifier.height(FioSpace.s4))
-                Text(
-                    text = "Duração do lacre:",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                Spacer(Modifier.height(FioSpace.s2))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween,
-                ) {
-                    listOf(7L to "1 sem", 30L to "1 mês", 90L to "3 meses", 365L to "1 ano").forEach { (days, label) ->
-                        androidx.compose.material3.FilterChip(
-                            selected = daysAhead == days,
-                            onClick = { daysAhead = days },
-                            label = { Text(label, style = MaterialTheme.typography.labelSmall) },
-                        )
-                    }
-                }
-                Spacer(Modifier.height(FioSpace.s3))
-                Text(
-                    text = "Abre em: ${chosenDate.format(formatter)}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.tertiary,
-                )
-            }
+    TemporalLockDialog(
+        current = null,
+        onDismiss = onDismiss,
+        onSelect = { instant ->
+            if (instant != null) onConfirm(instant)
         },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    val instant = chosenDate.atStartOfDay(ZoneId.systemDefault()).toInstant()
-                    onConfirm(instant)
-                },
-            ) {
-                Text("Confirmar lacre")
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
     )
 }
+
 
 private fun formatInstant(instant: java.time.Instant?, zoneName: String?): String {
     if (instant == null) return ""

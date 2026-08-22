@@ -698,66 +698,13 @@ internal fun HomeLockDialog(
     onDismiss: () -> Unit,
     onSelect: (Instant?) -> Unit,
 ) {
-    var daysAhead by remember { mutableStateOf(30L) }
-    val chosenDate = LocalDate.now().plusDays(daysAhead)
-    val formatter = java.time.format.DateTimeFormatter.ofPattern("d 'de' MMMM 'de' yyyy", java.util.Locale.forLanguageTag("pt-BR"))
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Lacrar no tempo") },
-        text = {
-            Column {
-                Text(
-                    text = "Ao lacrar, você não poderá abrir esta nota nem ler seu conteúdo até a data definida.",
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                Spacer(Modifier.height(FioSpace.s4))
-                Text(
-                    text = "Duração do lacre:",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                Spacer(Modifier.height(FioSpace.s2))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    listOf(7L to "1 sem", 30L to "1 mês", 90L to "3 meses", 365L to "1 ano").forEach { (days, label) ->
-                        androidx.compose.material3.FilterChip(
-                            selected = daysAhead == days,
-                            onClick = { daysAhead = days },
-                            label = { Text(label, style = MaterialTheme.typography.labelSmall) },
-                        )
-                    }
-                }
-                Spacer(Modifier.height(FioSpace.s3))
-                Text(
-                    text = "Abre em: ${chosenDate.format(formatter)}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.tertiary,
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    val instant = chosenDate.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant()
-                    onSelect(instant)
-                },
-            ) {
-                Text("Confirmar lacre")
-            }
-        },
-        dismissButton = {
-            Row {
-                if (current != null) {
-                    TextButton(onClick = { onSelect(null) }) { Text("Remover lacre") }
-                }
-                TextButton(onClick = onDismiss) { Text("Cancelar") }
-            }
-        },
+    TemporalLockDialog(
+        current = current,
+        onDismiss = onDismiss,
+        onSelect = onSelect,
     )
 }
+
 
 @Composable
 internal fun HomeEphemeralDialog(
