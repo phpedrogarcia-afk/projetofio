@@ -19,5 +19,7 @@ Os arquivos foram armazenados em JPEG, sem alpha e com o nome original. SHA-256 
 | COS-GLASS-001 | `references/component-boards/...55 (9).jpeg` | VISUAL REFERENCE / glass | Smoked mirrored glass; não reduzir a surface com alpha simples. | 1448×1086; 79047 B; `897774a630bcaf15e0295a99b1a2096fd4183e20a94c06e9f75400a47687d327` |
 | COS-STATE-003 | `references/component-boards/...55.jpeg` | CONCEPT BOARD / states | Favorito: estrela explícita; não favoritar automaticamente. | 1448×1086; 180072 B; `2e835018bc0a823e337ec90564d138dfb657e893c7ae7fcc370aa12d3fa3c36c` |
 | COS-CEL-003 | `source/celestial/...56.jpeg` | SOURCE ASSET / celestial | Astrolábio/rosa dos ventos; candidato futuro, sem nova tela. | 1254×1254; 240429 B; `f79bb22ee363fbd7425c1098ba07e75db7fb517774f49dc44cf56754c78485e1` |
+| CANONICAL_REFERENCE_HOME_V2 | `references/screen-concepts/CANONICAL_REFERENCE_HOME_V2.jpeg` | VISUAL REFERENCE / concept composition | Referência canônica para composição da Home Céu Noturno; não usar como screenshot estático. | 576×1024; 110330 B; `97e34c1d1e43dd709eabc44f8f5ef991953b3b04a7260d74c051b19e5e5f3717` |
 
 Todos os nomes completos, caminhos, classes, finalidades, direções aprovadas, usos sugeridos e limites estão no manifesto JSON estruturado. Todos os itens têm `format: JPEG` e `alpha: false`.
+
