@@ -143,7 +143,7 @@ internal fun ArchiveScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(horizontal = FioSpace.s4, vertical = FioSpace.s5),
+                .padding(horizontal = FioSpace.s5, vertical = FioSpace.s5),
         ) {
             // Header with toggle
             Row(
@@ -230,7 +230,7 @@ internal fun ArchiveScreen(
     } else {
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(horizontal = FioSpace.s4, vertical = FioSpace.s5),
+            contentPadding = PaddingValues(horizontal = FioSpace.s5, vertical = FioSpace.s5),
             verticalArrangement = Arrangement.spacedBy(FioSpace.s1),
         ) {
             item {

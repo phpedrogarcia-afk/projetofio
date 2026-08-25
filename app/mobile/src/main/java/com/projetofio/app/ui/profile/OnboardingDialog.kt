@@ -1,4 +1,4 @@
-﻿package com.projetofio.app.ui.profile
+package com.projetofio.app.ui.profile
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -21,6 +21,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,22 +51,23 @@ import com.projetofio.app.ui.theme.FioThemeContext
 
 @Composable
 internal fun OnboardingDialog(
-    onDismiss: (() -> Unit)? = null,
+    initialProfile: UserProfile? = null,
+    onDismiss: () -> Unit,
     onSaveProfile: (UserProfile) -> Unit,
 ) {
     val cosmic = FioThemeContext.current.isCosmic
-    var firstName by remember { mutableStateOf("") }
-    var lastName by remember { mutableStateOf("") }
-    var email by remember { mutableStateOf("") }
+    var firstName by remember { mutableStateOf(initialProfile?.firstName ?: "") }
+    var lastName by remember { mutableStateOf(initialProfile?.lastName ?: "") }
+    var email by remember { mutableStateOf(initialProfile?.email ?: "") }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
     val canSubmit = firstName.isNotBlank() && lastName.isNotBlank() && email.isNotBlank()
 
     Dialog(
-        onDismissRequest = { onDismiss?.invoke() },
+        onDismissRequest = onDismiss,
         properties = DialogProperties(
-            dismissOnBackPress = onDismiss != null,
-            dismissOnClickOutside = onDismiss != null,
+            dismissOnBackPress = true,
+            dismissOnClickOutside = true,
             usePlatformDefaultWidth = false,
         ),
     ) {
@@ -110,7 +112,7 @@ internal fun OnboardingDialog(
                     },
                     shape = RoundedCornerShape(24.dp),
                 )
-                .padding(horizontal = FioSpace.s5, vertical = FioSpace.s6),
+                .padding(horizontal = FioSpace.s5, vertical = FioSpace.s5),
         ) {
             Column(
                 modifier = Modifier.fillMaxWidth(),
@@ -118,20 +120,24 @@ internal fun OnboardingDialog(
             ) {
                 // Header
                 Text(
-                    text = "Fio",
+                    text = if (initialProfile == null) "Fio" else "Seu Espaço",
                     style = MaterialTheme.typography.displaySmall,
                     color = if (cosmic) CosmicGoldSoft else MaterialTheme.colorScheme.primary,
                     modifier = Modifier.semantics { heading() },
                 )
                 Spacer(Modifier.height(FioSpace.s2))
                 Text(
-                    text = "Antes de guardar suas memórias, conte um pouco sobre você.",
+                    text = if (initialProfile == null) {
+                        "Antes de guardar suas memórias, conte um pouco sobre você."
+                    } else {
+                        "Atualize suas informações locais."
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     color = if (cosmic) CosmicOnBackground else MaterialTheme.colorScheme.onSurface,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 )
 
-                Spacer(Modifier.height(FioSpace.s5))
+                Spacer(Modifier.height(FioSpace.s4))
 
                 // Input fields
                 val textFieldColors = if (cosmic) {
@@ -145,7 +151,15 @@ internal fun OnboardingDialog(
                         cursorColor = CosmicGoldSoft,
                     )
                 } else {
-                    OutlinedTextFieldDefaults.colors()
+                    OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                        focusedLabelColor = MaterialTheme.colorScheme.primary,
+                        unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                        unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                        cursorColor = MaterialTheme.colorScheme.primary,
+                    )
                 }
 
                 OutlinedTextField(
@@ -203,7 +217,7 @@ internal fun OnboardingDialog(
                     )
                 }
 
-                Spacer(Modifier.height(FioSpace.s6))
+                Spacer(Modifier.height(FioSpace.s5))
 
                 // Submit button
                 Button(
@@ -216,6 +230,7 @@ internal fun OnboardingDialog(
                                     firstName = firstName.trim(),
                                     lastName = lastName.trim(),
                                     email = email.trim(),
+                                    createdAt = initialProfile?.createdAt ?: java.time.Instant.now(),
                                 ),
                             )
                         }
@@ -234,14 +249,28 @@ internal fun OnboardingDialog(
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 52.dp),
+                        .heightIn(min = 50.dp),
                 ) {
                     Text(
-                        text = "Entrar no Fio",
+                        text = if (initialProfile == null) "Entrar no Fio" else "Salvar alterações",
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.Medium,
                             letterSpacing = 0.5.sp,
                         ),
+                    )
+                }
+
+                Spacer(Modifier.height(FioSpace.s2))
+
+                // Non-blocking dismiss button
+                TextButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        text = if (initialProfile == null) "Agora não" else "Cancelar",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (cosmic) CosmicOnSurfaceVariant else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }

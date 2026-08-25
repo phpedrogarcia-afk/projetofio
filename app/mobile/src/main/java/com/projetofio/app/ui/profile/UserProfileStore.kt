@@ -1,4 +1,4 @@
-﻿package com.projetofio.app.ui.profile
+package com.projetofio.app.ui.profile
 
 import android.content.Context
 import java.time.Instant
@@ -45,11 +45,20 @@ internal class UserProfileStore(context: Context) {
         return preferences.contains(KEY_FIRST_NAME) && !preferences.getString(KEY_FIRST_NAME, "").isNullOrBlank()
     }
 
+    fun hasSeenOnboarding(): Boolean {
+        return preferences.getBoolean(KEY_ONBOARDING_SEEN, false)
+    }
+
+    fun setOnboardingSeen() {
+        preferences.edit().putBoolean(KEY_ONBOARDING_SEEN, true).apply()
+    }
+
     companion object {
         private const val PREFERENCES_NAME = "fio_user_profile"
         private const val KEY_FIRST_NAME = "first_name"
         private const val KEY_LAST_NAME = "last_name"
         private const val KEY_EMAIL = "email"
         private const val KEY_CREATED_AT = "created_at"
+        private const val KEY_ONBOARDING_SEEN = "onboarding_seen"
     }
 }

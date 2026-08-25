@@ -113,7 +113,7 @@ internal fun HomeScreen(
     val screenModifier = Modifier
             .fillMaxSize()
             .padding(padding)
-            .padding(horizontal = FioSpace.s6, vertical = FioSpace.s5)
+            .padding(horizontal = FioSpace.s5, vertical = FioSpace.s5)
             .let { base ->
                 if (largeText) base.verticalScroll(rememberScrollState()) else base
             }
@@ -125,7 +125,7 @@ internal fun HomeScreen(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .fillMaxSize()
-                    .alpha(.22f),
+                    .alpha(.25f),
             )
             Image(
                 painter = painterResource(R.drawable.cosmic_home_constellations),
@@ -134,29 +134,38 @@ internal fun HomeScreen(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(top = 6.dp, end = 2.dp)
-                    .width(200.dp)
-                    .height(160.dp)
-                    .alpha(.10f),
+                    .width(220.dp)
+                    .height(180.dp)
+                    .alpha(.18f),
+            )
+            CosmicOrnament(
+                ornament = CosmicOrnamentType.ASTROLABE,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .offset(x = (-28).dp, y = 140.dp)
+                    .width(135.dp)
+                    .height(135.dp),
+                opacity = .18f,
             )
             CosmicOrnament(
                 ornament = CosmicOrnamentType.OBSERVATORY,
                 modifier = Modifier
                     .align(Alignment.BottomStart)
-                    .padding(bottom = 35.dp)
-                    .offset(x = (-16).dp)
-                    .width(95.dp)
-                    .height(95.dp),
-                opacity = .08f,
+                    .padding(bottom = 50.dp)
+                    .offset(x = (-18).dp)
+                    .width(130.dp)
+                    .height(130.dp),
+                opacity = .20f,
             )
             CosmicOrnament(
                 ornament = CosmicOrnamentType.PYRAMID,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(bottom = 35.dp)
-                    .offset(x = 18.dp)
-                    .width(110.dp)
-                    .height(110.dp),
-                opacity = .10f,
+                    .padding(bottom = 50.dp)
+                    .offset(x = 22.dp)
+                    .width(150.dp)
+                    .height(150.dp),
+                opacity = .22f,
             )
         }
         Column(modifier = screenModifier) {
@@ -190,7 +199,7 @@ internal fun HomeScreen(
             }
         }
 
-        Spacer(Modifier.height(if (cosmic) FioSpace.s5 else FioSpace.s6))
+        Spacer(Modifier.height(FioSpace.s5))
 
 
         // The prompt — small, calm, in the body scale.

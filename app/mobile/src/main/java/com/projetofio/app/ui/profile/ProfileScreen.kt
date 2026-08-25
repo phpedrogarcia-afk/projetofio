@@ -20,6 +20,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -80,6 +81,7 @@ internal fun ProfileScreen(
     val totalEntries = state.entries.size
     val favoriteCount = state.entries.count { it.isFavorite }
     val lockedCount = state.entries.count { it.lockedUntil != null && it.lockedUntil.isAfter(java.time.Instant.now()) }
+    val isConfigured = profile != null && profile.firstName.isNotBlank()
 
     Column(
         modifier = Modifier
@@ -97,7 +99,7 @@ internal fun ProfileScreen(
             Column {
                 Text(
                     text = "Você",
-                    style = MaterialTheme.typography.displayMedium,
+                    style = MaterialTheme.typography.displayLarge,
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.semantics {
                         heading()
@@ -118,13 +120,13 @@ internal fun ProfileScreen(
             }
         }
 
-        Spacer(Modifier.height(FioSpace.s6))
+        Spacer(Modifier.height(FioSpace.s5))
 
         // Personal Celestial Body / Avatar Planet
         Box(
             modifier = Modifier
-                .size(120.dp)
-                .semantics { contentDescription = "Planeta pessoal de ${profile?.fullName ?: "Você"}" },
+                .size(110.dp)
+                .semantics { contentDescription = "Planeta pessoal de ${if (isConfigured) profile?.fullName else "Você"}" },
             contentAlignment = Alignment.Center,
         ) {
             if (cosmic) {
@@ -169,7 +171,7 @@ internal fun ProfileScreen(
                     )
                 }
                 Text(
-                    text = profile?.initials ?: "F",
+                    text = if (isConfigured) (profile?.initials ?: "F") else "F",
                     style = MaterialTheme.typography.headlineMedium.copy(
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.sp,
@@ -179,13 +181,13 @@ internal fun ProfileScreen(
             } else {
                 Box(
                     modifier = Modifier
-                        .size(96.dp)
+                        .size(88.dp)
                         .clip(CircleShape)
                         .background(MaterialTheme.colorScheme.primaryContainer),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        text = profile?.initials ?: "F",
+                        text = if (isConfigured) (profile?.initials ?: "F") else "F",
                         style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                     )
@@ -193,25 +195,39 @@ internal fun ProfileScreen(
             }
         }
 
-        Spacer(Modifier.height(FioSpace.s4))
+        Spacer(Modifier.height(FioSpace.s3))
 
-        // Full Name & Email
-        Text(
-            text = profile?.fullName?.ifBlank { "Guardião das Memórias" } ?: "Guardião das Memórias",
-            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
-            color = if (cosmic) CosmicOnBackground else MaterialTheme.colorScheme.onBackground,
-        )
+        // Full Name & Email or Placeholder
+        if (isConfigured) {
+            Text(
+                text = profile?.fullName ?: "",
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+                color = if (cosmic) CosmicOnBackground else MaterialTheme.colorScheme.onBackground,
+            )
 
-        if (!profile?.email.isNullOrBlank()) {
+            if (!profile?.email.isNullOrBlank()) {
+                Spacer(Modifier.height(FioSpace.s1))
+                Text(
+                    text = profile.email,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (cosmic) CosmicOnSurfaceVariant else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        } else {
+            Text(
+                text = "Seu espaço no Fio",
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+                color = if (cosmic) CosmicOnBackground else MaterialTheme.colorScheme.onBackground,
+            )
             Spacer(Modifier.height(FioSpace.s1))
             Text(
-                text = profile.email,
+                text = "Seu espaço ainda não foi configurado.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = if (cosmic) CosmicOnSurfaceVariant else MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
 
-        Spacer(Modifier.height(FioSpace.s6))
+        Spacer(Modifier.height(FioSpace.s5))
 
         // Observatory Space Capsule Card
         Box(
@@ -312,31 +328,32 @@ internal fun ProfileScreen(
                     }
                 }
 
-                Spacer(Modifier.height(FioSpace.s4))
-
-                // Start date
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text(
-                        text = "Início da jornada",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = if (cosmic) CosmicOnBackground else MaterialTheme.colorScheme.onSurface,
-                    )
-                    Text(
-                        text = startDateFormatted,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (cosmic) CosmicOnSurfaceVariant else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                if (isConfigured) {
+                    Spacer(Modifier.height(FioSpace.s4))
+                    // Start date
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            text = "Início da jornada",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (cosmic) CosmicOnBackground else MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = startDateFormatted,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (cosmic) CosmicOnSurfaceVariant else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
         }
 
         Spacer(Modifier.height(FioSpace.s5))
 
-        // Edit Profile Button
+        // Complete/Edit Profile Button
         OutlinedButton(
             onClick = onEditProfile,
             shape = RoundedCornerShape(24.dp),
@@ -363,7 +380,7 @@ internal fun ProfileScreen(
             ),
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text("Editar informações")
+            Text(if (isConfigured) "Editar informações" else "Completar meu espaço")
         }
     }
 }
