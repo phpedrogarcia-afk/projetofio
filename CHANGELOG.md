@@ -5,6 +5,14 @@ changes. Application changes will be added when implementation begins.
 
 ## Unreleased
 
+- 2026-09-24 — Consolidated Sereno visual system deep refinement (FIO-SERENO-SYSTEM-01 /
+  FIO-SERENO-DEEP-REFINEMENT-01) with 8 canonical color tokens, ivory paper materiality,
+  astrolabe header, physical amber action buttons, and a 9-icon precision vector instrument
+  family (`SerenoIcons.kt`). Added explicit Compose semantics and TalkBack support
+  across Sereno components. Contract tests freeze Sereno tokens (`FioThemeTokenTest.kt`).
+  Android static analysis (`lintDebug`) passed with 0 errors. Full test suite passes
+  163/163 unit tests green. Debug APK built and verified (SHA-256:
+  `8DB26A6D94E3D90B104274F42A751597990E3D40F1BDD501CD4D4772E36A4FD4`).
 - 2026-08-13 — Recovered and preserved the founding multi-screen visual
   reference under `docs/assets/`. Added an Android-first v2 review candidate
   that retains the warm editorial and botanical identity while removing the
