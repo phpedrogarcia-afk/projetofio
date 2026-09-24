@@ -14,6 +14,11 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.projetofio.app.ui.theme.SerenoOxidizedGold
@@ -26,13 +31,24 @@ import kotlin.math.sin
  * caixa de 24x24dp e gramática de instrumento analógico de observatório/arquivo.
  */
 
+private fun Modifier.serenoIconSemantics(contentDescription: String?): Modifier =
+    if (contentDescription != null) {
+        semantics {
+            this.contentDescription = contentDescription
+            this.role = Role.Image
+        }
+    } else {
+        clearAndSetSemantics { }
+    }
+
 @Composable
 fun SerenoIconWrite(
     modifier: Modifier = Modifier,
     size: Dp = 22.dp,
     tint: Color = SerenoOxidizedGold,
+    contentDescription: String? = null,
 ) {
-    Canvas(modifier = modifier.size(size)) {
+    Canvas(modifier = modifier.size(size).serenoIconSemantics(contentDescription)) {
         val w = this.size.width
         val h = this.size.height
         val stroke = Stroke(width = 1.5f * density, cap = StrokeCap.Round, join = StrokeJoin.Round)
@@ -71,8 +87,9 @@ fun SerenoIconArchive(
     modifier: Modifier = Modifier,
     size: Dp = 22.dp,
     tint: Color = SerenoOxidizedGold,
+    contentDescription: String? = null,
 ) {
-    Canvas(modifier = modifier.size(size)) {
+    Canvas(modifier = modifier.size(size).serenoIconSemantics(contentDescription)) {
         val w = this.size.width
         val h = this.size.height
         val stroke = Stroke(width = 1.5f * density, cap = StrokeCap.Round, join = StrokeJoin.Round)
@@ -106,8 +123,9 @@ fun SerenoIconUser(
     modifier: Modifier = Modifier,
     size: Dp = 22.dp,
     tint: Color = SerenoOxidizedGold,
+    contentDescription: String? = null,
 ) {
-    Canvas(modifier = modifier.size(size)) {
+    Canvas(modifier = modifier.size(size).serenoIconSemantics(contentDescription)) {
         val w = this.size.width
         val h = this.size.height
         val stroke = Stroke(width = 1.5f * density, cap = StrokeCap.Round, join = StrokeJoin.Round)
@@ -138,8 +156,9 @@ fun SerenoIconSettings(
     modifier: Modifier = Modifier,
     size: Dp = 22.dp,
     tint: Color = SerenoOxidizedGold,
+    contentDescription: String? = null,
 ) {
-    Canvas(modifier = modifier.size(size)) {
+    Canvas(modifier = modifier.size(size).serenoIconSemantics(contentDescription)) {
         val w = this.size.width
         val h = this.size.height
         val center = Offset(w * 0.5f, h * 0.5f)
@@ -185,8 +204,9 @@ fun SerenoIconTime(
     modifier: Modifier = Modifier,
     size: Dp = 18.dp,
     tint: Color = SerenoOxidizedGold,
+    contentDescription: String? = null,
 ) {
-    Canvas(modifier = modifier.size(size)) {
+    Canvas(modifier = modifier.size(size).serenoIconSemantics(contentDescription)) {
         val w = this.size.width
         val h = this.size.height
         val center = Offset(w * 0.5f, h * 0.5f)
@@ -216,16 +236,16 @@ fun SerenoIconLock(
     modifier: Modifier = Modifier,
     size: Dp = 16.dp,
     tint: Color = SerenoOxidizedGold,
+    contentDescription: String? = null,
 ) {
-    Canvas(modifier = modifier.size(size)) {
+    Canvas(modifier = modifier.size(size).serenoIconSemantics(contentDescription)) {
         val w = this.size.width
         val h = this.size.height
         val stroke = Stroke(width = 1.4f * density, cap = StrokeCap.Round, join = StrokeJoin.Round)
 
         // Arco do cadeado
         val shackle = Path().apply {
-            moveTo(w * 0.30f, h * 0.45f)
-            lineTo(w * 0.30f, h * 0.28f)
+            moveTo(w * 0.30f, h * 0.28f)
             cubicTo(
                 w * 0.30f, h * 0.10f,
                 w * 0.70f, h * 0.10f,
@@ -256,8 +276,9 @@ fun SerenoIconHourglass(
     modifier: Modifier = Modifier,
     size: Dp = 16.dp,
     tint: Color = SerenoOxidizedGold,
+    contentDescription: String? = null,
 ) {
-    Canvas(modifier = modifier.size(size)) {
+    Canvas(modifier = modifier.size(size).serenoIconSemantics(contentDescription)) {
         val w = this.size.width
         val h = this.size.height
         val stroke = Stroke(width = 1.4f * density, cap = StrokeCap.Round, join = StrokeJoin.Round)
@@ -285,8 +306,9 @@ fun SerenoIconSearch(
     modifier: Modifier = Modifier,
     size: Dp = 18.dp,
     tint: Color = SerenoOxidizedGold,
+    contentDescription: String? = null,
 ) {
-    Canvas(modifier = modifier.size(size)) {
+    Canvas(modifier = modifier.size(size).serenoIconSemantics(contentDescription)) {
         val w = this.size.width
         val h = this.size.height
         val stroke = Stroke(width = 1.4f * density, cap = StrokeCap.Round)
@@ -307,8 +329,9 @@ fun SerenoIconPin(
     modifier: Modifier = Modifier,
     size: Dp = 16.dp,
     tint: Color = SerenoOxidizedGold,
+    contentDescription: String? = null,
 ) {
-    Canvas(modifier = modifier.size(size)) {
+    Canvas(modifier = modifier.size(size).serenoIconSemantics(contentDescription)) {
         val w = this.size.width
         val h = this.size.height
         val stroke = Stroke(width = 1.3f * density, cap = StrokeCap.Round)

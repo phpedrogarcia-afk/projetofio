@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -116,7 +117,7 @@ fun SerenoCompassAstrolabe(
     modifier: Modifier = Modifier,
     color: Color = SerenoOxidizedGold,
 ) {
-    Canvas(modifier = modifier.size(34.dp)) {
+    Canvas(modifier = modifier.size(34.dp).clearAndSetSemantics { }) {
         val center = Offset(size.width / 2f, size.height / 2f)
         val radius = size.minDimension / 2f * 0.85f
         val stroke = Stroke(width = 1.3f * density)
@@ -151,7 +152,10 @@ fun SerenoTimeSeal(
             .size(104.dp)
             .clip(CircleShape)
             .background(SerenoOliveDarkDeep.copy(alpha = 0.95f))
-            .border(1.5.dp, SerenoOxidizedGoldBorder, CircleShape),
+            .border(1.5.dp, SerenoOxidizedGoldBorder, CircleShape)
+            .semantics(mergeDescendants = true) {
+                contentDescription = "Selo pessoal do tempo com monograma $initials"
+            },
         contentAlignment = Alignment.Center,
     ) {
         Canvas(modifier = Modifier.fillMaxSize().padding(6.dp)) {
@@ -201,7 +205,7 @@ fun SerenoOrbitRadar(
     modifier: Modifier = Modifier,
     color: Color = SerenoOxidizedGold,
 ) {
-    Canvas(modifier = modifier.size(76.dp)) {
+    Canvas(modifier = modifier.size(76.dp).clearAndSetSemantics { }) {
         val center = Offset(size.width / 2f, size.height / 2f)
         val radius = size.minDimension / 2f * 0.9f
 
@@ -305,7 +309,7 @@ fun SerenoVintageClockStamp(
     modifier: Modifier = Modifier,
     color: Color = SerenoOxidizedGold,
 ) {
-    Canvas(modifier = modifier.size(size)) {
+    Canvas(modifier = modifier.size(size).clearAndSetSemantics { }) {
         val center = Offset(this.size.width / 2f, this.size.height / 2f)
         val radius = this.size.minDimension / 2f * 0.9f
 
