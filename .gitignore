@@ -53,6 +53,7 @@ secrets.*
 exports/
 private-fixtures/
 user-data/
+plans/*user_profile*.xml
 
 # M4 research-only downloaded models and human annotation responses
 research/m4/artifacts/
