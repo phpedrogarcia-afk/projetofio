@@ -78,6 +78,8 @@ Documento de estado vivo do ProjetoFio. O código vence quando divergir da docum
   dados em 2026-08-20; versão `0.1.0-dev`, MainActivity em primeiro plano e
   captura validada sem reter a imagem. SHA-256 instalado:
   `2EB546FDB42E14B2165BF48A7A5FA4B0E081C6D96464E5D708F29B87E4DFEFC5`.
+- Build debug de consolidação do Tema Sereno e Acessibilidade TalkBack montado em 2026-09-24:
+  SHA-256 `8DB26A6D94E3D90B104274F42A751597990E3D40F1BDD501CD4D4772E36A4FD4`.
 
 ## Próximo trabalho autorizado
 
