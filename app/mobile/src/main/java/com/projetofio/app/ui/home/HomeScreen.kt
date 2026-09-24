@@ -82,6 +82,21 @@ import com.projetofio.app.ui.theme.CosmicGoldSoft
 import com.projetofio.app.ui.theme.CosmicOnBackground
 import com.projetofio.app.ui.theme.CosmicOnSurfaceVariant
 import com.projetofio.app.ui.theme.CosmicOutlineVariant
+import com.projetofio.app.ui.theme.SerenoAmberDim
+import com.projetofio.app.ui.theme.SerenoOliveDark
+import com.projetofio.app.ui.theme.SerenoOliveDarkDeep
+import com.projetofio.app.ui.theme.SerenoPaperCream
+import com.projetofio.app.ui.theme.SerenoPaperCreamDim
+import com.projetofio.app.ui.theme.SerenoOxidizedGold
+import com.projetofio.app.ui.theme.SerenoOxidizedGoldBorder
+import com.projetofio.app.ui.theme.SerenoMutedSage
+import com.projetofio.app.ui.theme.SerenoMutedSageDim
+import com.projetofio.app.ui.theme.SerenoTobaccoBrown
+import com.projetofio.app.ui.theme.SerenoTobaccoBrownDark
+import com.projetofio.app.ui.theme.SerenoEspresso
+import com.projetofio.app.ui.theme.SerenoEspressoDeep
+import com.projetofio.app.ui.theme.SerenoSmokeGrey
+import com.projetofio.app.ui.theme.sereno.*
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -169,17 +184,21 @@ internal fun HomeScreen(
             )
         }
         Column(modifier = screenModifier) {
-        // Top row: writing keeps the strongest brand treatment; only the
-        // secondary Settings action stays outside primary navigation.
+        // Top row: writing keeps the strongest brand treatment
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column {
+                if (!cosmic) {
+                    com.projetofio.app.ui.theme.sereno.SerenoCompassAstrolabe(
+                        modifier = Modifier.padding(bottom = 6.dp),
+                    )
+                }
                 Text(
                     text = "Fio",
                     style = MaterialTheme.typography.displayLarge,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = if (cosmic) MaterialTheme.colorScheme.primary else SerenoPaperCream,
                     modifier = Modifier.semantics {
                         heading()
                         contentDescription = "Tela Início"
@@ -195,6 +214,15 @@ internal fun HomeScreen(
                         color = CosmicGoldSoft.copy(alpha = 0.88f),
                         modifier = Modifier.padding(top = 2.dp),
                     )
+                } else {
+                    Text(
+                        text = "Escreva agora. Guarde no tempo.\nSuas palavras, no momento certo.",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            lineHeight = 16.sp,
+                        ),
+                        color = SerenoMutedSage,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
                 }
             }
         }
@@ -206,11 +234,11 @@ internal fun HomeScreen(
         Text(
             text = "O que está passando pela sua cabeça hoje?",
             style = MaterialTheme.typography.titleSmall,
-            color = if (cosmic) CosmicOnSurfaceVariant else MaterialTheme.colorScheme.onSurfaceVariant,
+            color = if (cosmic) CosmicOnSurfaceVariant else SerenoPaperCreamDim,
         )
         Spacer(Modifier.height(FioSpace.s4))
 
-        // Paper within paper: smoked mirrored glass in cosmic mode
+        // Paper within paper: smoked mirrored glass in cosmic mode, fibrated paper in sereno
         val interactionSource = remember { MutableInteractionSource() }
         val editorModifier = if (largeText) {
             Modifier.fillMaxWidth().heightIn(min = 280.dp)
@@ -231,14 +259,14 @@ internal fun HomeScreen(
                                 ),
                             )
                         } else {
-                            SolidColor(MaterialTheme.colorScheme.outlineVariant)
+                            SolidColor(SerenoOxidizedGoldBorder.copy(alpha = 0.75f))
                         },
                     ),
                     RoundedCornerShape(16.dp),
                 ),
-            color = if (cosmic) Color.Transparent else MaterialTheme.colorScheme.surface.copy(alpha = 0.48f),
+            color = if (cosmic) Color.Transparent else SerenoPaperCream,
             shape = RoundedCornerShape(16.dp),
-            shadowElevation = if (cosmic) 4.dp else 0.dp,
+            shadowElevation = if (cosmic) 4.dp else 3.dp,
         ) {
             Box(
                 modifier = if (cosmic) {
@@ -252,15 +280,19 @@ internal fun HomeScreen(
                                 ),
                             ),
                         )
-                } else Modifier.fillMaxSize(),
+                } else {
+                    Modifier
+                        .fillMaxSize()
+                        .serenoPaperBackground(shapeRadius = 16.dp, showLines = true)
+                },
             ) {
                 BasicTextField(
                     value = state.draftText,
                     onValueChange = viewModel::onDraftChanged,
                     textStyle = MaterialTheme.typography.bodyMedium.copy(
-                        color = MaterialTheme.colorScheme.onBackground,
+                        color = if (cosmic) MaterialTheme.colorScheme.onBackground else SerenoTobaccoBrownDark,
                     ),
-                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                    cursorBrush = SolidColor(if (cosmic) MaterialTheme.colorScheme.primary else SerenoAmberDim),
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(FioSpace.s4)
@@ -271,9 +303,9 @@ internal fun HomeScreen(
                         Box {
                             if (state.draftText.isEmpty()) {
                                 Text(
-                                    "Escreva quando quiser.",
+                                    if (cosmic) "Escreva quando quiser." else "Escreva sua mensagem...\nO que você deseja guardar para o futuro?",
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = if (cosmic) CosmicOnSurfaceVariant.copy(alpha = 0.55f) else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.62f),
+                                    color = if (cosmic) CosmicOnSurfaceVariant.copy(alpha = 0.55f) else SerenoTobaccoBrown.copy(alpha = 0.50f),
                                 )
                             }
                             inner()
@@ -309,7 +341,7 @@ internal fun HomeScreen(
                             ),
                         )
                     } else {
-                        SolidColor(MaterialTheme.colorScheme.surface.copy(alpha = 0f))
+                        SolidColor(SerenoOliveDarkDeep.copy(alpha = 0.88f))
                     },
                     RoundedCornerShape(14.dp),
                 )
@@ -325,7 +357,7 @@ internal fun HomeScreen(
                                 ),
                             )
                         } else {
-                            SolidColor(MaterialTheme.colorScheme.outlineVariant)
+                            SolidColor(SerenoOxidizedGoldBorder.copy(alpha = 0.55f))
                         },
                     ),
                     RoundedCornerShape(14.dp),
@@ -334,23 +366,30 @@ internal fun HomeScreen(
                 .padding(horizontal = FioSpace.s3, vertical = FioSpace.s2),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_time_return),
-                contentDescription = null,
-                tint = if (cosmic) CosmicGoldSoft else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.height(18.dp).width(18.dp),
-            )
+            if (cosmic) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_time_return),
+                    contentDescription = null,
+                    tint = CosmicGoldSoft,
+                    modifier = Modifier.height(18.dp).width(18.dp),
+                )
+            } else {
+                com.projetofio.app.ui.theme.sereno.SerenoIconTime(
+                    size = 18.dp,
+                    tint = SerenoOxidizedGold,
+                )
+            }
             Spacer(Modifier.width(FioSpace.s2))
             Text(
                 text = "Pode voltar · $policyLabel",
                 style = MaterialTheme.typography.labelLarge,
-                color = if (cosmic) CosmicOnBackground else MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (cosmic) CosmicOnBackground else SerenoPaperCream,
                 modifier = Modifier.weight(1f),
             )
             Text(
                 text = "›",
                 style = MaterialTheme.typography.titleMedium,
-                color = if (cosmic) CosmicGoldSoft else MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (cosmic) CosmicGoldSoft else SerenoOxidizedGold,
                 modifier = Modifier.semantics {
                     contentDescription = "Escolher quando pode voltar. Escolhido: $policyLabel"
                 },
@@ -364,96 +403,85 @@ internal fun HomeScreen(
                 .padding(top = FioSpace.s2),
             horizontalArrangement = Arrangement.spacedBy(FioSpace.s2),
         ) {
-            if (cosmic) {
-                // Cosmic Smoked Glass Pill Chip for Lock
-                Row(
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 42.dp)
-                        .clickable(onClick = { showLockSheet = true })
-                        .background(
-                            brush = Brush.verticalGradient(
+            // Pill Chip for Lock
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 42.dp)
+                    .clickable(onClick = { showLockSheet = true })
+                    .background(
+                        if (cosmic) {
+                            Brush.verticalGradient(
                                 listOf(
                                     if (lockedUntil != null) Color(0xB31C3838) else Color(0x800D282B),
                                     if (lockedUntil != null) Color(0xCC0E2528) else Color(0x99071D20),
                                 ),
-                            ),
-                            shape = RoundedCornerShape(14.dp),
-                        )
-                        .border(
-                            BorderStroke(
-                                1.dp,
-                                if (lockedUntil != null) CosmicGoldSoft else CosmicGoldBorder.copy(alpha = 0.65f),
-                            ),
-                            shape = RoundedCornerShape(14.dp),
-                        )
-                        .padding(horizontal = FioSpace.s3, vertical = FioSpace.s2),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center,
-                ) {
-                    Text("🔒", style = MaterialTheme.typography.labelSmall)
-                    Spacer(Modifier.width(FioSpace.s1))
-                    Text(
-                        if (lockedUntil != null) "Lacrada no tempo" else "Lacrar...",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = CosmicOnBackground,
+                            )
+                        } else {
+                            SolidColor(if (lockedUntil != null) SerenoAmberDim.copy(alpha = 0.25f) else SerenoOliveDarkDeep.copy(alpha = 0.88f))
+                        },
+                        shape = RoundedCornerShape(14.dp),
                     )
-                }
+                    .border(
+                        BorderStroke(
+                            1.dp,
+                            if (cosmic) {
+                                if (lockedUntil != null) CosmicGoldSoft else CosmicGoldBorder.copy(alpha = 0.65f)
+                            } else {
+                                if (lockedUntil != null) SerenoAmberDim else SerenoOxidizedGoldBorder.copy(alpha = 0.50f)
+                            },
+                        ),
+                        shape = RoundedCornerShape(14.dp),
+                    )
+                    .padding(horizontal = FioSpace.s3, vertical = FioSpace.s2),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center,
+            ) {
+                Text(
+                    if (lockedUntil != null) "🔒 Lacrada no tempo" else "🔒 Lacrar...",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (cosmic) CosmicOnBackground else SerenoPaperCream,
+                )
+            }
 
-                // Cosmic Smoked Glass Pill Chip for Ephemeral
-                Row(
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 42.dp)
-                        .clickable(onClick = { showEphemeralSheet = true })
-                        .background(
-                            brush = Brush.verticalGradient(
+            // Pill Chip for Ephemeral
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 42.dp)
+                    .clickable(onClick = { showEphemeralSheet = true })
+                    .background(
+                        if (cosmic) {
+                            Brush.verticalGradient(
                                 listOf(
                                     if (expiresAt != null) Color(0xB31C3838) else Color(0x800D282B),
                                     if (expiresAt != null) Color(0xCC0E2528) else Color(0x99071D20),
                                 ),
-                            ),
-                            shape = RoundedCornerShape(14.dp),
-                        )
-                        .border(
-                            BorderStroke(
-                                1.dp,
-                                if (expiresAt != null) CosmicGoldSoft else CosmicGoldBorder.copy(alpha = 0.65f),
-                            ),
-                            shape = RoundedCornerShape(14.dp),
-                        )
-                        .padding(horizontal = FioSpace.s3, vertical = FioSpace.s2),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center,
-                ) {
-                    Text("⏳", style = MaterialTheme.typography.labelSmall)
-                    Spacer(Modifier.width(FioSpace.s1))
-                    Text(
-                        if (expiresAt != null) "Nota efêmera" else "Validade...",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = CosmicOnBackground,
+                            )
+                        } else {
+                            SolidColor(if (expiresAt != null) SerenoAmberDim.copy(alpha = 0.25f) else SerenoOliveDarkDeep.copy(alpha = 0.88f))
+                        },
+                        shape = RoundedCornerShape(14.dp),
                     )
-                }
-            } else {
-                androidx.compose.material3.FilterChip(
-                    selected = lockedUntil != null,
-                    onClick = { showLockSheet = true },
-                    label = {
-                        Text(
-                            if (lockedUntil != null) "🔒 Lacrada no tempo" else "🔒 Lacrar...",
-                            style = MaterialTheme.typography.labelSmall,
-                        )
-                    },
-                )
-                androidx.compose.material3.FilterChip(
-                    selected = expiresAt != null,
-                    onClick = { showEphemeralSheet = true },
-                    label = {
-                        Text(
-                            if (expiresAt != null) "⏳ Nota efêmera" else "⏳ Validade...",
-                            style = MaterialTheme.typography.labelSmall,
-                        )
-                    },
+                    .border(
+                        BorderStroke(
+                            1.dp,
+                            if (cosmic) {
+                                if (expiresAt != null) CosmicGoldSoft else CosmicGoldBorder.copy(alpha = 0.65f)
+                            } else {
+                                if (expiresAt != null) SerenoAmberDim else SerenoOxidizedGoldBorder.copy(alpha = 0.50f)
+                            },
+                        ),
+                        shape = RoundedCornerShape(14.dp),
+                    )
+                    .padding(horizontal = FioSpace.s3, vertical = FioSpace.s2),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center,
+            ) {
+                Text(
+                    if (expiresAt != null) "⏳ Nota efêmera" else "⏳ Validade...",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (cosmic) CosmicOnBackground else SerenoPaperCream,
                 )
             }
         }
@@ -506,12 +534,16 @@ internal fun HomeScreen(
                 colors = ButtonDefaults.buttonColors(
                     containerColor = if (cosmic) {
                         if (isEnabled) Color(0xD91E4447) else Color(0x660B2023)
-                    } else MaterialTheme.colorScheme.primary,
+                    } else {
+                        if (isEnabled) SerenoAmberDim else SerenoOliveDarkDeep.copy(alpha = 0.6f)
+                    },
                     contentColor = if (cosmic) {
                         if (isEnabled) CosmicGoldSoft else CosmicOnSurfaceVariant.copy(alpha = 0.50f)
-                    } else MaterialTheme.colorScheme.onPrimary,
-                    disabledContainerColor = if (cosmic) Color(0x660B2023) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                    disabledContentColor = if (cosmic) CosmicOnSurfaceVariant.copy(alpha = 0.50f) else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.40f),
+                    } else {
+                        if (isEnabled) SerenoEspressoDeep else SerenoSmokeGrey
+                    },
+                    disabledContainerColor = if (cosmic) Color(0x660B2023) else SerenoOliveDarkDeep.copy(alpha = 0.5f),
+                    disabledContentColor = if (cosmic) CosmicOnSurfaceVariant.copy(alpha = 0.50f) else SerenoSmokeGrey.copy(alpha = 0.60f),
                 ),
                 border = if (cosmic) {
                     if (isEnabled) {
@@ -528,24 +560,28 @@ internal fun HomeScreen(
                     } else {
                         BorderStroke(1.dp, CosmicGoldBorder.copy(alpha = 0.38f))
                     }
-                } else null,
+                } else {
+                    if (isEnabled) {
+                        BorderStroke(1.2.dp, SerenoOxidizedGoldBorder)
+                    } else {
+                        BorderStroke(1.dp, SerenoOliveDarkDeep)
+                    }
+                },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 54.dp)
-                    .scale(if (pressed) 0.98f else 1f)
-                    .alpha(if (pressed) 0.92f else 1f)
+                    .heightIn(min = 52.dp)
                     .semantics { contentDescription = "Guardar lembrança" },
             ) {
                 Text(
                     if (state.saving) "Guardando…" else "Guardar",
                     style = MaterialTheme.typography.titleMedium.copy(
-                        fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
-                        letterSpacing = 0.5.sp,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                        letterSpacing = 1.2.sp,
                     ),
                     color = if (cosmic) {
                         if (isEnabled) CosmicGoldSoft else CosmicOnSurfaceVariant.copy(alpha = 0.50f)
                     } else {
-                        if (isEnabled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.40f)
+                        if (isEnabled) SerenoEspressoDeep else SerenoSmokeGrey
                     },
                 )
             }

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -53,6 +54,20 @@ import com.projetofio.app.ui.theme.CosmicGoldGlow
 import com.projetofio.app.ui.theme.CosmicGoldSoft
 import com.projetofio.app.ui.theme.CosmicOnBackground
 import com.projetofio.app.ui.theme.CosmicOnSurfaceVariant
+import com.projetofio.app.ui.theme.SerenoAmberDim
+import com.projetofio.app.ui.theme.SerenoOliveDark
+import com.projetofio.app.ui.theme.SerenoOliveDarkDeep
+import com.projetofio.app.ui.theme.SerenoPaperCream
+import com.projetofio.app.ui.theme.SerenoPaperCreamDim
+import com.projetofio.app.ui.theme.SerenoOxidizedGold
+import com.projetofio.app.ui.theme.SerenoOxidizedGoldBorder
+import com.projetofio.app.ui.theme.SerenoMutedSage
+import com.projetofio.app.ui.theme.SerenoMutedSageDim
+import com.projetofio.app.ui.theme.SerenoTobaccoBrown
+import com.projetofio.app.ui.theme.SerenoTobaccoBrownDark
+import com.projetofio.app.ui.theme.SerenoEspresso
+import com.projetofio.app.ui.theme.SerenoEspressoDeep
+import com.projetofio.app.ui.theme.SerenoSmokeGrey
 import com.projetofio.app.ui.theme.FioRadius
 import com.projetofio.app.ui.theme.FioSpace
 import com.projetofio.app.ui.theme.FioThemeContext
@@ -122,11 +137,11 @@ internal fun ProfileScreen(
 
         Spacer(Modifier.height(FioSpace.s5))
 
-        // Personal Celestial Body / Avatar Planet
+        // Personal Celestial Body / Avatar Planet / Sereno Time Seal
         Box(
             modifier = Modifier
                 .size(110.dp)
-                .semantics { contentDescription = "Planeta pessoal de ${if (isConfigured) profile?.fullName else "Você"}" },
+                .semantics { contentDescription = "Selo pessoal de ${if (isConfigured) profile?.fullName else "Você"}" },
             contentAlignment = Alignment.Center,
         ) {
             if (cosmic) {
@@ -179,19 +194,9 @@ internal fun ProfileScreen(
                     color = CosmicGoldSoft,
                 )
             } else {
-                Box(
-                    modifier = Modifier
-                        .size(88.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primaryContainer),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = if (isConfigured) (profile?.initials ?: "F") else "F",
-                        style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    )
-                }
+                com.projetofio.app.ui.theme.sereno.SerenoTimeSeal(
+                    initials = if (isConfigured) (profile?.initials ?: "F") else "F",
+                )
             }
         }
 
@@ -199,37 +204,69 @@ internal fun ProfileScreen(
 
         // Full Name & Email or Placeholder
         if (isConfigured) {
-            Text(
-                text = profile?.fullName ?: "",
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
-                color = if (cosmic) CosmicOnBackground else MaterialTheme.colorScheme.onBackground,
-            )
-
-            if (!profile?.email.isNullOrBlank()) {
-                Spacer(Modifier.height(FioSpace.s1))
+            if (!cosmic) {
+                // Ficha de Registro Pessoal Sereno
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(SerenoOliveDarkDeep.copy(alpha = 0.80f))
+                        .border(1.dp, SerenoOxidizedGoldBorder.copy(alpha = 0.40f), RoundedCornerShape(14.dp))
+                        .padding(14.dp),
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("Nome", style = MaterialTheme.typography.labelSmall, color = SerenoOxidizedGold)
+                            Text(profile?.firstName ?: "", style = MaterialTheme.typography.bodyMedium, color = SerenoPaperCream)
+                        }
+                        if (!profile?.lastName.isNullOrBlank()) {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text("Sobrenome", style = MaterialTheme.typography.labelSmall, color = SerenoOxidizedGold)
+                                Text(profile?.lastName ?: "", style = MaterialTheme.typography.bodyMedium, color = SerenoPaperCream)
+                            }
+                        }
+                        if (!profile?.email.isNullOrBlank()) {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text("E-mail", style = MaterialTheme.typography.labelSmall, color = SerenoOxidizedGold)
+                                Text(profile?.email ?: "", style = MaterialTheme.typography.bodyMedium, color = SerenoMutedSage)
+                            }
+                        }
+                    }
+                }
+            } else {
                 Text(
-                    text = profile.email,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = if (cosmic) CosmicOnSurfaceVariant else MaterialTheme.colorScheme.onSurfaceVariant,
+                    text = profile?.fullName ?: "",
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+                    color = CosmicOnBackground,
                 )
+
+                if (!profile?.email.isNullOrBlank()) {
+                    Spacer(Modifier.height(FioSpace.s1))
+                    Text(
+                        text = profile.email,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = CosmicOnSurfaceVariant,
+                    )
+                }
             }
         } else {
             Text(
                 text = "Seu espaço no Fio",
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
-                color = if (cosmic) CosmicOnBackground else MaterialTheme.colorScheme.onBackground,
+                color = if (cosmic) CosmicOnBackground else SerenoPaperCream,
             )
             Spacer(Modifier.height(FioSpace.s1))
             Text(
                 text = "Seu espaço ainda não foi configurado.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = if (cosmic) CosmicOnSurfaceVariant else MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (cosmic) CosmicOnSurfaceVariant else SerenoPaperCreamDim,
             )
         }
 
         Spacer(Modifier.height(FioSpace.s5))
 
-        // Observatory Space Capsule Card
+        // Observatory Space Capsule Card / Sereno Space Card
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -244,8 +281,8 @@ internal fun ProfileScreen(
                     } else {
                         Brush.verticalGradient(
                             listOf(
-                                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-                                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                                SerenoOliveDarkDeep.copy(alpha = 0.88f),
+                                SerenoOliveDark.copy(alpha = 0.88f),
                             ),
                         )
                     },
@@ -253,7 +290,7 @@ internal fun ProfileScreen(
                 )
                 .border(
                     width = 1.dp,
-                    color = if (cosmic) CosmicGoldBorder.copy(alpha = 0.45f) else MaterialTheme.colorScheme.outlineVariant,
+                    color = if (cosmic) CosmicGoldBorder.copy(alpha = 0.45f) else SerenoOxidizedGoldBorder.copy(alpha = 0.45f),
                     shape = RoundedCornerShape(20.dp),
                 )
                 .padding(FioSpace.s5),
@@ -265,7 +302,7 @@ internal fun ProfileScreen(
                         letterSpacing = 1.4.sp,
                         fontWeight = FontWeight.SemiBold,
                     ),
-                    color = if (cosmic) CosmicGoldSoft else MaterialTheme.colorScheme.primary,
+                    color = if (cosmic) CosmicGoldSoft else SerenoOxidizedGold,
                 )
 
                 Spacer(Modifier.height(FioSpace.s4))
@@ -277,14 +314,14 @@ internal fun ProfileScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Text(
-                        text = "Fragmentos preservados",
+                        text = "Fios guardados",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = if (cosmic) CosmicOnBackground else MaterialTheme.colorScheme.onSurface,
+                        color = if (cosmic) CosmicOnBackground else SerenoPaperCream,
                     )
                     Text(
                         text = "$totalEntries",
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = if (cosmic) CosmicGoldSoft else MaterialTheme.colorScheme.primary,
+                        color = if (cosmic) CosmicGoldSoft else SerenoAmberDim,
                     )
                 }
 
@@ -298,12 +335,12 @@ internal fun ProfileScreen(
                         Text(
                             text = "Memórias favoritas",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = if (cosmic) CosmicOnBackground else MaterialTheme.colorScheme.onSurface,
+                            color = if (cosmic) CosmicOnBackground else SerenoPaperCream,
                         )
                         Text(
                             text = "$favoriteCount",
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = if (cosmic) CosmicGoldSoft else MaterialTheme.colorScheme.primary,
+                            color = if (cosmic) CosmicGoldSoft else SerenoAmberDim,
                         )
                     }
                 }
@@ -318,12 +355,12 @@ internal fun ProfileScreen(
                         Text(
                             text = "Lacradas no tempo",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = if (cosmic) CosmicOnBackground else MaterialTheme.colorScheme.onSurface,
+                            color = if (cosmic) CosmicOnBackground else SerenoPaperCream,
                         )
                         Text(
                             text = "$lockedCount",
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = if (cosmic) CosmicGoldSoft else MaterialTheme.colorScheme.primary,
+                            color = if (cosmic) CosmicGoldSoft else SerenoAmberDim,
                         )
                     }
                 }
@@ -339,16 +376,21 @@ internal fun ProfileScreen(
                         Text(
                             text = "Início da jornada",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = if (cosmic) CosmicOnBackground else MaterialTheme.colorScheme.onSurface,
+                            color = if (cosmic) CosmicOnBackground else SerenoPaperCream,
                         )
                         Text(
                             text = startDateFormatted,
                             style = MaterialTheme.typography.bodySmall,
-                            color = if (cosmic) CosmicOnSurfaceVariant else MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = if (cosmic) CosmicOnSurfaceVariant else SerenoMutedSage,
                         )
                     }
                 }
             }
+        }
+
+        if (!cosmic) {
+            Spacer(Modifier.height(FioSpace.s4))
+            com.projetofio.app.ui.theme.sereno.SerenoQuoteCard()
         }
 
         Spacer(Modifier.height(FioSpace.s5))
@@ -358,7 +400,8 @@ internal fun ProfileScreen(
             onClick = onEditProfile,
             shape = RoundedCornerShape(24.dp),
             colors = ButtonDefaults.outlinedButtonColors(
-                contentColor = if (cosmic) CosmicGoldSoft else MaterialTheme.colorScheme.primary,
+                containerColor = if (cosmic) Color.Transparent else SerenoOliveDarkDeep.copy(alpha = 0.80f),
+                contentColor = if (cosmic) CosmicGoldSoft else SerenoPaperCream,
             ),
             border = BorderStroke(
                 width = 1.dp,
@@ -372,15 +415,21 @@ internal fun ProfileScreen(
                 } else {
                     Brush.horizontalGradient(
                         listOf(
-                            MaterialTheme.colorScheme.outline,
-                            MaterialTheme.colorScheme.outline,
+                            SerenoOxidizedGoldBorder.copy(alpha = 0.7f),
+                            SerenoOxidizedGoldBorder.copy(alpha = 0.7f),
                         ),
                     )
                 },
             ),
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
         ) {
-            Text(if (isConfigured) "Editar informações" else "Completar meu espaço")
+            Text(
+                text = if (isConfigured) "EDITAR PERFIL" else "COMPLETAR MEU ESPAÇO",
+                style = MaterialTheme.typography.labelMedium.copy(
+                    letterSpacing = 1.2.sp,
+                    fontWeight = FontWeight.SemiBold,
+                ),
+            )
         }
     }
 }

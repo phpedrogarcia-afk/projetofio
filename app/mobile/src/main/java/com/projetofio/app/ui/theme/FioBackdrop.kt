@@ -132,6 +132,102 @@ internal fun FioBackdrop(content: @Composable () -> Unit) {
                 drawVignette()
                 drawBackdropObservatory()
             }
+        } else {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                // Fundo base em degradê de Verde Oliva Escuro para Espresso
+                drawRect(
+                    brush = Brush.verticalGradient(
+                        listOf(
+                            Color(0xFF1B271D),
+                            Color(0xFF223124),
+                            Color(0xFF161E17),
+                            SerenoEspressoDeep,
+                        ),
+                    ),
+                )
+                // Key Light: Luminária Âmbar direcional de topo
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            SerenoAmberDim.copy(alpha = 0.20f),
+                            SerenoOxidizedGold.copy(alpha = 0.08f),
+                            Color.Transparent,
+                        ),
+                        center = Offset(size.width * 0.50f, size.height * 0.08f),
+                        radius = size.minDimension * 0.90f,
+                    ),
+                    radius = size.minDimension * 0.90f,
+                    center = Offset(size.width * 0.50f, size.height * 0.08f),
+                )
+                // Fill Light: Névoa Sálvia suave na base esquerda
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            SerenoMutedSage.copy(alpha = 0.14f),
+                            Color.Transparent,
+                        ),
+                        center = Offset(size.width * 0.15f, size.height * 0.85f),
+                        radius = size.minDimension * 0.70f,
+                    ),
+                    radius = size.minDimension * 0.70f,
+                    center = Offset(size.width * 0.15f, size.height * 0.85f),
+                )
+                // Blueprint Pirâmide Sereno sutil de fundo
+                val pyrBaseY = size.height * 0.82f
+                val pyrLeft = size.width * 0.60f
+                val pyrW = size.width * 0.35f
+                val pyrApex = Offset(pyrLeft + pyrW * 0.5f, pyrBaseY - size.height * 0.18f)
+                val blueLine = SerenoOxidizedGold.copy(alpha = 0.085f)
+                val blueStroke = Stroke(width = 0.8f * density)
+                drawLine(blueLine, Offset(pyrLeft, pyrBaseY), Offset(pyrLeft + pyrW, pyrBaseY), blueStroke.width)
+                drawLine(blueLine, Offset(pyrLeft, pyrBaseY), pyrApex, blueStroke.width)
+                drawLine(blueLine, Offset(pyrLeft + pyrW, pyrBaseY), pyrApex, blueStroke.width)
+                drawLine(blueLine, Offset(pyrLeft + pyrW * 0.5f, pyrBaseY), pyrApex, blueStroke.width)
+                for (s in 1..3) {
+                    val r = s / 4f
+                    val y = pyrBaseY - (size.height * 0.18f * r)
+                    val lx = pyrLeft + (pyrW * 0.5f * r)
+                    val rx = (pyrLeft + pyrW) - (pyrW * 0.5f * r)
+                    drawLine(blueLine.copy(alpha = 0.05f), Offset(lx, y), Offset(rx, y), blueStroke.width * 0.7f)
+                }
+
+                // Astrolábio periférico sutil Sereno no topo direito
+                val compCenter = Offset(size.width * 0.88f, size.height * 0.10f)
+                val compRadius = size.width * 0.18f
+                drawCircle(
+                    SerenoOxidizedGold.copy(alpha = 0.09f),
+                    radius = compRadius,
+                    center = compCenter,
+                    style = Stroke(width = 0.8f * density),
+                )
+                drawCircle(
+                    SerenoOxidizedGold.copy(alpha = 0.06f),
+                    radius = compRadius * 0.65f,
+                    center = compCenter,
+                    style = Stroke(width = 0.6f * density),
+                )
+                drawLine(
+                    SerenoOxidizedGold.copy(alpha = 0.07f),
+                    Offset(compCenter.x - compRadius * 1.2f, compCenter.y),
+                    Offset(compCenter.x + compRadius * 1.2f, compCenter.y),
+                    strokeWidth = 0.6f * density,
+                )
+                drawLine(
+                    SerenoOxidizedGold.copy(alpha = 0.07f),
+                    Offset(compCenter.x, compCenter.y - compRadius * 1.2f),
+                    Offset(compCenter.x, compCenter.y + compRadius * 1.2f),
+                    strokeWidth = 0.6f * density,
+                )
+
+                // Vinheta analógica perimétrica
+                drawRect(
+                    brush = Brush.radialGradient(
+                        colors = listOf(Color.Transparent, SerenoEspressoDeep.copy(alpha = 0.55f)),
+                        center = Offset(size.width * 0.50f, size.height * 0.50f),
+                        radius = size.maxDimension * 0.75f,
+                    ),
+                )
+            }
         }
         Box(modifier = Modifier.fillMaxSize()) { content() }
     }

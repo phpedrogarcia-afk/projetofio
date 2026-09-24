@@ -80,6 +80,28 @@ internal val CosmicOnSurfaceVariant = Color(0xFFB9AE99)
 internal val CosmicError = Color(0xFFD69A86)
 internal val CosmicOnError = Color(0xFF2D1F1B)
 
+// ---------------------------------------------------------------------------
+// Sereno Canonical Visual Tokens (from CANONICAL_REFERENCE_SERENO_V1)
+// ---------------------------------------------------------------------------
+internal val SerenoOliveDark = Color(0xFF2A3A2C)
+internal val SerenoOliveDarkDeep = Color(0xFF1E2B20)
+internal val SerenoEspresso = Color(0xFF1F1914)
+internal val SerenoEspressoDeep = Color(0xFF16120E)
+internal val SerenoPaperCream = Color(0xFFE7D8BA)
+internal val SerenoPaperCreamElevated = Color(0xFFEFE2C9)
+internal val SerenoPaperCreamDim = Color(0xFFDCCAA8)
+internal val SerenoAmberDim = Color(0xFFC98B43)
+internal val SerenoAmberDimWarm = Color(0xFFD6984F)
+internal val SerenoOxidizedGold = Color(0xFFC9A86A)
+internal val SerenoOxidizedGoldSoft = Color(0xFFD9BD84)
+internal val SerenoOxidizedGoldBorder = Color(0x99C9A86A)
+internal val SerenoMutedSage = Color(0xFF8FA87B)
+internal val SerenoMutedSageDim = Color(0xFF6E855C)
+internal val SerenoTobaccoBrown = Color(0xFF6E4427)
+internal val SerenoTobaccoBrownDark = Color(0xFF452A18)
+internal val SerenoSmokeGrey = Color(0xFF606B6B)
+internal val SerenoSmokeGreyLight = Color(0xFF9BA4A4)
+
 // Legacy aliases (keep existing call sites working)
 internal val Sage = LightPrimary
 internal val SageDark = DarkPrimary

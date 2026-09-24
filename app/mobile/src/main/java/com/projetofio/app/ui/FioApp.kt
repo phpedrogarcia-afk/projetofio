@@ -51,6 +51,14 @@ import com.projetofio.app.ui.theme.CosmicGoldGlow
 import com.projetofio.app.ui.theme.CosmicGoldSoft
 import com.projetofio.app.ui.theme.CosmicOnSurfaceVariant
 import com.projetofio.app.ui.theme.CosmicOutlineVariant
+import com.projetofio.app.ui.theme.SerenoAmberDim
+import com.projetofio.app.ui.theme.SerenoOliveDark
+import com.projetofio.app.ui.theme.SerenoOliveDarkDeep
+import com.projetofio.app.ui.theme.SerenoPaperCream
+import com.projetofio.app.ui.theme.SerenoOxidizedGoldBorder
+import com.projetofio.app.ui.theme.SerenoEspressoDeep
+import com.projetofio.app.ui.theme.SerenoSmokeGrey
+import com.projetofio.app.ui.theme.sereno.*
 import com.projetofio.app.ui.theme.FioThemeContext
 import com.projetofio.app.ui.theme.FioVisualTheme
 import com.projetofio.app.ui.theme.fioScreenContainerColor
@@ -173,8 +181,6 @@ fun FioApp(
                     onExportMarkdown = onExportMarkdown,
                     onExportText = onExportText,
                     onBack = {
-                        focusManager.clearFocus()
-                        keyboardController?.hide()
                         coroutineScope.launch { pagerState.animateScrollToPage(0) }
                     },
                     onEnableReturns = onEnableReturns,
@@ -188,44 +194,51 @@ fun FioApp(
     }
 }
 
+private data class Destination(
+    val index: Int,
+    val label: String,
+    val iconRes: Int,
+)
+
+private val destinations = listOf(
+    Destination(0, "Início", R.drawable.ic_write),
+    Destination(1, "Arquivo", R.drawable.ic_archive),
+    Destination(2, "Você", R.drawable.ic_user),
+    Destination(3, "Ajustes", R.drawable.ic_settings),
+)
+
 @Composable
 private fun FioFloatingNavigationBar(
     selectedPage: Int,
     onSelectPage: (Int) -> Unit,
 ) {
     val isCosmic = FioThemeContext.current.isCosmic
-    val destinations = listOf(
-        Triple(0, "Início", R.drawable.ic_write),
-        Triple(1, "Arquivo", R.drawable.ic_archive),
-        Triple(2, "Você", R.drawable.ic_user),
-        Triple(3, "Ajustes", R.drawable.ic_settings),
-    )
-
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 12.dp, end = 12.dp, bottom = 14.dp, top = 4.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center,
     ) {
         Surface(
-            shape = RoundedCornerShape(32.dp),
             color = Color.Transparent,
-            shadowElevation = if (isCosmic) 10.dp else 4.dp,
+            shape = RoundedCornerShape(32.dp),
+            shadowElevation = if (isCosmic) 8.dp else 4.dp,
             modifier = Modifier
                 .fillMaxWidth()
                 .background(
                     brush = if (isCosmic) {
                         Brush.verticalGradient(
                             listOf(
-                                Color(0xE60D282B),
-                                Color(0xF5071D20),
+                                Color(0xCC0D282B),
+                                Color(0xE6071D20),
                             ),
                         )
                     } else {
                         Brush.verticalGradient(
                             listOf(
-                                Color(0xF7F6F4EE),
-                                Color(0xFBEDE8DF),
+                                Color(0xF21C2B20),
+                                Color(0xF2152018),
+                                Color(0xF2111813),
                             ),
                         )
                     },
@@ -245,9 +258,9 @@ private fun FioFloatingNavigationBar(
                         } else {
                             Brush.linearGradient(
                                 listOf(
-                                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.85f),
-                                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.40f),
-                                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.85f),
+                                    SerenoOxidizedGoldBorder.copy(alpha = 0.85f),
+                                    SerenoOxidizedGoldBorder.copy(alpha = 0.35f),
+                                    SerenoOxidizedGoldBorder.copy(alpha = 0.85f),
                                 ),
                             )
                         },
@@ -289,8 +302,8 @@ private fun FioFloatingNavigationBar(
                                         } else {
                                             Brush.radialGradient(
                                                 listOf(
-                                                    MaterialTheme.colorScheme.primaryContainer,
-                                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.8f),
+                                                    SerenoAmberDim.copy(alpha = 0.28f),
+                                                    SerenoOliveDarkDeep.copy(alpha = 0.40f),
                                                 ),
                                             )
                                         },
@@ -299,30 +312,49 @@ private fun FioFloatingNavigationBar(
                                     .border(
                                         BorderStroke(
                                             1.dp,
-                                            if (isCosmic) CosmicGoldBorder.copy(alpha = 0.90f) else MaterialTheme.colorScheme.outlineVariant,
+                                            if (isCosmic) CosmicGoldBorder.copy(alpha = 0.90f) else SerenoOxidizedGoldBorder.copy(alpha = 0.85f),
                                         ),
                                         shape = RoundedCornerShape(18.dp),
                                     )
                                     .padding(horizontal = 14.dp, vertical = 6.dp),
                             ) {
-                                Icon(
-                                    painter = painterResource(icon),
-                                    contentDescription = null,
-                                    tint = if (isCosmic) CosmicGoldSoft else MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.height(20.dp).width(20.dp),
-                                )
+                                if (isCosmic) {
+                                    Icon(
+                                        painter = painterResource(icon),
+                                        contentDescription = null,
+                                        tint = CosmicGoldSoft,
+                                        modifier = Modifier.height(20.dp).width(20.dp),
+                                    )
+                                } else {
+                                    when (index) {
+                                        0 -> SerenoIconWrite(size = 20.dp, tint = SerenoAmberDim)
+                                        1 -> SerenoIconArchive(size = 20.dp, tint = SerenoAmberDim)
+                                        2 -> SerenoIconUser(size = 20.dp, tint = SerenoAmberDim)
+                                        else -> SerenoIconSettings(size = 20.dp, tint = SerenoAmberDim)
+                                    }
+                                }
                             }
                         } else {
                             Box(
                                 contentAlignment = Alignment.Center,
                                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
                             ) {
-                                Icon(
-                                    painter = painterResource(icon),
-                                    contentDescription = null,
-                                    tint = if (isCosmic) CosmicOnSurfaceVariant.copy(alpha = 0.70f) else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
-                                    modifier = Modifier.height(20.dp).width(20.dp),
-                                )
+                                if (isCosmic) {
+                                    Icon(
+                                        painter = painterResource(icon),
+                                        contentDescription = null,
+                                        tint = CosmicOnSurfaceVariant.copy(alpha = 0.70f),
+                                        modifier = Modifier.height(20.dp).width(20.dp),
+                                    )
+                                } else {
+                                    val inactiveTint = SerenoSmokeGrey.copy(alpha = 0.85f)
+                                    when (index) {
+                                        0 -> SerenoIconWrite(size = 20.dp, tint = inactiveTint)
+                                        1 -> SerenoIconArchive(size = 20.dp, tint = inactiveTint)
+                                        2 -> SerenoIconUser(size = 20.dp, tint = inactiveTint)
+                                        else -> SerenoIconSettings(size = 20.dp, tint = inactiveTint)
+                                    }
+                                }
                             }
                         }
                         Spacer(Modifier.height(2.dp))
@@ -333,9 +365,9 @@ private fun FioFloatingNavigationBar(
                                 fontSize = 11.sp,
                             ),
                             color = if (isSelected) {
-                                if (isCosmic) CosmicGoldSoft else MaterialTheme.colorScheme.primary
+                                if (isCosmic) CosmicGoldSoft else SerenoPaperCream
                             } else {
-                                if (isCosmic) CosmicOnSurfaceVariant.copy(alpha = 0.70f) else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
+                                if (isCosmic) CosmicOnSurfaceVariant.copy(alpha = 0.70f) else SerenoSmokeGrey.copy(alpha = 0.80f)
                             },
                         )
                     }

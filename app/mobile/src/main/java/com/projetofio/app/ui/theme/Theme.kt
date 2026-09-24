@@ -95,6 +95,32 @@ private val CosmicColors = darkColorScheme(
     onError = CosmicOnError,
 )
 
+private val SerenoColors = darkColorScheme(
+    primary = SerenoAmberDim,
+    onPrimary = SerenoEspressoDeep,
+    primaryContainer = SerenoOliveDarkDeep,
+    onPrimaryContainer = SerenoPaperCream,
+    secondary = SerenoOxidizedGold,
+    onSecondary = SerenoEspressoDeep,
+    tertiary = SerenoMutedSage,
+    onTertiary = SerenoEspressoDeep,
+    background = SerenoOliveDark,
+    onBackground = SerenoPaperCream,
+    surface = SerenoOliveDarkDeep,
+    onSurface = SerenoPaperCream,
+    surfaceVariant = SerenoOliveDark,
+    onSurfaceVariant = SerenoPaperCreamDim,
+    surfaceContainerLowest = SerenoEspressoDeep,
+    surfaceContainerLow = SerenoOliveDarkDeep,
+    surfaceContainer = SerenoOliveDark,
+    surfaceContainerHigh = SerenoOliveDark,
+    surfaceContainerHighest = SerenoPaperCream,
+    outline = SerenoOxidizedGoldBorder,
+    outlineVariant = SerenoMutedSageDim,
+    error = Color(0xFFD69A86),
+    onError = SerenoEspressoDeep,
+)
+
 enum class FioVisualTheme {
     SERENO,
     CEU_NOTURNO,
@@ -103,6 +129,7 @@ enum class FioVisualTheme {
 class FioThemeProfile internal constructor(
     val visualTheme: FioVisualTheme,
     val isCosmic: Boolean,
+    val isSereno: Boolean,
     val glassAlpha: Float,
     val ornamentAlpha: Float,
 )
@@ -110,13 +137,15 @@ class FioThemeProfile internal constructor(
 private val SerenoProfile = FioThemeProfile(
     visualTheme = FioVisualTheme.SERENO,
     isCosmic = false,
-    glassAlpha = 1f,
-    ornamentAlpha = 0f,
+    isSereno = true,
+    glassAlpha = 0.94f,
+    ornamentAlpha = 0.18f,
 )
 
 private val CosmicProfile = FioThemeProfile(
     visualTheme = FioVisualTheme.CEU_NOTURNO,
     isCosmic = true,
+    isSereno = false,
     glassAlpha = 0.88f,
     ornamentAlpha = 0.24f,
 )
@@ -139,9 +168,9 @@ fun FioTheme(
     val profile = if (visualTheme == FioVisualTheme.CEU_NOTURNO) CosmicProfile else SerenoProfile
     val colorScheme = when (visualTheme) {
         FioVisualTheme.CEU_NOTURNO -> CosmicColors
-        FioVisualTheme.SERENO -> if (darkTheme) DarkColors else LightColors
+        FioVisualTheme.SERENO -> SerenoColors
     }
-    val typography = if (profile.isCosmic) CosmicTypography else FioTypography
+    val typography = if (profile.isCosmic) CosmicTypography else SerenoTypography
     CompositionLocalProvider(LocalFioThemeProfile provides profile) {
         MaterialTheme(colorScheme = colorScheme, typography = typography) {
             FioBackdrop(content = content)
@@ -150,17 +179,7 @@ fun FioTheme(
 }
 
 @Composable
-fun fioScreenContainerColor(): Color = if (FioThemeContext.current.isCosmic) {
-    Color.Transparent
-} else {
-    MaterialTheme.colorScheme.background
-}
-
-// ---------------------------------------------------------------------------
-// Non-Material constants reused by composables (spacing, radius, elevation).
-// Base unit: 4 dp; content breathes in multiples of 8, groups in multiples
-// of 24. The user's words remain the darkest, most saturated element.
-// ---------------------------------------------------------------------------
+fun fioScreenContainerColor(): Color = Color.Transparent
 
 object FioSpace {
     val s1 = 4.dp

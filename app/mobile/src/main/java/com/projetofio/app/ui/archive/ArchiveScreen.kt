@@ -55,6 +55,23 @@ import androidx.compose.ui.text.font.FontWeight
 import com.projetofio.app.ui.archive.UniverseView
 import com.projetofio.app.ui.theme.CosmicGoldBorder
 import com.projetofio.app.ui.theme.CosmicGoldSoft
+import com.projetofio.app.ui.theme.SerenoAmberDim
+import com.projetofio.app.ui.theme.SerenoOliveDark
+import com.projetofio.app.ui.theme.SerenoOliveDarkDeep
+import com.projetofio.app.ui.theme.SerenoPaperCream
+import com.projetofio.app.ui.theme.SerenoPaperCreamDim
+import com.projetofio.app.ui.theme.SerenoOxidizedGold
+import com.projetofio.app.ui.theme.SerenoOxidizedGoldBorder
+import com.projetofio.app.ui.theme.SerenoMutedSage
+import com.projetofio.app.ui.theme.SerenoMutedSageDim
+import com.projetofio.app.ui.theme.SerenoTobaccoBrown
+import com.projetofio.app.ui.theme.SerenoTobaccoBrownDark
+import com.projetofio.app.ui.theme.SerenoEspresso
+import com.projetofio.app.ui.theme.SerenoEspressoDeep
+import com.projetofio.app.ui.theme.SerenoSmokeGrey
+import com.projetofio.app.ui.theme.Fraunces
+import com.projetofio.app.ui.theme.sereno.*
+import androidx.compose.ui.unit.sp
 
 private enum class ArchiveViewMode { LIST, UNIVERSE }
 
@@ -291,13 +308,61 @@ internal fun ArchiveScreen(
             }
 
             item {
+                if (!cosmic) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = FioSpace.s3)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(SerenoOliveDarkDeep.copy(alpha = 0.85f))
+                            .border(1.dp, SerenoOxidizedGoldBorder.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
+                            .padding(16.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Column {
+                                Text(
+                                    text = "Seu universo",
+                                    fontFamily = Fraunces,
+                                    fontSize = 17.sp,
+                                    color = SerenoPaperCream,
+                                )
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    text = "${state.entries.size} fios guardados",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = SerenoMutedSage,
+                                )
+                            }
+                            com.projetofio.app.ui.theme.sereno.SerenoOrbitRadar()
+                        }
+                    }
+                }
                 Column(modifier = Modifier.fillMaxWidth().padding(vertical = FioSpace.s2)) {
                     androidx.compose.material3.OutlinedTextField(
                         value = state.searchTerms,
                         onValueChange = { viewModel.onSearchChanged(it) },
-                        placeholder = { Text("Buscar nas suas palavras...", style = MaterialTheme.typography.bodyMedium) },
+                        placeholder = { Text("Buscar nas suas palavras...", style = MaterialTheme.typography.bodyMedium, color = if (cosmic) MaterialTheme.colorScheme.onSurfaceVariant else SerenoTobaccoBrown.copy(alpha = 0.6f)) },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(FioRadius.md),
+                        leadingIcon = if (!cosmic) {
+                            { SerenoIconSearch(size = 18.dp, tint = SerenoTobaccoBrown.copy(alpha = 0.65f)) }
+                        } else null,
+                        colors = if (!cosmic) {
+                            androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                                focusedContainerColor = SerenoPaperCream,
+                                unfocusedContainerColor = SerenoPaperCream.copy(alpha = 0.95f),
+                                focusedTextColor = SerenoTobaccoBrownDark,
+                                unfocusedTextColor = SerenoTobaccoBrownDark,
+                                focusedBorderColor = SerenoAmberDim,
+                                unfocusedBorderColor = SerenoOxidizedGoldBorder.copy(alpha = 0.65f),
+                            )
+                        } else {
+                            androidx.compose.material3.OutlinedTextFieldDefaults.colors()
+                        },
                         singleLine = true,
                         trailingIcon = {
                             if (state.searchTerms.isNotBlank()) {
@@ -307,6 +372,7 @@ internal fun ArchiveScreen(
                                         .clickable { viewModel.onSearchChanged("") }
                                         .padding(8.dp),
                                     style = MaterialTheme.typography.bodyMedium,
+                                    color = if (cosmic) MaterialTheme.colorScheme.onSurfaceVariant else SerenoTobaccoBrownDark,
                                 )
                             }
                         },
@@ -413,21 +479,32 @@ private fun temporalDistance(entry: Entry): String {
 @Composable
 private fun ArchiveRow(entry: Entry, onOpen: () -> Unit) {
     val cosmic = FioThemeContext.current.isCosmic
+    if (!cosmic) {
+        val snippet = if (entry.isLocked()) {
+            "Lembrança lacrada · Abre em ${formatDate(entry.lockedUntil, entry.originalTimeZone)}"
+        } else {
+            entry.content
+        }
+        SerenoFileCard(
+            title = displayDay(entry),
+            snippet = snippet,
+            dateText = temporalDistance(entry),
+            isLocked = entry.isLocked(),
+            isFavorite = entry.isFavorite,
+            isPinned = entry.isPinned,
+            onClick = onOpen,
+            modifier = Modifier.padding(vertical = 4.dp),
+        )
+        return
+    }
     val shape = RoundedCornerShape(FioRadius.md)
     val rowModifier = Modifier
         .fillMaxWidth()
-        .then(
-            if (cosmic) {
-                Modifier
-                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.70f), shape)
-                    .border(0.6.dp, MaterialTheme.colorScheme.outlineVariant, shape)
-            } else {
-                Modifier
-            },
-        )
+        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.70f), shape)
+        .border(0.6.dp, MaterialTheme.colorScheme.outlineVariant, shape)
         .clickable(onClick = onOpen)
         .padding(
-            horizontal = if (cosmic) FioSpace.s3 else 0.dp,
+            horizontal = FioSpace.s3,
             vertical = FioSpace.s3,
         )
         .semantics(mergeDescendants = true) {
@@ -487,27 +564,19 @@ private fun ArchiveRow(entry: Entry, onOpen: () -> Unit) {
                     Text(
                         text = entry.content,
                         style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.padding(top = FioSpace.s1),
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
-            if (cosmic) {
-                Text(
-                    "✦",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.70f),
-                    modifier = Modifier.padding(start = FioSpace.s2),
-                )
-            } else {
-                Text(
-                    "›",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(start = FioSpace.s3),
-                )
-            }
+            Text(
+                "✦",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.70f),
+                modifier = Modifier.padding(start = FioSpace.s2),
+            )
         }
     }
 }

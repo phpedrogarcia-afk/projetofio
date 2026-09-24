@@ -1,0 +1,109 @@
+{
+  "theme": "Sereno",
+  "version": "1.0.0",
+  "canonicalReference": {
+    "id": "CANONICAL_REFERENCE_SERENO_V1",
+    "path": "design/sereno/references/CANONICAL_REFERENCE_SERENO_V1.jpeg",
+    "category": "VISUAL REFERENCE / theme master blueprint",
+    "description": "Mapa visual canônico para interface, assets e linguagem do tema Sereno do ProjetoFio.",
+    "dimensions": {
+      "width": 819,
+      "height": 1024
+    },
+    "fileSize": 375102,
+    "sha256": "f7ea62f7f7b8558399ba6fba4415bac21effb3e8be0fa6c30f4efd0c9db2c7b4",
+    "date": "2026-08-25",
+    "format": "JPEG",
+    "alpha": false
+  },
+  "colorPalette": {
+    "salviaAtenuada": {
+      "hex": "#8FA87B",
+      "role": "Ícones secundários, ornamentos periféricos, divisores suaves e detalhes botânicos."
+    },
+    "ambarDim": {
+      "hex": "#C98B43",
+      "role": "Ação primária (botão Guardar), destaques quentes, chips de status ativo e badges."
+    },
+    "marromTabaco": {
+      "hex": "#6E4427",
+      "role": "Tinta profunda para títulos e textos secundários em superfícies claras."
+    },
+    "ouroOxidado": {
+      "hex": "#C9A86A",
+      "role": "Selos do tempo, astrolábio, relógios analógicos, monogramas e molduras nobres."
+    },
+    "papelCreme": {
+      "hex": "#E7D8BA",
+      "role": "Superfície do editor de escrita, cartões do arquivo, fichas analógicas e áreas de leitura."
+    },
+    "cinzaFumaca": {
+      "hex": "#606B6B",
+      "role": "Textos auxiliares, labels discretos, placeholders e linhas de baixa presença."
+    },
+    "verdeOlivaEscuro": {
+      "hex": "#2A3A2C",
+      "role": "Fundo primário atmosférico, superfícies elevadas e molduras estruturais."
+    },
+    "espressoProfundo": {
+      "hex": "#1F1914",
+      "role": "Fundo de contraste máximo, vinhetas perimétricas e sombras suaves."
+    }
+  },
+  "typography": {
+    "display": "Fraunces (Marca Fio, títulos editoriais, datas de memória)",
+    "body": "Inter (Corpo do texto, controles, formulários, metadados)",
+    "mood": ["Sereno", "Analógico", "Íntimo", "Retro-Futurista", "Silencioso", "Atemporal"]
+  },
+  "materials": [
+    "Papel Fibrado",
+    "Metal Escovado",
+    "Vidro Fosco",
+    "Madeira Nobre",
+    "Sombra Suave"
+  ],
+  "derivedAssets": [
+    {
+      "id": "SER-ICO-WRITE",
+      "name": "Ícone Escrever / Prancheta",
+      "type": "Icon / Vector",
+      "status": "APPROVED_FOR_UI"
+    },
+    {
+      "id": "SER-ICO-ARCHIVE",
+      "name": "Ícone Arquivo / Pasta Vintage",
+      "type": "Icon / Vector",
+      "status": "APPROVED_FOR_UI"
+    },
+    {
+      "id": "SER-ICO-PROFILE",
+      "name": "Ícone Você / Avatar Analógico",
+      "type": "Icon / Vector",
+      "status": "APPROVED_FOR_UI"
+    },
+    {
+      "id": "SER-ICO-SETTINGS",
+      "name": "Ícone Ajustes / Engrenagem de Precisão",
+      "type": "Icon / Vector",
+      "status": "APPROVED_FOR_UI"
+    },
+    {
+      "id": "SER-ICO-TIME",
+      "name": "Ícone Tempo / Relógio de Bolso",
+      "type": "Icon / Vector",
+      "status": "APPROVED_FOR_UI"
+    },
+    {
+      "id": "SER-ORN-PYRAMID",
+      "name": "Ornamento Pirâmide Blueprint",
+      "type": "Ornament / Vector",
+      "status": "APPROVED_FOR_UI"
+    },
+    {
+      "id": "SER-ORN-SEAL",
+      "name": "Selo do Tempo / Carimbo Fio Arquivo",
+      "type": "Ornament / Vector",
+      "status": "APPROVED_FOR_UI"
+    }
+  ]
+}

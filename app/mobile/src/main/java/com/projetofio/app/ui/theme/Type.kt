@@ -107,3 +107,20 @@ val CosmicTypography = FioTypography.copy(
         lineHeight = 30.sp,
     ),
 )
+
+// Sereno features editorial serenity with Fraunces for titles and memory headers.
+val SerenoTypography = FioTypography.copy(
+    headlineMedium = FioTypography.headlineMedium.copy(
+        fontFamily = Fraunces,
+        fontWeight = FontWeight.Medium,
+        fontSize = 22.sp,
+        lineHeight = 28.sp,
+    ),
+    titleMedium = FioTypography.titleMedium.copy(
+        fontFamily = Inter,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 14.sp,
+        lineHeight = 20.sp,
+        letterSpacing = 0.8.sp,
+    ),
+)

@@ -1,4 +1,4 @@
-# PROJECT-STATE — snapshot vivo (2026-08-20)
+# PROJECT-STATE — snapshot vivo (2026-09-24)
 
 Documento de estado vivo do ProjetoFio. O código vence quando divergir da documentação; resultados históricos não substituem uma validação reproduzida no ambiente atual.
 
@@ -36,11 +36,13 @@ Documento de estado vivo do ProjetoFio. O código vence quando divergir da docum
 | FIO-P06 | Validação de escala da busca lexical (1k/10k entradas) | Concluída |
 | FIO-P07 | Hardening de importação (OOM / magic signatures / limits) | Concluída |
 | FIO-PQ-03 | Propostas de decisões D-1 a D-5 estruturadas | Concluída |
+| FIO-SERENO-SYSTEM-01 | Especificação e asset pack vetorial do Tema Sereno | Concluída |
+| FIO-SERENO-DEEP-REFINEMENT-01 | Refinamento profundo do Tema Sereno (papel marfim, latão/ouro oxidado, instrumentos vetoriais) | Concluída |
 
 
 ## Git e transferência
 
-- Branch atual: `feature/fio-temporal-integrity-20260820`.
+- Branch atual: `antigravity/sereno-deep-refinement-v1`.
 - Branch de transferência confirmada: `research/manus-fio-master-atlas-20260819`.
 - HEAD recebido do Atlas: `771074e069eed457aba1c9cda42e9c697f6d66d7`.
 - `main` permanece snapshot antigo e não é fonte do estado integrado atual.
