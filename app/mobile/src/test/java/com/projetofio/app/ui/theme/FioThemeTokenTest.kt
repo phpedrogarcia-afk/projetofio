@@ -37,4 +37,16 @@ class FioThemeTokenTest {
         assertEquals(Color(0xFFF0E6D2), CosmicOnBackground)
         assertEquals(Color(0xFFB9AE99), CosmicOnSurfaceVariant)
     }
+
+    @Test
+    fun serenoCanonicalTokensMatchSpec() {
+        assertEquals(Color(0xFF2A3A2C), SerenoOliveDark)
+        assertEquals(Color(0xFF16120E), SerenoEspressoDeep)
+        assertEquals(Color(0xFFE7D8BA), SerenoPaperCream)
+        assertEquals(Color(0xFFC98B43), SerenoAmberDim)
+        assertEquals(Color(0xFFC9A86A), SerenoOxidizedGold)
+        assertEquals(Color(0xFF8FA87B), SerenoMutedSage)
+        assertEquals(Color(0xFF6E4427), SerenoTobaccoBrown)
+        assertEquals(Color(0xFF606B6B), SerenoSmokeGrey)
+    }
 }
