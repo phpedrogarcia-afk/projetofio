@@ -8,7 +8,7 @@ Documento de estado vivo do ProjetoFio. O código vence quando divergir da docum
 |---|---|---|
 | Especificação | Fio v0.1 canônico; Android é o cliente inicial | `docs/01-PRODUCT.md`, ADR-033 |
 | Plataforma | Android nativo, Kotlin, Compose, Room e KSP; minSdk 26; ID `com.projetofio.app` | `app/mobile/build.gradle.kts` |
-| Persistência | Room schema 4; conteúdo e fingerprints em envelopes criptografados; colunas aditivas requested_window_start/end | `FioDatabase.kt`, `Entities.kt`, `Models.kt`, schemas Room, ADR-052 |
+| Persistência | Room schema 5; envelopes criptografados AES-256-GCM; colunas aditivas de janela temporal (Schema 4), status e observações criptografadas (Schema 5) | `FioDatabase.kt`, `Entities.kt`, `Models.kt`, schemas Room 1-5 |
 | Criptografia | AES-256-GCM apoiado pelo Android Keystore; revisão independente ainda aberta | `AesGcmContentCipher.kt`, `CRYPTO-REVIEW-PACKET.md` |
 | Guardar | Editor, draft criptografado, política temporal de retorno (Someday, InPeriod, OnDate, Never) e transação Entry+clearDraft | `FioService.kt`, `RoomFioRepository.kt`, `HomeScreen.kt` |
 | Reencontrar | Engine temporal com priorização de janela solicitada de 7 dias, consentimento, cap, quiet hours e notificação discreta | `TimeReturnEngine.kt`, `TimeReturnsService.kt` |
