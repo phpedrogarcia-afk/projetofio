@@ -55,7 +55,7 @@
 ## 6. Estado consolidado (manter atualizado)
 
 - NOW: FIO-P19, decisão requerida; nenhum código autorizado.
-- Context packs READY: FIO-PQ-03, FIO-PQ-04, FIO-P01, FIO-P02, FIO-P03, FIO-P05, FIO-P06, FIO-P07, FIO-P08, FIO-P09, FIO-P10, FIO-P11.
+- Context packs READY: FIO-PQ-03, FIO-PQ-04, FIO-P01, FIO-P02, FIO-P03, FIO-P05, FIO-P06, FIO-P07, FIO-P08, FIO-P09, FIO-P10, FIO-P11, FIO-P14.
 - DONE: FIO-PQ-01, FIO-PQ-02, FIO-PB-01, FIO-P04, FIO-P17, FIO-P18.
 - Bloqueado por aparelho e ainda sem context pack executável: nenhum (todos formalizados).
 - Bloqueado por decisão: P08, P11, P12, P14, P15, P16, P19.
