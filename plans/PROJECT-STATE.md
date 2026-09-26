@@ -84,6 +84,8 @@ Documento de estado vivo do ProjetoFio. O código vence quando divergir da docum
   `2EB546FDB42E14B2165BF48A7A5FA4B0E081C6D96464E5D708F29B87E4DFEFC5`.
 - Build debug de consolidação do Tema Sereno e Acessibilidade TalkBack montado em 2026-09-24:
   SHA-256 `8DB26A6D94E3D90B104274F42A751597990E3D40F1BDD501CD4D4772E36A4FD4`.
+- Build release e validação L3 (testDebugUnitTest, assembleDebug, assembleRelease, lintDebug) certificados em 2026-09-26:
+  Release SHA-256 `25B0C4E973DD42E5EAA473A6BE42B1C6024A18BB97A6109B1C2AC68A98D8D1CF` (12.568.825 bytes; 0 erros de lint).
 
 ## Próximo trabalho autorizado
 
