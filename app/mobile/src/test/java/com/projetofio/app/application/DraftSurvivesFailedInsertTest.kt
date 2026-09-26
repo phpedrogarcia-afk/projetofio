@@ -10,6 +10,7 @@ import com.projetofio.app.domain.FioRepository
 import com.projetofio.app.domain.IdGenerator
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -89,6 +90,56 @@ class DraftSurvivesFailedInsertTest {
         // Blank autosave clears the draft — this is the normal, passing path
         // and must keep behaving after the failure-mode test above.
         assertNull("Blank draft must never persist", repo.draftContent)
+    }
+
+    @Test
+    fun processDeathSimulationColdStartRecoversPersistedDraft() = runBlocking {
+        // FIO-P04 / K-10 simulation: Process 1 crashes or is killed by the OS.
+        val repo = FailingRepository()
+        val serviceProcess1 = FioService(
+            repository = repo,
+            clock = Clock.fixed(now, ZoneId.of("America/Sao_Paulo")),
+            ids = IdGenerator { "synthetic-${++nextId}" },
+        )
+
+        serviceProcess1.autosaveDraft("pensamento em digitação preservado antes do kill do processo")
+
+        // Cold start in Process 2: a fresh FioService instance is created against persistent storage
+        val serviceProcess2 = FioService(
+            repository = repo,
+            clock = Clock.fixed(now.plusSeconds(300), ZoneId.of("America/Sao_Paulo")),
+            ids = IdGenerator { "synthetic-${++nextId}" },
+        )
+
+        val recoveredDraft = serviceProcess2.loadDraft()
+        assertEquals("pensamento em digitação preservado antes do kill do processo", recoveredDraft?.content)
+        assertEquals("synthetic-1", recoveredDraft?.id)
+    }
+
+    @Test
+    fun processDeathDuringAbortedSavePreservesDraftForNextProcessSession() = runBlocking {
+        // FIO-P04 / K-10 simulation: Process 1 dies during aborted save transaction
+        val repo = FailingRepository()
+        val serviceProcess1 = FioService(
+            repository = repo,
+            clock = Clock.fixed(now, ZoneId.of("America/Sao_Paulo")),
+            ids = IdGenerator { "synthetic-${++nextId}" },
+        )
+        repo.failInsert = true
+
+        // User initiates save; autosaveDraft secures content, but transaction aborts / process dies
+        runCatching { serviceProcess1.saveEntry("texto em voo no momento do encerramento") }
+
+        // Process 2 cold start
+        val serviceProcess2 = FioService(
+            repository = repo,
+            clock = Clock.fixed(now.plusSeconds(120), ZoneId.of("America/Sao_Paulo")),
+            ids = IdGenerator { "synthetic-${++nextId}" },
+        )
+
+        val recoveredDraft = serviceProcess2.loadDraft()
+        assertEquals("texto em voo no momento do encerramento", recoveredDraft?.content)
+        assertTrue(serviceProcess2.observeActiveEntries().first().isEmpty())
     }
 
     /** Minimal in-memory FioRepository that fails the entry transaction on demand. */

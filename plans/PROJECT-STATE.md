@@ -19,7 +19,7 @@ Documento de estado vivo do ProjetoFio. O código vence quando divergir da docum
 | Importação/exportação | Import local Markdown/Texto com rollback; export Markdown/Texto + SHA-256 | serviços de import/export e testes correspondentes |
 | Rede/conta/sync | Ausentes; aplicativo permanece local-first | Manifest, dependências e wiring do aplicativo |
 | Analytics | Analytics remoto ausente e estado efetivo desabilitado | `RoomFioRepository.kt`, dependências |
-| Testes unitários | 163 testes verdes, 0 falhas, 0 erros e 0 ignorados | relatórios XML de `testDebugUnitTest` |
+| Testes unitários | 165 testes verdes, 0 falhas, 0 erros e 0 ignorados | relatórios XML de `testDebugUnitTest` |
 | Testes instrumentados | 31/32 verdes (única falha pré-existente documentada em CalendarSelectionContractTest) | execução `AndroidJUnitRunner` |
 | Pilot | Material preparado; piloto não iniciado | `pilot/` |
 
@@ -38,6 +38,7 @@ Documento de estado vivo do ProjetoFio. O código vence quando divergir da docum
 | FIO-PQ-03 | Propostas de decisões D-1 a D-5 estruturadas | Concluída |
 | FIO-SERENO-SYSTEM-01 | Especificação e asset pack vetorial do Tema Sereno | Concluída |
 | FIO-SERENO-DEEP-REFINEMENT-01 | Refinamento profundo do Tema Sereno (papel marfim, latão/ouro oxidado, instrumentos vetoriais) | Concluída |
+| FIO-P04 | Simulação de process death e sobrevivência de rascunho (draft) — mitigação do risco K-10 | Concluída |
 
 
 ## Git e transferência
