@@ -44,8 +44,10 @@ class CalendarSelectionContractTest {
             .performScrollTo()
             .performClick()
 
-        val chosenCell = hasText(chosen.dayOfMonth.toString(), substring = true) or
-            hasContentDescription(chosen.dayOfMonth.toString(), substring = true)
+        val chosenCell = hasClickAction() and (
+            hasText(chosen.dayOfMonth.toString(), substring = false) or
+                hasContentDescription(label, substring = true)
+        )
         composeRule
             .onAllNodes(chosenCell, useUnmergedTree = true)
             .onFirst()
