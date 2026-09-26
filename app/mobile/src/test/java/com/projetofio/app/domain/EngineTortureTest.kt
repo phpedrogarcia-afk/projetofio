@@ -278,6 +278,36 @@ class EngineTortureTest {
     }
 
     @Test
+    fun dstSpringForwardGapAtTwoThirtyResolvesWithoutException() {
+        // Gap G-08 / FIO-P05: Em America/New_York no dia do salto (08/03/2026), 02:00 pula para 03:00.
+        // Se as horas de repouso terminarem em 02:30 (hora inexistente), o motor deve resolver
+        // sem DateTimeException para um instante válido fora do repouso.
+        val zoneWithGap = ZoneId.of("America/New_York")
+        val gapNight = Instant.parse("2026-03-08T06:30:00Z") // 01:30 EST (UTC-5)
+        val entries = (1..6).map { entry("e$it", gapNight.minusSeconds(it.toLong() * 30 * 86400)) }
+
+        val customQuietSettings = AppSettings(
+            returnConsentState = ReturnConsentState.ENABLED,
+            quietHoursStartMinute = 22 * 60,
+            quietHoursEndMinute = 2 * 60 + 30, // 02:30 é inexistente nesta noite
+        )
+
+        val dec = TimeReturnEngine { 0 }.evaluate(gapNight, zoneWithGap, customQuietSettings, entries, emptyList())
+        val sel = selected(dec)
+        val localDelivery = sel.deliveryAt.atZone(zoneWithGap)
+
+        // Deve ser um ZonedDateTime civilmente válido
+        assertNotNull(localDelivery)
+        // Não deve cair nas horas de repouso (22:00 às 02:30)
+        assertFalse(
+            "delivery must not fall into quiet hours: $localDelivery",
+            localDelivery.toLocalTime() >= LocalTime.of(22, 0) || localDelivery.toLocalTime() < LocalTime.of(2, 30),
+        )
+        // A janela de retorno deve ter duração de exatamente 24 horas físicas
+        assertEquals(86400L, sel.windowEnd.epochSecond - sel.deliveryAt.epochSecond)
+    }
+
+    @Test
     fun quietHoursTinyAllowedWindowRespectedAcrossSeeds() {
         // Allowed window [08:00, 09:00) is only 1 hour (quiet [09:00, 08:00)).
         val now = ZonedDateTime.of(2026, 6, 15, 22, 30, 0, 0, zone).toInstant()

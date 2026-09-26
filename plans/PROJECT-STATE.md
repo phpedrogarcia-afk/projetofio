@@ -19,7 +19,7 @@ Documento de estado vivo do ProjetoFio. O código vence quando divergir da docum
 | Importação/exportação | Import local Markdown/Texto com rollback; export Markdown/Texto + SHA-256 | serviços de import/export e testes correspondentes |
 | Rede/conta/sync | Ausentes; aplicativo permanece local-first | Manifest, dependências e wiring do aplicativo |
 | Analytics | Analytics remoto ausente e estado efetivo desabilitado | `RoomFioRepository.kt`, dependências |
-| Testes unitários | 165 testes verdes, 0 falhas, 0 erros e 0 ignorados | relatórios XML de `testDebugUnitTest` |
+| Testes unitários | 166 testes verdes, 0 falhas, 0 erros e 0 ignorados | relatórios XML de `testDebugUnitTest` |
 | Testes instrumentados | 31/32 verdes (única falha pré-existente documentada em CalendarSelectionContractTest) | execução `AndroidJUnitRunner` |
 | Pilot | Material preparado; piloto não iniciado | `pilot/` |
 
