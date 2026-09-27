@@ -6,7 +6,7 @@
 2. Ler `AGENTS.md` integralmente (é o contrato de conduta).
 3. Ler `docs/atlas/INVARIANTS.md` (o que é intocável).
 4. Ler o packet em fila em `packets/EXECUTION-QUEUE.md` — trabalho é sempre via packet, nunca ad-hoc.
-5. Confirmar os testes atuais passam: `cd app && ./gradlew :mobile:testDebugUnitTest --no-daemon` (134 hoje).
+5. Confirmar os testes atuais passam: `cd app && ./gradlew :mobile:testDebugUnitTest --no-daemon` (166 hoje).
 6. Se o packet pede aparelho/AVD e não há um, declarar o gap em vez de fingir evidência.
 
 ## 2. Ciclo de trabalho por packet
@@ -36,7 +36,7 @@
 
 ## 4. Quando parar e escalar ao fundador
 
-Mudança de princípio; qualquer analytics remoto; sync/backup cloud; semântica em produção; schema 4; monetização; mudanças de notificação (mais de um canal/corpo); "On This Day" ou resurfacing novo; import de formatos novos grandes; remoção de testes/proteções. Nestes casos: propor ADR, registrar em DECISION-INDEX §2, esperar decisão.
+Mudança de princípio; qualquer analytics remoto; sync/backup cloud; semântica em produção; novo schema de banco (schema 6+); monetização; mudanças de notificação (mais de um canal/corpo); "On This Day" ou resurfacing novo; import de formatos novos grandes; remoção de testes/proteções. Nestes casos: propor ADR, registrar em DECISION-INDEX §2, esperar decisão.
 
 ## 5. Evidência: o que conta
 
