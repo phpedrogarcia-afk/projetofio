@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.projetofio.app.domain.Entry
+import com.projetofio.app.domain.SearchHit
 import com.projetofio.app.ui.theme.FioSpace
 import com.projetofio.app.ui.theme.FioRadius
 import com.projetofio.app.ui.theme.FioThemeContext
@@ -404,11 +405,21 @@ internal fun ArchiveScreen(
                 }
             }
 
-            if (state.loading) item { CircularProgressIndicator() }
+            if (state.loading || state.searchLoading) item { CircularProgressIndicator() }
+            if (state.searchError != null) {
+                item {
+                    Text(
+                        text = state.searchError,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(vertical = FioSpace.s2),
+                    )
+                }
+            }
             if (state.archiveError) {
                 item { Text("O Arquivo não pôde ser aberto com segurança. Nada foi apagado.", color = MaterialTheme.colorScheme.error) }
             } else {
-                if (!state.loading && displayedEntries.isEmpty()) {
+                if (!state.loading && !state.searchLoading && displayedEntries.isEmpty()) {
                     item {
                         Column(modifier = Modifier.padding(vertical = FioSpace.s6), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
@@ -432,8 +443,10 @@ internal fun ArchiveScreen(
                             }
                         }
                         items(entries, key = { it.id }) { entry ->
+                            val hit = state.searchResult?.hits?.find { it.entry.id == entry.id }
                             ArchiveRow(
                                 entry = entry,
+                                searchHit = hit,
                                 onOpen = { reading = entry },
                             )
                             if (!FioThemeContext.current.isCosmic) {
@@ -484,18 +497,28 @@ private fun temporalDistance(entry: Entry): String {
 }
 
 @Composable
-private fun ArchiveRow(entry: Entry, onOpen: () -> Unit) {
+private fun ArchiveRow(
+    entry: Entry,
+    searchHit: SearchHit? = null,
+    onOpen: () -> Unit,
+) {
     val cosmic = FioThemeContext.current.isCosmic
+    val matchedText = searchHit?.matchedSnippet ?: entry.content
     if (!cosmic) {
         val snippet = if (entry.isLocked()) {
             "Lembrança lacrada · Abre em ${formatDate(entry.lockedUntil, entry.originalTimeZone)}"
         } else {
-            entry.content
+            matchedText
+        }
+        val dateText = if (searchHit != null && searchHit.returnedCount > 0) {
+            "${temporalDistance(entry)} · Já voltou ${searchHit.returnedCount}x"
+        } else {
+            temporalDistance(entry)
         }
         SerenoFileCard(
             title = displayDay(entry),
             snippet = snippet,
-            dateText = temporalDistance(entry),
+            dateText = dateText,
             isLocked = entry.isLocked(),
             isFavorite = entry.isFavorite,
             isPinned = entry.isPinned,
@@ -518,7 +541,17 @@ private fun ArchiveRow(entry: Entry, onOpen: () -> Unit) {
             contentDescription = if (entry.isLocked()) {
                 "Lembrança lacrada de ${displayDay(entry)}"
             } else {
-                "Abrir lembrança de ${displayDay(entry)} para ler ou editar. ${entry.content}"
+                buildString {
+                    append("Abrir lembrança de ")
+                    append(displayDay(entry))
+                    append(" para ler ou editar. ")
+                    append(matchedText)
+                    if (searchHit != null && searchHit.returnedCount > 0) {
+                        append(". Já voltou ")
+                        append(searchHit.returnedCount)
+                        append(" vez(es)")
+                    }
+                }
             }
         }
     SelectionContainer {
@@ -554,6 +587,14 @@ private fun ArchiveRow(entry: Entry, onOpen: () -> Unit) {
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.tertiary,
                     )
+                    if (searchHit != null && searchHit.returnedCount > 0) {
+                        Spacer(Modifier.width(FioSpace.s2))
+                        Text(
+                            text = "Já voltou ${searchHit.returnedCount} vez(es)",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.tertiary,
+                        )
+                    }
                 }
 
                 if (entry.isLocked()) {
@@ -569,7 +610,7 @@ private fun ArchiveRow(entry: Entry, onOpen: () -> Unit) {
                     }
                 } else {
                     Text(
-                        text = entry.content,
+                        text = matchedText,
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.padding(top = FioSpace.s1),
