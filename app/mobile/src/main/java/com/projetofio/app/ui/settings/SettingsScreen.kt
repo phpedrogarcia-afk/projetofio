@@ -583,7 +583,10 @@ private fun ImportSettingsPage(
                         enabled = preview.canCommit && !state.importing,
                         modifier = Modifier.heightIn(min = 48.dp),
                     ) { Text("Importar ${preview.importableCount}") }
-                    TextButton(onClick = viewModel::cancelImportPreview) { Text("Cancelar") }
+                    TextButton(
+                        onClick = viewModel::cancelImportPreview,
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) { Text("Cancelar") }
                 }
             }
         }
@@ -599,7 +602,10 @@ private fun ImportSettingsPage(
                     Column(Modifier.padding(16.dp)) {
                         Text("${batch.importedCount} notas importadas", fontWeight = FontWeight.SemiBold)
                         Text(batch.sourceFileName ?: "O nome do arquivo não foi guardado")
-                        TextButton(onClick = { onRollback(batch) }) { Text("Desfazer esta importação") }
+                        TextButton(
+                            onClick = { onRollback(batch) },
+                            modifier = Modifier.heightIn(min = 48.dp),
+                        ) { Text("Desfazer esta importação") }
                     }
                 }
             }
