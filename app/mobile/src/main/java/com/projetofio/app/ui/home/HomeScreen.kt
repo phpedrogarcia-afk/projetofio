@@ -781,9 +781,15 @@ internal fun HomeScreen(
                         }
                         dateSheet = false
                     },
+                    modifier = Modifier.heightIn(min = 48.dp),
                 ) { Text("Escolher") }
             },
-            dismissButton = { TextButton(onClick = { dateSheet = false }) { Text("Cancelar") } },
+            dismissButton = {
+                TextButton(
+                    onClick = { dateSheet = false },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) { Text("Cancelar") }
+            },
         ) {
             Column {
                 Column(
@@ -974,6 +980,7 @@ internal fun HomeEphemeralDialog(
                     val instant = chosenDate.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant()
                     onSelect(instant)
                 },
+                modifier = Modifier.heightIn(min = 48.dp),
             ) {
                 Text("Confirmar validade")
             }
@@ -981,9 +988,9 @@ internal fun HomeEphemeralDialog(
         dismissButton = {
             Row {
                 if (current != null) {
-                    TextButton(onClick = { onSelect(null) }) { Text("Tornar permanente") }
+                    TextButton(onClick = { onSelect(null) }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Tornar permanente") }
                 }
-                TextButton(onClick = onDismiss) { Text("Cancelar") }
+                TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) { Text("Cancelar") }
             }
         },
     )

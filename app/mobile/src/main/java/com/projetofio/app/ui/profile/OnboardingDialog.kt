@@ -265,7 +265,7 @@ internal fun OnboardingDialog(
                 // Non-blocking dismiss button
                 TextButton(
                     onClick = onDismiss,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 ) {
                     Text(
                         text = if (initialProfile == null) "Agora não" else "Cancelar",
