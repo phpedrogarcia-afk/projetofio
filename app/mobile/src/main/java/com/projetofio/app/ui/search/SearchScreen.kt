@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -39,6 +40,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -97,11 +99,19 @@ internal fun SearchScreen(
             title = { Text("Mover para Excluídos recentemente?") },
             text = { Text("Você poderá recuperar esta entrada por 30 dias.") },
             confirmButton = {
-                TextButton(onClick = { viewModel.deleteEntry(entry.id); deleting = null }) {
+                TextButton(
+                    onClick = { viewModel.deleteEntry(entry.id); deleting = null },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
                     Text("Mover")
                 }
             },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text("Cancelar") } },
+            dismissButton = {
+                TextButton(
+                    onClick = { deleting = null },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) { Text("Cancelar") }
+            },
         )
     }
 
@@ -269,8 +279,14 @@ private fun SuggestionChip(tag: String, onClick: () -> Unit) {
         modifier = Modifier
             .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.60f), shape)
             .border(0.6.dp, MaterialTheme.colorScheme.outlineVariant, shape)
-            .clickable(onClick = onClick)
+            .clickable(
+                onClick = onClick,
+                onClickLabel = "Buscar por $tag",
+                role = Role.Button,
+            )
+            .defaultMinSize(minHeight = 48.dp)
             .padding(horizontal = FioSpace.s3, vertical = 6.dp),
+        contentAlignment = Alignment.Center,
     ) {
         Text(
             text = tag,
@@ -342,7 +358,11 @@ private fun ArchiveSearchHitRow(hit: com.projetofio.app.domain.SearchHit, onOpen
                         Modifier
                     },
                 )
-                .clickable(onClick = onOpen)
+                .clickable(
+                    onClick = onOpen,
+                    onClickLabel = "Abrir lembrança",
+                    role = Role.Button,
+                )
                 .padding(
                     horizontal = if (cosmic) FioSpace.s3 else 0.dp,
                     vertical = FioSpace.s3,

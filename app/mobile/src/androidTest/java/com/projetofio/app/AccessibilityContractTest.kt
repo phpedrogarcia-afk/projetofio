@@ -73,5 +73,21 @@ class AccessibilityContractTest {
             .onNodeWithText("⏳ Validade...")
             .assertHeightIsAtLeast(48.dp)
     }
+
+    @Test
+    fun archiveViewModeToggleRespectsMinimumTouchTarget() {
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText("Fio").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithContentDescription("Abrir Arquivo").performClick()
+        composeRule.onNodeWithContentDescription("Tela Arquivo").assertIsDisplayed()
+
+        composeRule
+            .onNodeWithText("Lista")
+            .assertHeightIsAtLeast(48.dp)
+        composeRule
+            .onNodeWithText("Universo")
+            .assertHeightIsAtLeast(48.dp)
+    }
 }
 

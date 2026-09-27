@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -35,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -132,11 +134,19 @@ internal fun ArchiveScreen(
             title = { Text("Mover para Excluídos recentemente?") },
             text = { Text("Você poderá recuperar esta entrada por 30 dias.") },
             confirmButton = {
-                TextButton(onClick = { viewModel.deleteEntry(entry.id); deleting = null }) {
+                TextButton(
+                    onClick = { viewModel.deleteEntry(entry.id); deleting = null },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
                     Text("Mover")
                 }
             },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text("Cancelar") } },
+            dismissButton = {
+                TextButton(
+                    onClick = { deleting = null },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) { Text("Cancelar") }
+            },
         )
     }
 
@@ -196,8 +206,15 @@ internal fun ArchiveScreen(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(12.dp))
-                            .clickable { viewMode = ArchiveViewMode.LIST }
-                            .padding(horizontal = 10.dp, vertical = 4.dp),
+                            .clickable(
+                                onClick = { viewMode = ArchiveViewMode.LIST },
+                                onClickLabel = "Alternar para modo Lista",
+                                role = Role.Tab,
+                            )
+                            .defaultMinSize(minHeight = 48.dp)
+                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                            .semantics { selected = false },
+                        contentAlignment = Alignment.Center,
                     ) {
                         Text(
                             "Lista",
@@ -209,7 +226,15 @@ internal fun ArchiveScreen(
                         modifier = Modifier
                             .clip(RoundedCornerShape(12.dp))
                             .background(if (cosmic) Color(0xD91E4447) else MaterialTheme.colorScheme.primaryContainer)
-                            .padding(horizontal = 10.dp, vertical = 4.dp),
+                            .clickable(
+                                onClick = {},
+                                onClickLabel = "Modo Universo selecionado",
+                                role = Role.Tab,
+                            )
+                            .defaultMinSize(minHeight = 48.dp)
+                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                            .semantics { selected = true },
+                        contentAlignment = Alignment.Center,
                     ) {
                         Text(
                             "Universo",
@@ -285,7 +310,15 @@ internal fun ArchiveScreen(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(12.dp))
                                 .background(if (cosmic) Color(0xD91E4447) else MaterialTheme.colorScheme.primaryContainer)
-                                .padding(horizontal = 10.dp, vertical = 4.dp),
+                                .clickable(
+                                    onClick = {},
+                                    onClickLabel = "Modo Lista selecionado",
+                                    role = Role.Tab,
+                                )
+                                .defaultMinSize(minHeight = 48.dp)
+                                .padding(horizontal = 12.dp, vertical = 6.dp)
+                                .semantics { selected = true },
+                            contentAlignment = Alignment.Center,
                         ) {
                             Text(
                                 "Lista",
@@ -296,8 +329,15 @@ internal fun ArchiveScreen(
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(12.dp))
-                                .clickable { viewMode = ArchiveViewMode.UNIVERSE }
-                                .padding(horizontal = 10.dp, vertical = 4.dp),
+                                .clickable(
+                                    onClick = { viewMode = ArchiveViewMode.UNIVERSE },
+                                    onClickLabel = "Alternar para modo Universo",
+                                    role = Role.Tab,
+                                )
+                                .defaultMinSize(minHeight = 48.dp)
+                                .padding(horizontal = 12.dp, vertical = 6.dp)
+                                .semantics { selected = false },
+                            contentAlignment = Alignment.Center,
                         ) {
                             Text(
                                 "Universo",
@@ -532,7 +572,11 @@ private fun ArchiveRow(
         .fillMaxWidth()
         .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.70f), shape)
         .border(0.6.dp, MaterialTheme.colorScheme.outlineVariant, shape)
-        .clickable(onClick = onOpen)
+        .clickable(
+            onClick = onOpen,
+            onClickLabel = "Abrir lembrança",
+            role = Role.Button,
+        )
         .padding(
             horizontal = FioSpace.s3,
             vertical = FioSpace.s3,

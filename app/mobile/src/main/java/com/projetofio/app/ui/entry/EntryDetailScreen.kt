@@ -413,11 +413,20 @@ internal fun EditEntryDialog(entry: Entry, onDismiss: () -> Unit, onSave: (Strin
         },
 
         confirmButton = {
-            TextButton(onClick = { onSave(text) }, enabled = text.isNotBlank()) {
+            TextButton(
+                onClick = { onSave(text) },
+                enabled = text.isNotBlank(),
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) {
                 Text("Guardar alterações")
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) { Text("Cancelar") }
+        },
     )
 }
 
