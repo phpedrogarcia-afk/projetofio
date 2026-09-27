@@ -36,7 +36,7 @@ UI (single activity, navegação por estado)
 ├── settings/SettingsScreen.kt — app lock, Returns, import/export e excluídos
 ├── security/PrivacyScreens.kt — PrivacyCover, LockedScreen, SafeOpenFailure
 ├── components/               — componentes compartilhados restritos
-├── theme/                    — Verde-Sálvia design v1
+├── theme/                    — Verde-Sálvia design v1 e Tema Sereno (ui/theme/sereno/)
 └── FioViewModel.kt           — FioUiState (StateFlow), onDraftChanged (autosave),
       onSearchChanged (debounce 300ms), saveEntry, openReturn, import/export actions
 
@@ -87,11 +87,11 @@ CRYPTO
 
 PERSISTENCE
 │  app/mobile/src/main/java/com/projetofio/app/persistence/
-├── FioDatabase.kt            — Room schema 3, exportSchema=true, migrations 1→2→3
-│     (ManualMigrationSpecification; schema 4 NÃO existe)
-├── Entities.kt               — EntryEntity (content_envelope BLOB, sem campo sealed),
+├── FioDatabase.kt            — Room schema 5, exportSchema=true, migrations 1→2→3→4→5
+│     (MIGRATION_3_4 janela solicitada ADR-052; MIGRATION_4_5 observações e metadados)
+├── Entities.kt               — EntryEntity (content_envelope BLOB, janela solicitada, sem campo sealed),
 │     DraftEntity (singleton_slot=1), AppSettingsEntity (singleton id=1), ReturnEntity,
-│     ImportBatchEntity/ItemEntity
+│     ImportBatchEntity/ItemEntity, EntryObservationEntity
 ├── FioDao.kt                 — @Transaction insertEntryAndClearDraft; softDelete/recover/purge/
 │     purgeExpired; loadActiveEntries/observeActiveEntries Flows; loadReturnsForEntry (M4)
 └── RoomFioRepository.kt      — implementa FioRepository + SearchRepository (read-only p/ busca),
@@ -169,4 +169,4 @@ WorkManagerReturnScheduler.schedule(at) [OneTimeWorkRequest, delay até Instant]
 
 ## 5. O que NÃO existe hoje (também é mapa)
 
-Não existe: sync, backend, conta de usuário, analytics remoto (transporte), índice persistente (FTS5), campo `sealed` em EntryEntity, embeddings em produção, qualquer fluxo de rede de conteúdo privado, schema 4, navegação multi-activity/NavController gráfico, módulos por feature, camera/mídia na entry, tags/pastas, multi-dispositivo.
+Não existe: sync, backend, conta de usuário, analytics remoto (transporte), índice persistente (FTS5), campo `sealed` em EntryEntity, embeddings em produção, qualquer fluxo de rede de conteúdo privado, navegação multi-activity/NavController gráfico, módulos por feature, camera/mídia na entry, tags/pastas, multi-dispositivo.

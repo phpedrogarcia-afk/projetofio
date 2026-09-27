@@ -10,7 +10,7 @@
 | Jetpack Compose (BOM + material3) | toda a UI; tema Verde-Sálvia via tokens | produção |
 | Activity Compose | MainActivity single-activity | produção |
 | Lifecycle (runtime+viewmodel-compose 2.10.0) | ViewModel, StateFlow UI | produção |
-| Room 2.8.4 + KSP | persistence (schema 3, exportSchema=true, migrations manuais 1→2→3) | produção |
+| Room 2.8.4 + KSP | persistence (schema 5, exportSchema=true, migrations manuais 1→2→3→4→5) | produção |
 | androidx.work 2.11.2 | agendamento de devoluções (OneTimeWorkRequest) | produção |
 | androidx.biometric 1.1.0 | app lock (DeviceAuthenticator) | produção |
 | Android Keystore (API 23+) | chave AES, envelope GCM | produção |

@@ -16,7 +16,7 @@ Um diário autobiográfico Android, 100% local e criptografado antes do disco, c
 | Serviço de aplicação | `application/` | `FioService` (guarda: draft→cifra→insere, autosave), `ImportService` (preview→commit atômico), `ExportCoordinator` (Markdown+SHA-256, SAF), `TimeReturnsService` (orquestra devolução), `AndroidDocumentWriter` | `FioService.kt` |
 | Domínio puro (Kotlin, testável) | `domain/` | `TimeReturnEngine` (elegibilidade, cap 7d, bootstrap, quiet hours, buckets), `Models.kt` (Entry, ReturnAttempt, SearchQuery...), `LocalImportParser` | `TimeReturnEngine.kt` |
 | Devoluções (Android) | `returns/` | `AndroidTimeReturns` (WorkManager inexact; cancela on never/pause/delete) | `AndroidTimeReturns.kt` |
-| Persistência | `persistence/` | Room schema 3: `FioDatabase`, `FioDao`, `RoomFioRepository`, `Entities.kt`, `DatabasePreflight`, migrations manuais (2→3 byte a byte) | `Entities.kt`, `FioDatabase.kt` |
+| Persistência | `persistence/` | Room schema 5: `FioDatabase`, `FioDao`, `RoomFioRepository`, `Entities.kt`, `DatabasePreflight`, migrations manuais (1→2→3→4→5) | `Entities.kt`, `FioDatabase.kt` |
 | Fronteiras | `crypto/`, `search/`, `security/` | `AesGcmContentCipher` (GCM+AAD), `KeystoreKeyProvider`, `LexicalTokenizer`/`LocalSearchService`/`SemanticSearchPrototype`, `AppLockPolicy`/`DeviceAuthenticator` | `AesGcmContentCipher.kt`, `LocalSearchService.kt` |
 
 **Composição raiz:** `FioApplication.kt` monta `FioGraph` (DI manual lazy); `MainActivity` injeta o grafo no `FioViewModel.Factory`. Não há Hilt, não há NavController.
@@ -51,11 +51,11 @@ sem evidência; decisão nova = ADR novo. Protocolo detalhado permanece em
 
 ## 6. O que NÃO existe (e que agentes tendem a inventar)
 
-Não existe: servidor, conta, sync, LLM, chat, embeddings em produção, FTS5, histórico de queries, pesquisas recentes, streaks, tags, pastas, iOS, Book/Legacy (congelados), `accessPolicy` no código (spec futuro), `restUntil`/`requestedWindow*` (spec futuro). Se o Codex "encontrar" qualquer um desses no código, ele achou um bug de leitura e deve reportar.
+Não existe: servidor, conta, sync, LLM, chat, embeddings em produção, FTS5, histórico de queries, pesquisas recentes, streaks, tags, pastas, iOS, Book/Legacy (congelados), `accessPolicy` no código (spec futuro), `restUntil` (spec futuro; `requestedWindow*` implementado no Schema 4 / ADR-052). Se o Codex "encontrar" qualquer um desses no código, ele achou um bug de leitura e deve reportar.
 
 ## 7. Números que ancoram o mapa
 
-Room schema 3; minSdk 26 / targetSdk 36; `com.projetofio.app`; AES-256-GCM
+Room schema 5; minSdk 26 / targetSdk 36; `com.projetofio.app`; AES-256-GCM
 via Keystore; export v1.0 Markdown+SHA-256; um canal de notificação low; cap de
 7 dias entre devoluções; busca com debounce 300 ms, Option A scan-on-demand e
 RRF k=60 apenas no protótipo. Contagens de testes pertencem ao packet/evidência,
