@@ -25,7 +25,7 @@ class AccessibilityContractTest {
             composeRule.onAllNodesWithText("Fio").fetchSemanticsNodes().isNotEmpty()
         }
 
-        listOf("Abrir Início", "Abrir Arquivo", "Abrir Ajustes").forEach { description ->
+        listOf("Abrir Início", "Abrir Arquivo", "Abrir Você", "Abrir Ajustes").forEach { description ->
             composeRule
                 .onNodeWithContentDescription(description)
                 .assertWidthIsAtLeast(48.dp)
@@ -43,6 +43,9 @@ class AccessibilityContractTest {
 
         composeRule.onNodeWithContentDescription("Abrir Arquivo").performClick()
         composeRule.onNodeWithContentDescription("Tela Arquivo").assertIsDisplayed()
+
+        composeRule.onNodeWithContentDescription("Abrir Você").performClick()
+        composeRule.onNodeWithContentDescription("Tela Você").assertIsDisplayed()
 
         composeRule.onNodeWithContentDescription("Abrir Ajustes").performClick()
         composeRule.onNodeWithContentDescription("Tela Ajustes").assertIsDisplayed()

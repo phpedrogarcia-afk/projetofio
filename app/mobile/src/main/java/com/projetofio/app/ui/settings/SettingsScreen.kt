@@ -38,10 +38,12 @@ import androidx.annotation.DrawableRes
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -852,7 +854,14 @@ private fun AppLockChoices(selected: AppLockMode, enabled: Boolean, onChoose: (A
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable(enabled = enabled && !isSelected) { onChoose(mode) }
+                    .clickable(
+                        enabled = enabled && !isSelected,
+                        role = Role.RadioButton,
+                        onClickLabel = "Selecionar $label",
+                    ) { onChoose(mode) }
+                    .semantics {
+                        this.selected = isSelected
+                    }
                     .heightIn(min = 48.dp),
                 shape = RoundedCornerShape(FioRadius.md),
                 color = if (isSelected) MaterialTheme.colorScheme.primaryContainer

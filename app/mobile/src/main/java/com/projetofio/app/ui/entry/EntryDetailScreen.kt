@@ -295,6 +295,7 @@ internal fun NoteScreen(
                                 }
                             },
                             enabled = observationText.isNotBlank(),
+                            modifier = Modifier.heightIn(min = 48.dp),
                         ) {
                             Text("Guardar observação")
                         }
