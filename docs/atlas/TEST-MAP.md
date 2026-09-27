@@ -60,8 +60,8 @@ Contrato global
 | Lacuna | Por quê | Risco | Packet |
 |---|---|---|---|
 | **Instrumentados nunca executados** (12 suítes) | sem AVD/emulador no sandbox | R1/R2 — crypto e surfaces sem evidência `E5` | `FIO-Pxx` (device gate humano) |
-| Lexical em escala (~1k+ entries) | benchmarks só com 60 entradas sintéticas | R2 — debounce/memória sob carga | `FIO-P07` (scale validation) |
-| Process death no meio de save/import | nenhuma suíte simula morte de processo | R1 — perda de draft em cenário raro | packet process-death |
+| Lexical em escala (~1k+ entries) | validado formalmente (latência <1ms até 10k) | Mitigado | `FIO-P06` (concluído) |
+| Process death no meio de save/import | validado com simulação de save e import | Mitigado | `FIO-P04` (`ProcessDeathHardeningTest.kt`) |
 | Reboot com WorkManager pendente | exige instrumentado | R2 — janela sem devoluções documentada mas não testada | device gate |
 | TalkBack físico | TalkBack real exige aparelho + humano | R2 a11y | gate humano |
 | Segundo OEM (Samsung/Xiaomi etc.) | WorkManager/biometria variam por OEM | R2 | gate humano |
@@ -72,7 +72,7 @@ Contrato global
 ## 3. Comando de verificação (o que Codex deve rodar)
 
 ```bash
-cd app && ./gradlew :mobile:testDebugUnitTest --no-daemon   # 134 verdes, 0 falhas
+cd app && ./gradlew :mobile:testDebugUnitTest --no-daemon   # 166 verdes, 0 falhas
 # instrumentados (exigem AVD real):
 ./gradlew :mobile:connectedDebugAndroidTest                 # NÃO REPORTAR COMO PASSADO SEM EVIDÊNCIA
 ```

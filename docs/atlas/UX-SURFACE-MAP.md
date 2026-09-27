@@ -25,7 +25,7 @@ Navegação: **single activity, navegação por estado** (`MainSurface {SAVE, FI
 | Accessibility | `semantics { heading() }` no brand; targets ≥48dp; focusManager/keyboardController; motion reduced check |
 | Fonte da verdade | `docs/03-UX.md`, ADR-043 (TimeSheet), ADR-044, ADR-045 |
 
-**TimeSheet**: "Quando isso pode voltar?" — Someday / 7 / 30 / 90 / 365 dias / calendário / Nunca. **Integridade atual P0:** a escolha vive somente no estado Compose; `FioViewModel.saveEntry()` recebe apenas o texto e o domínio cria `Entry.returnMode = ELIGIBLE`. Períodos/data/Nunca ao guardar não são persistidos.
+**TimeSheet**: "Quando isso pode voltar?" — Someday / 7 / 30 / 90 / 365 dias / calendário / Nunca. **Integridade resolvida (FIO-P19 / ADR-052):** a escolha é repassada via `FioViewModel.saveEntry(policy, ...)` e persistida em `requested_window_start/end` (Schema 4) como janela de oportunidade de 7 dias ou `returnMode = NEVER`, com priorização no `TimeReturnEngine`.
 
 ## 2. Archive (Saved)
 
@@ -44,7 +44,7 @@ Navegação: **single activity, navegação por estado** (`MainSurface {SAVE, FI
 
 ## 3. Note (leitura/edição)
 
-`NoteScreen`: exibe data original (na zona da entrada) + texto original; ações reais: editar (EditEntryDialog) e mover para excluídos. Sem interpretação, sem tags, sem comentários. `SafeOpenFailure` se decrypt falhar. **P0:** “Devolver para agora” apenas alterna estado Compose local e não é uma ação real do domínio; pertence ao FIO-P19 e não pode ser considerada funcional.
+`NoteScreen`: exibe data original (na zona da entrada) + texto original; ações reais: editar (EditEntryDialog) e mover para excluídos. Sem interpretação, sem tags, sem comentários. `SafeOpenFailure` se decrypt falhar.
 
 ## 4. Return (Reencontrar)
 
@@ -75,4 +75,4 @@ Navegação: **single activity, navegação por estado** (`MainSurface {SAVE, FI
 
 ## 7. O que NÃO existe na UX (também mapear)
 
-Sem onboarding tutorial (ADR-044: nada de captura precoce). Sem perfis/avatars. Sem tags, pastas, favoritos. Sem trilhas, streaks ou qualquer gamificação. Sem chat, sem IA conversacional. Sem feed. Sem dark mode custom (usa Material 3 dinâmico + tokens Verde-Sálvia). Sem multi-janela específica (edge-to-edge/adaptive: apenas responsivo por padding — `FioSpace`).
+Sem onboarding tutorial (ADR-044: nada de captura precoce). Sem perfis/avatars. Sem tags, pastas, favoritos. Sem trilhas, streaks ou qualquer gamificação. Sem chat, sem IA conversacional. Sem feed. Suporte visual canônico ao Tema Sereno (papel marfim/creme com instrumentos analógicos) e Tema Cósmico em Material 3. Sem multi-janela específica (edge-to-edge/adaptive: apenas responsivo por padding — `FioSpace`).
