@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
@@ -71,12 +72,16 @@ internal fun TemporalLockDialog(
                         showDatePicker = false
                     },
                     enabled = isPickerDateFuture,
+                    modifier = Modifier.heightIn(min = 48.dp),
                 ) {
                     Text("Escolher")
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showDatePicker = false }) {
+                TextButton(
+                    onClick = { showDatePicker = false },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
                     Text("Cancelar")
                 }
             },
@@ -154,7 +159,7 @@ internal fun TemporalLockDialog(
                 Spacer(Modifier.height(FioSpace.s2))
                 OutlinedButton(
                     onClick = { showDatePicker = true },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 ) {
                     Text(
                         if (customDate != null) "Data escolhida: ${customDate!!.format(formatter)}" else "Escolher outra data...",
@@ -176,6 +181,7 @@ internal fun TemporalLockDialog(
                     onSelect(instant)
                 },
                 enabled = isFuture,
+                modifier = Modifier.heightIn(min = 48.dp),
             ) {
                 Text("Confirmar lacre")
             }
@@ -183,9 +189,9 @@ internal fun TemporalLockDialog(
         dismissButton = {
             Row {
                 if (current != null) {
-                    TextButton(onClick = { onSelect(null) }) { Text("Remover lacre") }
+                    TextButton(onClick = { onSelect(null) }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Remover lacre") }
                 }
-                TextButton(onClick = onDismiss) { Text("Cancelar") }
+                TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) { Text("Cancelar") }
             }
         },
     )

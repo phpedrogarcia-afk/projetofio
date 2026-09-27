@@ -23,6 +23,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -41,7 +42,14 @@ internal fun ReturnScreen(entry: Entry, onClose: () -> Unit, onNeverReturn: () -
             modifier = Modifier.fillMaxSize().padding(horizontal = FioSpace.s6, vertical = FioSpace.s8),
             verticalArrangement = Arrangement.spacedBy(FioSpace.s4),
         ) {
-            Text("Uma palavra sua voltou", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
+            Text(
+                "Uma palavra sua voltou",
+                style = MaterialTheme.typography.headlineMedium,
+                modifier = Modifier.semantics {
+                    heading()
+                    contentDescription = "Tela Lembrança que voltou"
+                },
+            )
             Text(displayDate(entry), style = FioDisplayDate, color = MaterialTheme.colorScheme.primary)
             SelectionContainer { Text(entry.content, style = MaterialTheme.typography.bodyLarge) }
             Spacer(Modifier.weight(1f))
