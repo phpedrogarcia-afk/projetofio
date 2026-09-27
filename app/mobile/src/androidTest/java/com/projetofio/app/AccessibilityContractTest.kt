@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -48,6 +49,26 @@ class AccessibilityContractTest {
 
         composeRule.onNodeWithContentDescription("Abrir Início").performClick()
         composeRule.onNodeWithContentDescription("Tela Início").assertIsDisplayed()
+    }
+
+    @Test
+    fun secondaryHomeControlsRespectMinimumTouchTarget() {
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText("Fio").fetchSemanticsNodes().isNotEmpty()
+        }
+
+        // Return policy selector
+        composeRule
+            .onNode(androidx.compose.ui.test.hasTestTag("fio-return-policy"))
+            .assertHeightIsAtLeast(48.dp)
+
+        // Lock pill chip and Ephemeral pill chip
+        composeRule
+            .onNodeWithText("🔒 Lacrar...")
+            .assertHeightIsAtLeast(48.dp)
+        composeRule
+            .onNodeWithText("⏳ Validade...")
+            .assertHeightIsAtLeast(48.dp)
     }
 }
 

@@ -798,8 +798,8 @@ private fun DeletedRow(entry: Entry, onRecover: () -> Unit, onPurge: () -> Unit)
         Text(displayDate(entry), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(entry.content, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = FioSpace.s1))
         Row(horizontalArrangement = Arrangement.spacedBy(FioSpace.s2)) {
-            TextButton(onClick = onRecover, modifier = Modifier.heightIn(min = 40.dp)) { Text("Recuperar", fontSize = 13.sp) }
-            TextButton(onClick = onPurge, modifier = Modifier.heightIn(min = 40.dp)) {
+            TextButton(onClick = onRecover, modifier = Modifier.heightIn(min = 48.dp)) { Text("Recuperar", fontSize = 13.sp) }
+            TextButton(onClick = onPurge, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text("Excluir para sempre", fontSize = 13.sp, color = MaterialTheme.colorScheme.error)
             }
         }

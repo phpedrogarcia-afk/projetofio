@@ -62,6 +62,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -407,8 +408,12 @@ internal fun HomeScreen(
             Row(
                 modifier = Modifier
                     .weight(1f)
-                    .heightIn(min = 42.dp)
-                    .clickable(onClick = { showLockSheet = true })
+                    .heightIn(min = 48.dp)
+                    .clickable(
+                        onClick = { showLockSheet = true },
+                        onClickLabel = "Lacrar nota no tempo",
+                        role = Role.Button,
+                    )
                     .background(
                         if (cosmic) {
                             Brush.verticalGradient(
@@ -448,8 +453,12 @@ internal fun HomeScreen(
             Row(
                 modifier = Modifier
                     .weight(1f)
-                    .heightIn(min = 42.dp)
-                    .clickable(onClick = { showEphemeralSheet = true })
+                    .heightIn(min = 48.dp)
+                    .clickable(
+                        onClick = { showEphemeralSheet = true },
+                        onClickLabel = "Definir tempo de validade da nota",
+                        role = Role.Button,
+                    )
                     .background(
                         if (cosmic) {
                             Brush.verticalGradient(

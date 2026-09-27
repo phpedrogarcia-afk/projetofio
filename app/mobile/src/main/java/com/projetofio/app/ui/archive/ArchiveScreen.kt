@@ -34,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -369,8 +370,14 @@ internal fun ArchiveScreen(
                                 Text(
                                     text = "✕",
                                     modifier = Modifier
-                                        .clickable { viewModel.onSearchChanged("") }
-                                        .padding(8.dp),
+                                        .clickable(
+                                            onClickLabel = "Limpar busca",
+                                            role = Role.Button,
+                                        ) { viewModel.onSearchChanged("") }
+                                        .padding(12.dp)
+                                        .semantics {
+                                            contentDescription = "Limpar busca"
+                                        },
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = if (cosmic) MaterialTheme.colorScheme.onSurfaceVariant else SerenoTobaccoBrownDark,
                                 )
