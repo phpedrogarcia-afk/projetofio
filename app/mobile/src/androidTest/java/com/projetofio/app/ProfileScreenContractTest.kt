@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -13,6 +14,14 @@ import com.projetofio.app.domain.Entry
 import com.projetofio.app.ui.FioUiState
 import com.projetofio.app.ui.profile.ProfileScreen
 import com.projetofio.app.ui.profile.UserProfile
+import com.projetofio.app.ui.profile.profileAvatarDescription
+import com.projetofio.app.ui.profile.profileEditButtonDescription
+import com.projetofio.app.ui.profile.profileEphemeralEntriesDescription
+import com.projetofio.app.ui.profile.profileFavoriteEntriesDescription
+import com.projetofio.app.ui.profile.profileJourneyStartDescription
+import com.projetofio.app.ui.profile.profileLockedEntriesDescription
+import com.projetofio.app.ui.profile.profilePinnedEntriesDescription
+import com.projetofio.app.ui.profile.profileTotalEntriesDescription
 import com.projetofio.app.ui.theme.FioTheme
 import com.projetofio.app.ui.theme.FioVisualTheme
 import java.time.Instant
@@ -250,4 +259,138 @@ class ProfileScreenContractTest {
         composeRule.onNodeWithTag("fio-profile-avatar").assertIsDisplayed()
         composeRule.onNodeWithTag("fio-profile-edit-button").assertIsDisplayed()
     }
+
+    @Test
+    fun profileScreenTalkBackSemanticsAllMetricRowsUnderSerenoTheme() {
+        val entries = listOf(
+            createEntry("e-1"),
+            createEntry("e-2", isPinned = true),
+            createEntry("e-3", isFavorite = true),
+            createEntry("e-4", isFavorite = true, lockedUntil = Instant.parse("2026-12-31T00:00:00Z"), expiresAt = Instant.parse("2026-07-01T00:00:00Z")),
+        )
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                ProfileScreen(
+                    state = FioUiState(entries = entries),
+                    profile = sampleProfile,
+                    padding = PaddingValues(0.dp),
+                    onEditProfile = {},
+                )
+            }
+        }
+
+        // Title and Avatar TalkBack
+        composeRule.onNodeWithContentDescription("Tela Você").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(profileAvatarDescription(true, sampleProfile.fullName))
+            .assertIsDisplayed()
+
+        // Edit button TalkBack and touch target >= 48dp
+        composeRule.onNodeWithContentDescription(profileEditButtonDescription(true))
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+
+        // Metrics TalkBack
+        composeRule.onNodeWithContentDescription(profileTotalEntriesDescription(4))
+            .assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(profilePinnedEntriesDescription(1))
+            .assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(profileFavoriteEntriesDescription(2))
+            .assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(profileLockedEntriesDescription(1))
+            .assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(profileEphemeralEntriesDescription(1))
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun profileScreenCosmicThemeTalkBackSemanticsAndAllMetrics() {
+        val entries = listOf(
+            createEntry("e-1"),
+            createEntry("e-2", isPinned = true),
+            createEntry("e-3", isFavorite = true),
+            createEntry("e-4", isFavorite = true, lockedUntil = Instant.parse("2026-12-31T00:00:00Z"), expiresAt = Instant.parse("2026-07-01T00:00:00Z")),
+        )
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.CEU_NOTURNO) {
+                ProfileScreen(
+                    state = FioUiState(entries = entries),
+                    profile = sampleProfile,
+                    padding = PaddingValues(0.dp),
+                    onEditProfile = {},
+                )
+            }
+        }
+
+        // Title and Cosmic Branding
+        composeRule.onNodeWithContentDescription("Tela Você").assertIsDisplayed()
+        composeRule.onNodeWithText("SEU OBSERVATÓRIO PESSOAL NO TEMPO").assertIsDisplayed()
+
+        // Avatar TalkBack
+        composeRule.onNodeWithContentDescription(profileAvatarDescription(true, sampleProfile.fullName))
+            .assertIsDisplayed()
+
+        // Metrics TalkBack under Cosmic
+        composeRule.onNodeWithContentDescription(profileTotalEntriesDescription(4))
+            .assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(profilePinnedEntriesDescription(1))
+            .assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(profileFavoriteEntriesDescription(2))
+            .assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(profileLockedEntriesDescription(1))
+            .assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(profileEphemeralEntriesDescription(1))
+            .assertIsDisplayed()
+
+        // Edit button TalkBack with >= 48dp
+        composeRule.onNodeWithContentDescription(profileEditButtonDescription(true))
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+    }
+
+    @Test
+    fun profileScreenUnconfiguredTalkBackSemanticsUnderSerenoAndCosmic() {
+        // 1. Sereno Unconfigured
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                ProfileScreen(
+                    state = FioUiState(entries = emptyList()),
+                    profile = null,
+                    padding = PaddingValues(0.dp),
+                    onEditProfile = {},
+                )
+            }
+        }
+
+        val unconfiguredAvatar = profileAvatarDescription(false, null)
+        val unconfiguredButton = profileEditButtonDescription(false)
+
+        composeRule.onNodeWithContentDescription(unconfiguredAvatar).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(unconfiguredButton)
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+        composeRule.onNodeWithContentDescription(profileTotalEntriesDescription(0))
+            .assertIsDisplayed()
+
+        // 2. Cosmic Unconfigured
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.CEU_NOTURNO) {
+                ProfileScreen(
+                    state = FioUiState(entries = emptyList()),
+                    profile = null,
+                    padding = PaddingValues(0.dp),
+                    onEditProfile = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithContentDescription(unconfiguredAvatar).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(unconfiguredButton)
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+        composeRule.onNodeWithContentDescription(profileTotalEntriesDescription(0))
+            .assertIsDisplayed()
+    }
 }
+
