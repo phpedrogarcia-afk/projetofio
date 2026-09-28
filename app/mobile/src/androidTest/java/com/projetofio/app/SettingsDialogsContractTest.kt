@@ -21,12 +21,18 @@ import com.projetofio.app.domain.Entry
 import com.projetofio.app.domain.ImportBatch
 import com.projetofio.app.domain.ImportBatchStatus
 import com.projetofio.app.domain.ImportCandidate
+import com.projetofio.app.domain.ImportIssue
+import com.projetofio.app.domain.ImportIssueCode
 import com.projetofio.app.domain.ImportSource
+import com.projetofio.app.domain.NotificationPermissionObserved
 import com.projetofio.app.domain.ReturnConsentState
 import com.projetofio.app.ui.DeletedSettingsPage
 import com.projetofio.app.ui.ExportSettingsPage
 import com.projetofio.app.ui.FioUiState
 import com.projetofio.app.ui.ImportSettingsPage
+import com.projetofio.app.ui.displayImportDate
+import com.projetofio.app.ui.importIssueLabel
+import com.projetofio.app.ui.importPreviewItemDescription
 import com.projetofio.app.ui.PermanentDeleteDialog
 import com.projetofio.app.ui.PrivacySettingsPage
 import com.projetofio.app.ui.ReturnsConsentDialog
@@ -891,5 +897,206 @@ class SettingsDialogsContractTest {
             .assertIsEnabled()
             .performClick()
         assertTrue(dismissed)
+    }
+
+    @Test
+    fun settingsScreenContentRollbackImportDialogFlow() {
+        var rolledBackBatchId: String? = null
+        val committedBatch = ImportBatch(
+            id = "batch-flow-test",
+            source = ImportSource.TEXT,
+            startedAt = Instant.parse("2026-09-28T11:00:00Z"),
+            committedAt = Instant.parse("2026-09-28T11:05:00Z"),
+            status = ImportBatchStatus.COMMITTED,
+            sourceFileName = "diario.txt",
+            parsedCount = 3,
+            importedCount = 3,
+            duplicateCount = 0,
+            failedCount = 0,
+            parserVersion = "v1",
+        )
+
+        composeRule.setContent {
+            FioTheme(darkTheme = false) {
+                SettingsScreenContent(
+                    state = FioUiState(
+                        importBatches = listOf(committedBatch),
+                        importing = false,
+                    ),
+                    padding = PaddingValues(0.dp),
+                    authenticationAvailable = true,
+                    exportMessage = null,
+                    authorizeFresh = { it() },
+                    onExportMarkdown = {},
+                    onExportText = {},
+                    onBack = {},
+                    onEnableReturns = {},
+                    onRollbackImport = { rolledBackBatchId = it },
+                    initialPage = SettingsPage.IMPORT,
+                    enableBackHandler = false,
+                )
+            }
+        }
+
+        // Trigger rollback dialog
+        composeRule.onNodeWithTag("fio-import-rollback-batch-flow-test").performClick()
+        composeRule.onNodeWithTag("fio-rollback-dialog").assertIsDisplayed()
+
+        // Dismiss dialog
+        composeRule.onNodeWithTag("fio-rollback-dismiss").performClick()
+        composeRule.onNodeWithTag("fio-rollback-dialog").assertDoesNotExist()
+        assertEquals(null, rolledBackBatchId)
+
+        // Trigger again and confirm
+        composeRule.onNodeWithTag("fio-import-rollback-batch-flow-test").performClick()
+        composeRule.onNodeWithTag("fio-rollback-dialog").assertIsDisplayed()
+        composeRule.onNodeWithTag("fio-rollback-confirm").performClick()
+        assertEquals("batch-flow-test", rolledBackBatchId)
+    }
+
+    @Test
+    fun importSettingsPageDuplicateItemDisplaysBadgeAndMergedDescription() {
+        val dupCandidate = ImportCandidate(
+            sourceIndex = 0,
+            originalCreatedAt = Instant.parse("2026-09-28T10:00:00Z"),
+            originalTimeZone = "UTC",
+            content = "Nota repetida que já foi importada anteriormente",
+            fingerprint = "dup-fp",
+        )
+        val preview = ImportPreview(
+            id = "preview-dup",
+            source = ImportSource.TEXT,
+            sourceFileName = "duplicadas.txt",
+            startedAt = Instant.parse("2026-09-28T10:01:00Z"),
+            items = listOf(ImportPreviewItem(dupCandidate, duplicate = true)),
+            issues = emptyList(),
+            parserVersion = "v1",
+        )
+
+        composeRule.setContent {
+            FioTheme(darkTheme = false) {
+                ImportSettingsPage(
+                    state = FioUiState(importPreview = preview, importing = false),
+                    padding = PaddingValues(0.dp),
+                    onSelectImport = {},
+                    onCommitImport = {},
+                    onCancelImportPreview = {},
+                    onRollback = {},
+                    onBack = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Repetida — não será importada.").assertIsDisplayed()
+        val expectedA11y = importPreviewItemDescription(
+            dateStr = displayImportDate(dupCandidate.originalCreatedAt, dupCandidate.originalTimeZone),
+            snippet = dupCandidate.content.take(80),
+            isDuplicate = true,
+        )
+        composeRule.onNodeWithContentDescription(expectedA11y).assertIsDisplayed()
+    }
+
+    @Test
+    fun importSettingsPageDisplaysIssuesWithLocalizedLabels() {
+        val previewWithIssue = ImportPreview(
+            id = "preview-issues",
+            source = ImportSource.TEXT,
+            sourceFileName = "com_problema.txt",
+            startedAt = Instant.parse("2026-09-28T10:01:00Z"),
+            items = emptyList(),
+            issues = listOf(
+                ImportIssue(code = ImportIssueCode.MISSING_DATE, sourceIndex = 1),
+                ImportIssue(code = ImportIssueCode.ACTIVE_CONTENT, sourceIndex = 2),
+            ),
+            parserVersion = "v1",
+        )
+
+        composeRule.setContent {
+            FioTheme(darkTheme = false) {
+                ImportSettingsPage(
+                    state = FioUiState(importPreview = previewWithIssue, importing = false),
+                    padding = PaddingValues(0.dp),
+                    onSelectImport = {},
+                    onCommitImport = {},
+                    onCancelImportPreview = {},
+                    onRollback = {},
+                    onBack = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithText(importIssueLabel(ImportIssueCode.MISSING_DATE)).assertIsDisplayed()
+        composeRule.onNodeWithText(importIssueLabel(ImportIssueCode.ACTIVE_CONTENT)).assertIsDisplayed()
+    }
+
+    @Test
+    fun returnsSettingsPageQuietHoursPresetsInvokeCallbackWithExactMinutes() {
+        var startMinute: Int? = null
+        var endMinute: Int? = null
+
+        composeRule.setContent {
+            FioTheme(darkTheme = false) {
+                ReturnsSettingsPage(
+                    state = FioUiState(
+                        settings = AppSettings(
+                            returnConsentState = ReturnConsentState.ENABLED,
+                            quietHoursStartMinute = 1260,
+                            quietHoursEndMinute = 480,
+                        ),
+                    ),
+                    padding = PaddingValues(0.dp),
+                    onAskEnable = {},
+                    onPause = {},
+                    onResume = {},
+                    onQuietHours = { start, end ->
+                        startMinute = start
+                        endMinute = end
+                    },
+                    onOpenPendingReturn = {},
+                    onBack = {},
+                )
+            }
+        }
+
+        // Test 21h às 8h button
+        composeRule.onNodeWithTag("fio-quiet-hours-21-8")
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+        assertEquals(21 * 60, startMinute)
+        assertEquals(8 * 60, endMinute)
+
+        // Test 22h às 9h button
+        composeRule.onNodeWithTag("fio-quiet-hours-22-9")
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+        assertEquals(22 * 60, startMinute)
+        assertEquals(9 * 60, endMinute)
+    }
+
+    @Test
+    fun returnsSettingsPageDisplaysEthicalWarningWhenNotificationsDenied() {
+        composeRule.setContent {
+            FioTheme(darkTheme = false) {
+                ReturnsSettingsPage(
+                    state = FioUiState(
+                        settings = AppSettings(
+                            returnConsentState = ReturnConsentState.ENABLED,
+                            notificationPermissionObserved = NotificationPermissionObserved.DENIED,
+                        ),
+                    ),
+                    padding = PaddingValues(0.dp),
+                    onAskEnable = {},
+                    onPause = {},
+                    onResume = {},
+                    onQuietHours = { _, _ -> },
+                    onOpenPendingReturn = {},
+                    onBack = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithText(
+            "As notificações do Fio estão desligadas no Android. Suas notas continuam guardadas e você pode usar o app normalmente.",
+        ).assertIsDisplayed()
     }
 }
