@@ -99,116 +99,32 @@ internal fun SettingsScreen(
     var confirmReturnConsent by remember { mutableStateOf(false) }
     var rollbackBatch by remember { mutableStateOf<ImportBatch?>(null) }
     if (confirmReturnConsent) {
-        AlertDialog(
-            modifier = Modifier.testTag("fio-confirm-returns-dialog"),
-            onDismissRequest = { confirmReturnConsent = false },
-            title = {
-                Text(
-                    "Ativar lembranças que voltam?",
-                    modifier = Modifier.semantics { heading() },
-                )
+        ReturnsConsentDialog(
+            onConfirm = {
+                confirmReturnConsent = false
+                onEnableReturns()
             },
-            text = {
-                Text(
-                    "O Fio poderá, de vez em quando, mostrar uma notificação discreta quando uma entrada antiga estiver disponível. " +
-                        "A notificação nunca mostra o texto da entrada. Você poderá pausar quando quiser.",
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        confirmReturnConsent = false
-                        onEnableReturns()
-                    },
-                    modifier = Modifier
-                        .heightIn(min = 48.dp)
-                        .testTag("fio-confirm-returns-confirm")
-                        .semantics { contentDescription = returnsConsentConfirmDescription() },
-                ) { Text("Ativar") }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { confirmReturnConsent = false },
-                    modifier = Modifier
-                        .heightIn(min = 48.dp)
-                        .testTag("fio-confirm-returns-dismiss")
-                        .semantics { contentDescription = returnsConsentDismissDescription() },
-                ) { Text("Agora não") }
-            },
+            onDismiss = { confirmReturnConsent = false },
         )
     }
     permanentDelete?.let { entry ->
-        AlertDialog(
-            modifier = Modifier.testTag("fio-permanent-delete-dialog"),
-            onDismissRequest = { permanentDelete = null },
-            title = {
-                Text(
-                    "Excluir permanentemente?",
-                    modifier = Modifier.semantics { heading() },
-                )
+        PermanentDeleteDialog(
+            onConfirm = {
+                authorizeFresh { viewModel.permanentlyDelete(entry.id) }
+                permanentDelete = null
             },
-            text = {
-                Text(
-                    "Esta ação não pode ser desfeita. A nota deixará de aparecer no Fio e não poderá ser recuperada pelo aplicativo. " +
-                        "O armazenamento do celular ainda pode manter vestígios temporários.",
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = { authorizeFresh { viewModel.permanentlyDelete(entry.id) }; permanentDelete = null },
-                    modifier = Modifier
-                        .heightIn(min = 48.dp)
-                        .testTag("fio-permanent-delete-confirm")
-                        .semantics { contentDescription = permanentDeleteConfirmDescription() },
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                ) { Text("Excluir permanentemente") }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { permanentDelete = null },
-                    modifier = Modifier
-                        .heightIn(min = 48.dp)
-                        .testTag("fio-permanent-delete-dismiss")
-                        .semantics { contentDescription = permanentDeleteDismissDescription() },
-                ) { Text("Cancelar") }
-            },
+            onDismiss = { permanentDelete = null },
         )
     }
 
     rollbackBatch?.let { batch ->
-        AlertDialog(
-            modifier = Modifier.testTag("fio-rollback-dialog"),
-            onDismissRequest = { if (!state.importing) rollbackBatch = null },
-            title = {
-                Text(
-                    "Desfazer esta importação?",
-                    modifier = Modifier.semantics { heading() },
-                )
+        RollbackImportDialog(
+            isImporting = state.importing,
+            onConfirm = {
+                viewModel.rollbackImport(batch.id)
+                rollbackBatch = null
             },
-            text = { Text("Entradas importadas e não editadas irão para Excluídos recentemente. Entradas editadas depois da importação serão preservadas.") },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        viewModel.rollbackImport(batch.id)
-                        rollbackBatch = null
-                    },
-                    enabled = !state.importing,
-                    modifier = Modifier
-                        .heightIn(min = 48.dp)
-                        .testTag("fio-rollback-confirm")
-                        .semantics { contentDescription = rollbackBatchConfirmDescription(state.importing) },
-                ) { Text(if (state.importing) "Desfazendo…" else "Desfazer importação") }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { rollbackBatch = null },
-                    enabled = !state.importing,
-                    modifier = Modifier
-                        .heightIn(min = 48.dp)
-                        .testTag("fio-rollback-dismiss")
-                        .semantics { contentDescription = rollbackBatchDismissDescription() },
-                ) { Text("Cancelar") }
-            },
+            onDismiss = { rollbackBatch = null },
         )
     }
 
@@ -1135,3 +1051,126 @@ internal fun appLockChoiceContentDescription(label: String, isSelected: Boolean)
 private fun SectionTitle(text: String) {
     Text(text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = FioSpace.s2).semantics { heading() })
 }
+
+@Composable
+internal fun ReturnsConsentDialog(
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        modifier = Modifier.testTag("fio-confirm-returns-dialog"),
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                "Ativar lembranças que voltam?",
+                modifier = Modifier.semantics { heading() },
+            )
+        },
+        text = {
+            Text(
+                "O Fio poderá, de vez em quando, mostrar uma notificação discreta quando uma entrada antiga estiver disponível. " +
+                    "A notificação nunca mostra o texto da entrada. Você poderá pausar quando quiser.",
+            )
+        },
+        confirmButton = {
+            TextButton(
+                onClick = onConfirm,
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag("fio-confirm-returns-confirm")
+                    .semantics { contentDescription = returnsConsentConfirmDescription() },
+            ) { Text("Ativar") }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag("fio-confirm-returns-dismiss")
+                    .semantics { contentDescription = returnsConsentDismissDescription() },
+            ) { Text("Agora não") }
+        },
+    )
+}
+
+@Composable
+internal fun PermanentDeleteDialog(
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        modifier = Modifier.testTag("fio-permanent-delete-dialog"),
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                "Excluir permanentemente?",
+                modifier = Modifier.semantics { heading() },
+            )
+        },
+        text = {
+            Text(
+                "Esta ação não pode ser desfeita. A nota deixará de aparecer no Fio e não poderá ser recuperada pelo aplicativo. " +
+                    "O armazenamento do celular ainda pode manter vestígios temporários.",
+            )
+        },
+        confirmButton = {
+            TextButton(
+                onClick = onConfirm,
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag("fio-permanent-delete-confirm")
+                    .semantics { contentDescription = permanentDeleteConfirmDescription() },
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+            ) { Text("Excluir permanentemente") }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag("fio-permanent-delete-dismiss")
+                    .semantics { contentDescription = permanentDeleteDismissDescription() },
+            ) { Text("Cancelar") }
+        },
+    )
+}
+
+@Composable
+internal fun RollbackImportDialog(
+    isImporting: Boolean,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        modifier = Modifier.testTag("fio-rollback-dialog"),
+        onDismissRequest = { if (!isImporting) onDismiss() },
+        title = {
+            Text(
+                "Desfazer esta importação?",
+                modifier = Modifier.semantics { heading() },
+            )
+        },
+        text = { Text("Entradas importadas e não editadas irão para Excluídos recentemente. Entradas editadas depois da importação serão preservadas.") },
+        confirmButton = {
+            TextButton(
+                onClick = onConfirm,
+                enabled = !isImporting,
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag("fio-rollback-confirm")
+                    .semantics { contentDescription = rollbackBatchConfirmDescription(isImporting) },
+            ) { Text(if (isImporting) "Desfazendo…" else "Desfazer importação") }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                enabled = !isImporting,
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag("fio-rollback-dismiss")
+                    .semantics { contentDescription = rollbackBatchDismissDescription() },
+            ) { Text("Cancelar") }
+        },
+    )
+}
+
