@@ -150,22 +150,14 @@ internal fun ArchiveScreen(
         )
     }
 
-    val displayedEntries = when {
-        state.searchTerms.isNotBlank() && state.searchResult != null -> {
-            val matchingIds = state.searchResult.hits.map { it.entry.id }.toSet()
-            state.entries.filter { it.id in matchingIds }
-        }
-
-        else -> when (selectedFilter) {
-            ArchiveFilter.ALL -> state.entries.sortedWith(
-                compareByDescending<Entry> { it.isPinned }
-                    .thenByDescending { it.originalCreatedAt }
-            )
-            ArchiveFilter.PINNED -> state.entries.filter { it.isPinned }
-            ArchiveFilter.FAVORITES -> state.entries.filter { it.isFavorite }
-            ArchiveFilter.RETURNED -> state.entries.filter { it.returnCount > 0 || it.lastReturnedAt != null }
-        }
-    }
+    val displayedEntries = filterAndSortArchiveEntries(
+        entries = state.entries,
+        filter = selectedFilter,
+        searchTerms = state.searchTerms,
+        matchingIds = if (state.searchTerms.isNotBlank() && state.searchResult != null) {
+            state.searchResult.hits.map { it.entry.id }.toSet()
+        } else null,
+    )
 
     if (viewMode == ArchiveViewMode.UNIVERSE) {
         Column(
@@ -259,7 +251,11 @@ internal fun ArchiveScreen(
                         selected = selectedFilter == filter,
                         onClick = { selectedFilter = filter },
                         label = { Text(filter.label, style = MaterialTheme.typography.labelSmall) },
-                        modifier = Modifier.defaultMinSize(minHeight = 48.dp),
+                        modifier = Modifier
+                            .defaultMinSize(minHeight = 48.dp)
+                            .semantics {
+                                contentDescription = "Filtro ${filter.label}. ${if (selectedFilter == filter) "Selecionado." else "Não selecionado."}"
+                            },
                     )
                 }
             }
@@ -441,7 +437,11 @@ internal fun ArchiveScreen(
                             selected = selectedFilter == filter,
                             onClick = { selectedFilter = filter },
                             label = { Text(filter.label, style = MaterialTheme.typography.labelSmall) },
-                            modifier = Modifier.defaultMinSize(minHeight = 48.dp),
+                            modifier = Modifier
+                                .defaultMinSize(minHeight = 48.dp)
+                                .semantics {
+                                    contentDescription = "Filtro ${filter.label}. ${if (selectedFilter == filter) "Selecionado." else "Não selecionado."}"
+                                },
                         )
                     }
                 }
@@ -584,21 +584,14 @@ private fun ArchiveRow(
             vertical = FioSpace.s3,
         )
         .semantics(mergeDescendants = true) {
-            contentDescription = if (entry.isLocked()) {
-                "Lembrança lacrada de ${displayDay(entry)}"
-            } else {
-                buildString {
-                    append("Abrir lembrança de ")
-                    append(displayDay(entry))
-                    append(" para ler ou editar. ")
-                    append(matchedText)
-                    if (searchHit != null && searchHit.returnedCount > 0) {
-                        append(". Já voltou ")
-                        append(searchHit.returnedCount)
-                        append(" vez(es)")
-                    }
-                }
-            }
+            contentDescription = archiveEntryCardDescription(
+                title = displayDay(entry),
+                snippet = matchedText,
+                isLocked = entry.isLocked(),
+                isPinned = entry.isPinned,
+                isFavorite = entry.isFavorite,
+                returnedCount = searchHit?.returnedCount ?: 0,
+            )
         }
     SelectionContainer {
         Row(
@@ -680,6 +673,55 @@ private fun formatDate(instant: java.time.Instant?, zoneName: String?): String {
     val zone = runCatching { ZoneId.of(zoneName ?: "UTC") }.getOrDefault(ZoneId.of("UTC"))
     val formatter = DateTimeFormatter.ofPattern("d 'de' MMM", Locale.forLanguageTag("pt-BR"))
     return formatter.format(instant.atZone(zone).toLocalDate())
+}
+
+internal fun filterAndSortArchiveEntries(
+    entries: List<Entry>,
+    filter: ArchiveFilter,
+    searchTerms: String,
+    matchingIds: Set<String>?,
+): List<Entry> {
+    if (searchTerms.isNotBlank() && matchingIds != null) {
+        return entries
+            .filter { it.id in matchingIds }
+            .sortedWith(
+                compareByDescending<Entry> { it.isPinned }
+                    .thenByDescending { it.originalCreatedAt }
+            )
+    }
+    val filtered = when (filter) {
+        ArchiveFilter.ALL -> entries
+        ArchiveFilter.PINNED -> entries.filter { it.isPinned }
+        ArchiveFilter.FAVORITES -> entries.filter { it.isFavorite }
+        ArchiveFilter.RETURNED -> entries.filter { it.returnCount > 0 || it.lastReturnedAt != null }
+    }
+    return filtered.sortedWith(
+        compareByDescending<Entry> { it.isPinned }
+            .thenByDescending { it.originalCreatedAt }
+    )
+}
+
+internal fun archiveEntryCardDescription(
+    title: String,
+    snippet: String,
+    isLocked: Boolean,
+    isPinned: Boolean,
+    isFavorite: Boolean,
+    returnedCount: Int = 0,
+): String = if (isLocked) {
+    "Lembrança lacrada de $title"
+} else {
+    buildString {
+        append("Abrir lembrança de ")
+        append(title)
+        append(" para ler ou editar. ")
+        if (isPinned) append("Fixada no topo. ")
+        if (isFavorite) append("Marcada como favorita. ")
+        append(snippet)
+        if (returnedCount > 0) {
+            append(". Já voltou $returnedCount vez(es)")
+        }
+    }
 }
 
 // ===========================================================================

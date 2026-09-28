@@ -376,11 +376,13 @@ fun SerenoFileCard(
             .border(1.dp, SerenoOxidizedGoldBorder.copy(alpha = 0.65f), RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
             .semantics(mergeDescendants = true) {
-                contentDescription = if (isLocked) {
-                    "Lembrança lacrada de $title"
-                } else {
-                    "Abrir lembrança de $title para ler ou editar. $snippet"
-                }
+                contentDescription = com.projetofio.app.ui.archiveEntryCardDescription(
+                    title = title,
+                    snippet = snippet,
+                    isLocked = isLocked,
+                    isPinned = isPinned,
+                    isFavorite = isFavorite,
+                )
             }
             .padding(horizontal = 14.dp, vertical = 12.dp),
     ) {
