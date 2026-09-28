@@ -13,6 +13,8 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.projetofio.app.domain.Entry
 import com.projetofio.app.domain.SearchHit
+import com.projetofio.app.domain.SearchQuery
+import com.projetofio.app.domain.SearchResult
 import com.projetofio.app.ui.ArchiveFilter
 import com.projetofio.app.ui.ArchiveRow
 import com.projetofio.app.ui.ArchiveScreenContent
@@ -467,4 +469,224 @@ class ArchiveScreenContractTest {
 
         assertEquals(ArchiveFilter.ALL, chosenFilter)
     }
+
+    @Test
+    fun archiveScreenContentFilterPinnedWithNoMatchesDisplaysEmptyNotice() {
+        val unpinnedEntry = sampleEntry.copy(isPinned = false)
+
+        composeRule.setContent {
+            FioTheme {
+                ArchiveScreenContent(
+                    state = FioUiState(entries = listOf(unpinnedEntry), loading = false),
+                    selectedFilter = ArchiveFilter.PINNED,
+                    onFilterChanged = {},
+                    viewMode = ArchiveViewMode.LIST,
+                    onViewModeChanged = {},
+                    onSearchChanged = {},
+                    onOpenEntry = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Nenhuma lembrança nesta seção.").assertIsDisplayed()
+        composeRule.onNodeWithText(unpinnedEntry.content).assertDoesNotExist()
+    }
+
+    @Test
+    fun archiveScreenContentFilterFavoritesWithNoMatchesDisplaysEmptyNotice() {
+        val nonFavoriteEntry = sampleEntry.copy(isFavorite = false)
+
+        composeRule.setContent {
+            FioTheme {
+                ArchiveScreenContent(
+                    state = FioUiState(entries = listOf(nonFavoriteEntry), loading = false),
+                    selectedFilter = ArchiveFilter.FAVORITES,
+                    onFilterChanged = {},
+                    viewMode = ArchiveViewMode.LIST,
+                    onViewModeChanged = {},
+                    onSearchChanged = {},
+                    onOpenEntry = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Nenhuma lembrança nesta seção.").assertIsDisplayed()
+        composeRule.onNodeWithText(nonFavoriteEntry.content).assertDoesNotExist()
+    }
+
+    @Test
+    fun archiveScreenContentFilterReturnedWithNoMatchesDisplaysEmptyNotice() {
+        val nonReturnedEntry = sampleEntry.copy(returnCount = 0, lastReturnedAt = null)
+
+        composeRule.setContent {
+            FioTheme {
+                ArchiveScreenContent(
+                    state = FioUiState(entries = listOf(nonReturnedEntry), loading = false),
+                    selectedFilter = ArchiveFilter.RETURNED,
+                    onFilterChanged = {},
+                    viewMode = ArchiveViewMode.LIST,
+                    onViewModeChanged = {},
+                    onSearchChanged = {},
+                    onOpenEntry = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Nenhuma lembrança nesta seção.").assertIsDisplayed()
+        composeRule.onNodeWithText(nonReturnedEntry.content).assertDoesNotExist()
+    }
+
+    @Test
+    fun archiveScreenContentSearchResultDisplaysMatchedSnippetAndReturnedCountInCosmicTheme() {
+        val hit = SearchHit(
+            entry = sampleEntry,
+            matchedSnippet = "Trecho do fio retornado...",
+            matchedAtOriginalDate = sampleEntry.createdAt,
+            returnedCount = 2,
+            lastReturnedAt = Instant.parse("2026-06-01T12:00:00Z"),
+        )
+        val state = FioUiState(
+            entries = listOf(sampleEntry),
+            searchTerms = "retornado",
+            searchResult = SearchResult(
+                query = SearchQuery(terms = "retornado"),
+                hits = listOf(hit),
+                totalMatched = 1,
+                sealedCount = 0,
+                elapsedMillis = 5L,
+            ),
+            loading = false,
+        )
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.CEU_NOTURNO) {
+                ArchiveScreenContent(
+                    state = state,
+                    selectedFilter = ArchiveFilter.ALL,
+                    onFilterChanged = {},
+                    viewMode = ArchiveViewMode.LIST,
+                    onViewModeChanged = {},
+                    onSearchChanged = {},
+                    onOpenEntry = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Trecho do fio retornado...").assertIsDisplayed()
+        composeRule.onNodeWithText("Já voltou 2 vez(es)").assertIsDisplayed()
+    }
+
+    @Test
+    fun archiveScreenContentSearchResultDisplaysMatchedSnippetAndReturnedCountInSerenoTheme() {
+        val hit = SearchHit(
+            entry = sampleEntry,
+            matchedSnippet = "Trecho do fio retornado no Sereno...",
+            matchedAtOriginalDate = sampleEntry.createdAt,
+            returnedCount = 2,
+            lastReturnedAt = Instant.parse("2026-06-01T12:00:00Z"),
+        )
+        val state = FioUiState(
+            entries = listOf(sampleEntry),
+            searchTerms = "retornado",
+            searchResult = SearchResult(
+                query = SearchQuery(terms = "retornado"),
+                hits = listOf(hit),
+                totalMatched = 1,
+                sealedCount = 0,
+                elapsedMillis = 5L,
+            ),
+            loading = false,
+        )
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                ArchiveScreenContent(
+                    state = state,
+                    selectedFilter = ArchiveFilter.ALL,
+                    onFilterChanged = {},
+                    viewMode = ArchiveViewMode.LIST,
+                    onViewModeChanged = {},
+                    onSearchChanged = {},
+                    onOpenEntry = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Trecho do fio retornado no Sereno...").assertIsDisplayed()
+        composeRule.onNodeWithText("Já voltou 2x", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun archiveRowCosmicThemeLockedEntryHidesContentAndExposesTalkBackSemantics() {
+        val secretContent = "Segredo cósmico estritamente confidencial."
+        val lockedEntry = sampleEntry.copy(
+            id = "archive-entry-locked-cosmic",
+            content = secretContent,
+            lockedUntil = Instant.parse("2026-06-15T10:00:00Z"),
+        )
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.CEU_NOTURNO) {
+                ArchiveRow(
+                    entry = lockedEntry,
+                    onOpen = {},
+                )
+            }
+        }
+
+        // Secret content MUST NOT exist
+        composeRule.onNodeWithText(secretContent).assertDoesNotExist()
+
+        // Notice is displayed
+        composeRule.onNodeWithText("🔒 Lembrança lacrada · Abre em 15 de jun.").assertIsDisplayed()
+
+        // TalkBack description exposes sealed description without secret words
+        composeRule.onNodeWithContentDescription("Lembrança lacrada de 15 de maio de 2026").assertIsDisplayed()
+    }
+
+    @Test
+    fun archiveScreenContentSearchErrorDisplaysErrorMessage() {
+        val state = FioUiState(
+            entries = listOf(sampleEntry),
+            searchError = "Erro ao indexar o Arquivo.",
+            loading = false,
+        )
+
+        composeRule.setContent {
+            FioTheme {
+                ArchiveScreenContent(
+                    state = state,
+                    selectedFilter = ArchiveFilter.ALL,
+                    onFilterChanged = {},
+                    viewMode = ArchiveViewMode.LIST,
+                    onViewModeChanged = {},
+                    onSearchChanged = {},
+                    onOpenEntry = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Erro ao indexar o Arquivo.").assertIsDisplayed()
+    }
+
+    @Test
+    fun archiveScreenContentDisplaysMonthGroupHeader() {
+        composeRule.setContent {
+            FioTheme {
+                ArchiveScreenContent(
+                    state = FioUiState(entries = listOf(sampleEntry), loading = false),
+                    selectedFilter = ArchiveFilter.ALL,
+                    onFilterChanged = {},
+                    viewMode = ArchiveViewMode.LIST,
+                    onViewModeChanged = {},
+                    onSearchChanged = {},
+                    onOpenEntry = {},
+                )
+            }
+        }
+
+        // May 2026 header is rendered
+        composeRule.onNodeWithText("Maio de 2026").assertIsDisplayed()
+    }
 }
+
