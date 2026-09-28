@@ -182,6 +182,52 @@ class PrivacySurfacesTest {
             .assertHeightIsAtLeast(48.dp)
             .assertIsEnabled()
     }
+
+    @Test
+    fun unavailableAuthenticationCosmicThemeOffersExplicitPrivateFallback() {
+        var disableCalled = false
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.CEU_NOTURNO) {
+                LockedScreen(
+                    authenticationAvailable = false,
+                    onUnlock = {},
+                    onDisableUnavailableLock = { disableCalled = true },
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("fio-locked-screen").assertIsDisplayed()
+        composeRule.onNodeWithText("A autenticação do aparelho não está disponível.").assertIsDisplayed()
+
+        // Review button has >= 48dp height
+        composeRule.onNodeWithTag("fio-locked-review-button")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+
+        // Dialog appears
+        composeRule.onNodeWithTag("fio-locked-disable-dialog").assertIsDisplayed()
+        composeRule.onNodeWithText("Desativar o bloqueio do Fio?").assertIsDisplayed()
+
+        // Cancel dismissal without invoking callback
+        composeRule.onNodeWithTag("fio-locked-disable-dismiss")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+
+        assertFalse("Dismissing dialog must not disable lock", disableCalled)
+        composeRule.onNodeWithTag("fio-locked-disable-dialog").assertDoesNotExist()
+
+        // Reopen dialog and confirm disable
+        composeRule.onNodeWithTag("fio-locked-review-button").performClick()
+        composeRule.onNodeWithTag("fio-locked-disable-confirm")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+
+        assertTrue("Confirming disable must trigger onDisableUnavailableLock", disableCalled)
+    }
 }
 
 @RunWith(AndroidJUnit4::class)

@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.onNodeWithText
@@ -34,6 +35,12 @@ import com.projetofio.app.ui.RollbackImportDialog
 import com.projetofio.app.ui.SettingsOverview
 import com.projetofio.app.ui.SettingsPage
 import com.projetofio.app.ui.SettingsScreenContent
+import com.projetofio.app.ui.permanentDeleteConfirmDescription
+import com.projetofio.app.ui.permanentDeleteDismissDescription
+import com.projetofio.app.ui.returnsConsentConfirmDescription
+import com.projetofio.app.ui.returnsConsentDismissDescription
+import com.projetofio.app.ui.rollbackBatchConfirmDescription
+import com.projetofio.app.ui.rollbackBatchDismissDescription
 import com.projetofio.app.ui.theme.FioTheme
 import com.projetofio.app.ui.theme.FioVisualTheme
 import java.time.Instant
@@ -778,5 +785,111 @@ class SettingsDialogsContractTest {
 
         composeRule.onNodeWithTag("fio-export-txt").assertIsDisplayed().assertHeightIsAtLeast(48.dp)
         composeRule.onNodeWithTag("fio-export-md").assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+    }
+
+    @Test
+    fun returnsConsentDialogCosmicThemeTalkBackSemantics() {
+        var confirmed = false
+        var dismissed = false
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.CEU_NOTURNO) {
+                ReturnsConsentDialog(
+                    onConfirm = { confirmed = true },
+                    onDismiss = { dismissed = true },
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("fio-confirm-returns-dialog").assertIsDisplayed()
+
+        // Confirm button exposes TalkBack description and >= 48dp touch target
+        composeRule.onNodeWithContentDescription(returnsConsentConfirmDescription())
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .assertWidthIsAtLeast(48.dp)
+            .assertIsEnabled()
+            .performClick()
+        assertTrue(confirmed)
+
+        // Dismiss button exposes TalkBack description and >= 48dp touch target
+        composeRule.onNodeWithContentDescription(returnsConsentDismissDescription())
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .assertWidthIsAtLeast(48.dp)
+            .assertIsEnabled()
+            .performClick()
+        assertTrue(dismissed)
+    }
+
+    @Test
+    fun permanentDeleteDialogCosmicThemeTalkBackSemantics() {
+        var confirmed = false
+        var dismissed = false
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.CEU_NOTURNO) {
+                PermanentDeleteDialog(
+                    onConfirm = { confirmed = true },
+                    onDismiss = { dismissed = true },
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("fio-permanent-delete-dialog").assertIsDisplayed()
+
+        // Confirm button exposes TalkBack description and >= 48dp touch target
+        composeRule.onNodeWithContentDescription(permanentDeleteConfirmDescription())
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .assertWidthIsAtLeast(48.dp)
+            .assertIsEnabled()
+            .performClick()
+        assertTrue(confirmed)
+
+        // Dismiss button exposes TalkBack description and >= 48dp touch target
+        composeRule.onNodeWithContentDescription(permanentDeleteDismissDescription())
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .assertWidthIsAtLeast(48.dp)
+            .assertIsEnabled()
+            .performClick()
+        assertTrue(dismissed)
+    }
+
+    @Test
+    fun rollbackImportDialogCosmicThemeTalkBackSemantics() {
+        var confirmed = false
+        var dismissed = false
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.CEU_NOTURNO) {
+                RollbackImportDialog(
+                    isImporting = false,
+                    onConfirm = { confirmed = true },
+                    onDismiss = { dismissed = true },
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("fio-rollback-dialog").assertIsDisplayed()
+
+        // Confirm button exposes TalkBack description and >= 48dp touch target
+        composeRule.onNodeWithContentDescription(rollbackBatchConfirmDescription(isImporting = false))
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .assertWidthIsAtLeast(48.dp)
+            .assertIsEnabled()
+            .performClick()
+        assertTrue(confirmed)
+
+        // Dismiss button exposes TalkBack description and >= 48dp touch target
+        composeRule.onNodeWithContentDescription(rollbackBatchDismissDescription())
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .assertWidthIsAtLeast(48.dp)
+            .assertIsEnabled()
+            .performClick()
+        assertTrue(dismissed)
     }
 }
