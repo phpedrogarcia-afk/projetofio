@@ -424,7 +424,7 @@ internal fun NoteScreen(
 }
 
 @Composable
-private fun LockEntryDialog(
+internal fun LockEntryDialog(
     expiresAt: java.time.Instant? = null,
     onDismiss: () -> Unit,
     onConfirm: (java.time.Instant) -> Unit,
