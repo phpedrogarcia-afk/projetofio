@@ -3,6 +3,8 @@ package com.projetofio.app.application
 import com.projetofio.app.domain.Entry
 import com.projetofio.app.domain.FioRepository
 import com.projetofio.app.domain.IdGenerator
+import com.projetofio.app.domain.ImportSource
+import com.projetofio.app.domain.LocalImportParser
 import com.projetofio.app.domain.ReturnMode
 import java.security.MessageDigest
 import java.time.Clock
@@ -146,6 +148,52 @@ class ExportRoundTripTest {
         assertEquals(referenceBodyChecksum(emptyList(), exportedAt), markdownChecksum(export))
         assertFalse(export.contains("## "))
     }
+
+    @Test
+    fun exportedMarkdownRoundTripsLosslesslyThroughLocalImportParser() {
+        val entries = listOf(
+            entry("m1", 86400, content = "Primeira nota com acentuação: áéíóú, ãõ, ç."),
+            entry("m2", 2 * 86400, content = "Segunda nota com múltiplas linhas:\nLinha 2\nLinha 3."),
+            entry("m3", 3 * 86400, content = "Terceira nota com símbolos e emojis: 🌿 ✨ 🔒."),
+        )
+        val export = runExport(entries, ExportFormat.MARKDOWN)
+
+        val parsed = LocalImportParser().parse(
+            export.toByteArray(Charsets.UTF_8),
+            ImportSource.MARKDOWN,
+        )
+
+        assertTrue("Parsed markdown must have no issues", parsed.issues.isEmpty())
+        assertEquals(3, parsed.candidates.size)
+        // Oldest-first order matching export
+        val oldestFirst = entries.sortedBy { it.originalCreatedAt }
+        for (i in 0 until 3) {
+            assertEquals(oldestFirst[i].content, parsed.candidates[i].content)
+            assertEquals(oldestFirst[i].originalCreatedAt, parsed.candidates[i].originalCreatedAt)
+        }
+    }
+
+    @Test
+    fun exportedPlainTextRoundTripsLosslesslyThroughLocalImportParser() {
+        val entries = listOf(
+            entry("t1", 86400, content = "Primeira nota em texto puro: café, maçã, ação."),
+            entry("t2", 2 * 86400, content = "Segunda nota em texto puro com parágrafos.\n\nOutro parágrafo."),
+        )
+        val export = runExport(entries, ExportFormat.PLAIN_TEXT)
+
+        val parsed = LocalImportParser().parse(
+            export.toByteArray(Charsets.UTF_8),
+            ImportSource.TEXT,
+        )
+
+        assertTrue("Parsed text must have no issues", parsed.issues.isEmpty())
+        assertEquals(2, parsed.candidates.size)
+        val oldestFirst = entries.sortedBy { it.originalCreatedAt }
+        for (i in 0 until 2) {
+            assertEquals(oldestFirst[i].content, parsed.candidates[i].content)
+            assertEquals(oldestFirst[i].originalCreatedAt, parsed.candidates[i].originalCreatedAt)
+        }
+    }
 }
 
 /** Minimal no-op repository for seeding active entries only. */
@@ -173,4 +221,3 @@ private open class NoOpRepository : FioRepository {
     override fun observeObservations(entryId: String): Flow<List<com.projetofio.app.domain.EntryObservation>> = kotlinx.coroutines.flow.flowOf(emptyList())
     override suspend fun processExpiredEphemeralEntries(nowMillis: Long): Int = 0
 }
-

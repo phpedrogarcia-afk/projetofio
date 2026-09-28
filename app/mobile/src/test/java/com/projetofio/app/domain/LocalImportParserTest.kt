@@ -264,5 +264,83 @@ class LocalImportParserTest {
         assertEquals(ImportIssueCode.ACTIVE_CONTENT, parser.parse(doctype, ImportSource.MARKDOWN).issues.single().code)
         assertEquals(ImportIssueCode.ACTIVE_CONTENT, parser.parse(jsUri, ImportSource.MARKDOWN).issues.single().code)
     }
+
+    @Test
+    fun rejectsEmbeddedNullBytesWithControlContentIssue() {
+        val withNullByte = """
+            --- FIO ENTRY ---
+            Date: 2020-01-01T10:00:00Z
+            Bytes: 6
+
+            ab${'\u0000'}cd
+            --- FIO END ---
+        """.trimIndent().toByteArray(StandardCharsets.UTF_8)
+
+        val result = parser.parse(withNullByte, ImportSource.TEXT)
+        assertEquals(ImportIssueCode.CONTROL_CONTENT, result.issues.single().code)
+        assertFalse(result.canCommit)
+    }
+
+    @Test
+    fun rejectsExcessiveControlCharactersWithControlContentIssue() {
+        // More than MAX_CONTROL_CHARS (16) unsupported control characters
+        val controlChars = "\u0001\u0002\u0003\u0004\u0005\u0006\u0007\u0008\u000B\u000E\u000F\u0010\u0011\u0012\u0013\u0014\u0015"
+        val doc = """
+            --- FIO ENTRY ---
+            Date: 2020-01-01T10:00:00Z
+            Bytes: ${controlChars.length}
+
+            $controlChars
+            --- FIO END ---
+        """.trimIndent().toByteArray(StandardCharsets.UTF_8)
+
+        val result = parser.parse(doc, ImportSource.TEXT)
+        assertEquals(ImportIssueCode.CONTROL_CONTENT, result.issues.single().code)
+        assertFalse(result.canCommit)
+    }
+
+    @Test
+    fun rejectsTruncatedMarkdownContentWithInvalidSize() {
+        // Declares 80 bytes UTF-8, but only 8 bytes provided
+        val truncatedMarkdown = """
+            # Fio — exportação local
+
+            - Formato: fio-export-v1
+            - Exportado em: 2026-08-13T12:00:00Z
+
+            ---
+
+            ## 2021-11-07T01:30:00-04:00
+
+            ID: `opaque`
+            Tamanho UTF-8: 80 bytes
+
+            truncado
+        """.trimIndent().toByteArray(StandardCharsets.UTF_8)
+
+        val result = parser.parse(truncatedMarkdown, ImportSource.MARKDOWN)
+        assertEquals(ImportIssueCode.INVALID_SIZE, result.issues.single().code)
+        assertFalse(result.canCommit)
+    }
+
+    @Test
+    fun emptyMarkdownExportYieldsNoCandidatesAndCannotCommit() {
+        val emptyMarkdown = """
+            # Fio — exportação local
+
+            - Formato: fio-export-v1
+            - Exportado em: 2026-08-13T12:00:00Z
+
+            ---
+
+            **Checksum SHA-256 (do corpo, sem este rodapé):** `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`
+            Formato de export definido em docs/export-format.md v1.0 — arquivo projetado para sobreviver ao próprio app.
+        """.trimIndent().toByteArray(StandardCharsets.UTF_8)
+
+        val result = parser.parse(emptyMarkdown, ImportSource.MARKDOWN)
+        assertTrue(result.issues.isEmpty())
+        assertTrue(result.candidates.isEmpty())
+        assertFalse("Cannot commit an empty import batch without candidates", result.canCommit)
+    }
 }
 
