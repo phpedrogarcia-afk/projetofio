@@ -125,49 +125,60 @@ internal fun ReturnScreen(
     }
 
     if (confirmNeverReturn) {
-        AlertDialog(
-            modifier = Modifier.testTag("fio-return-never-dialog"),
-            onDismissRequest = { confirmNeverReturn = false },
-            title = {
-                Text(
-                    "Não devolver esta nota novamente?",
-                    modifier = Modifier.semantics {
-                        heading()
-                        contentDescription = neverReturnDialogTitleDescription()
-                    },
-                )
+        NeverReturnConfirmDialog(
+            onConfirm = {
+                confirmNeverReturn = false
+                onNeverReturn()
             },
-            text = {
-                Text(
-                    "A nota continuará no Arquivo e poderá ser lida, editada ou excluída. " +
-                        "O Fio apenas deixará de escolhê-la para voltar. Esta opção não pode ser desfeita nesta versão.",
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        confirmNeverReturn = false
-                        onNeverReturn()
-                    },
-                    modifier = Modifier
-                        .heightIn(min = 48.dp)
-                        .testTag("fio-return-never-confirm")
-                        .semantics {
-                            contentDescription = neverReturnConfirmDescription()
-                        },
-                ) { Text("Não devolver") }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { confirmNeverReturn = false },
-                    modifier = Modifier
-                        .heightIn(min = 48.dp)
-                        .testTag("fio-return-never-cancel")
-                        .semantics {
-                            contentDescription = neverReturnDismissDescription()
-                        },
-                ) { Text("Cancelar") }
-            },
+            onDismiss = { confirmNeverReturn = false },
         )
     }
+}
+
+@Composable
+internal fun NeverReturnConfirmDialog(
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        modifier = Modifier.testTag("fio-return-never-dialog"),
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                "Não devolver esta nota novamente?",
+                modifier = Modifier.semantics {
+                    heading()
+                    contentDescription = neverReturnDialogTitleDescription()
+                },
+            )
+        },
+        text = {
+            Text(
+                "A nota continuará no Arquivo e poderá ser lida, editada ou excluída. " +
+                    "O Fio apenas deixará de escolhê-la para voltar. Esta opção não pode ser desfeita nesta versão.",
+            )
+        },
+        confirmButton = {
+            TextButton(
+                onClick = onConfirm,
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag("fio-return-never-confirm")
+                    .semantics {
+                        contentDescription = neverReturnConfirmDescription()
+                    },
+            ) { Text("Não devolver") }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag("fio-return-never-cancel")
+                    .semantics {
+                        contentDescription = neverReturnDismissDescription()
+                    },
+            ) { Text("Cancelar") }
+        },
+    )
 }
