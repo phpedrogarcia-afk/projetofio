@@ -79,7 +79,7 @@ import com.projetofio.app.ui.theme.Fraunces
 import com.projetofio.app.ui.theme.sereno.*
 import androidx.compose.ui.unit.sp
 
-private enum class ArchiveViewMode { LIST, UNIVERSE }
+internal enum class ArchiveViewMode { LIST, UNIVERSE }
 
 @Composable
 internal fun ArchiveScreen(
@@ -164,6 +164,31 @@ internal fun ArchiveScreen(
         )
     }
 
+    ArchiveScreenContent(
+        state = state,
+        selectedFilter = selectedFilter,
+        onFilterChanged = { selectedFilter = it },
+        viewMode = viewMode,
+        onViewModeChanged = { viewMode = it },
+        onSearchChanged = viewModel::onSearchChanged,
+        onOpenEntry = { reading = it },
+        padding = padding,
+    )
+}
+
+@Composable
+internal fun ArchiveScreenContent(
+    state: FioUiState,
+    selectedFilter: ArchiveFilter,
+    onFilterChanged: (ArchiveFilter) -> Unit,
+    viewMode: ArchiveViewMode,
+    onViewModeChanged: (ArchiveViewMode) -> Unit,
+    onSearchChanged: (String) -> Unit,
+    onOpenEntry: (Entry) -> Unit,
+    modifier: Modifier = Modifier,
+    padding: PaddingValues = PaddingValues(),
+) {
+    val cosmic = FioThemeContext.current.isCosmic
     val displayedEntries = filterAndSortArchiveEntries(
         entries = state.entries,
         filter = selectedFilter,
@@ -175,7 +200,7 @@ internal fun ArchiveScreen(
 
     if (viewMode == ArchiveViewMode.UNIVERSE) {
         Column(
-            modifier = Modifier
+            modifier = modifier
                 .fillMaxSize()
                 .padding(padding)
                 .padding(horizontal = FioSpace.s5, vertical = FioSpace.s5),
@@ -213,7 +238,7 @@ internal fun ArchiveScreen(
                         modifier = Modifier
                             .clip(RoundedCornerShape(12.dp))
                             .clickable(
-                                onClick = { viewMode = ArchiveViewMode.LIST },
+                                onClick = { onViewModeChanged(ArchiveViewMode.LIST) },
                                 onClickLabel = "Alternar para modo Lista",
                                 role = Role.Tab,
                             )
@@ -265,7 +290,7 @@ internal fun ArchiveScreen(
                 ArchiveFilter.values().forEach { filter ->
                     androidx.compose.material3.FilterChip(
                         selected = selectedFilter == filter,
-                        onClick = { selectedFilter = filter },
+                        onClick = { onFilterChanged(filter) },
                         label = { Text(filter.label, style = MaterialTheme.typography.labelSmall) },
                         modifier = Modifier
                             .defaultMinSize(minHeight = 48.dp)
@@ -281,13 +306,13 @@ internal fun ArchiveScreen(
 
             UniverseView(
                 entries = displayedEntries,
-                onSelectEntry = { reading = it },
+                onSelectEntry = onOpenEntry,
                 modifier = Modifier.weight(1f),
             )
         }
     } else {
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding),
+            modifier = modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(horizontal = FioSpace.s5, vertical = FioSpace.s5),
             verticalArrangement = Arrangement.spacedBy(FioSpace.s1),
         ) {
@@ -345,7 +370,7 @@ internal fun ArchiveScreen(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(12.dp))
                                 .clickable(
-                                    onClick = { viewMode = ArchiveViewMode.UNIVERSE },
+                                    onClick = { onViewModeChanged(ArchiveViewMode.UNIVERSE) },
                                     onClickLabel = "Alternar para modo Universo",
                                     role = Role.Tab,
                                 )
@@ -402,7 +427,7 @@ internal fun ArchiveScreen(
                 Column(modifier = Modifier.fillMaxWidth().padding(vertical = FioSpace.s2)) {
                     androidx.compose.material3.OutlinedTextField(
                         value = state.searchTerms,
-                        onValueChange = { viewModel.onSearchChanged(it) },
+                        onValueChange = { onSearchChanged(it) },
                         placeholder = { Text("Buscar nas suas palavras...", style = MaterialTheme.typography.bodyMedium, color = if (cosmic) MaterialTheme.colorScheme.onSurfaceVariant else SerenoTobaccoBrown.copy(alpha = 0.6f)) },
                         modifier = Modifier
                             .fillMaxWidth()
@@ -432,7 +457,7 @@ internal fun ArchiveScreen(
                                         .clickable(
                                             onClickLabel = "Limpar busca",
                                             role = Role.Button,
-                                        ) { viewModel.onSearchChanged("") }
+                                        ) { onSearchChanged("") }
                                         .heightIn(min = 48.dp)
                                         .widthIn(min = 48.dp)
                                         .padding(12.dp)
@@ -459,7 +484,7 @@ internal fun ArchiveScreen(
                     ArchiveFilter.values().forEach { filter ->
                         androidx.compose.material3.FilterChip(
                             selected = selectedFilter == filter,
-                            onClick = { selectedFilter = filter },
+                            onClick = { onFilterChanged(filter) },
                             label = { Text(filter.label, style = MaterialTheme.typography.labelSmall) },
                             modifier = Modifier
                                 .defaultMinSize(minHeight = 48.dp)
@@ -514,7 +539,7 @@ internal fun ArchiveScreen(
                             ArchiveRow(
                                 entry = entry,
                                 searchHit = hit,
-                                onOpen = { reading = entry },
+                                onOpen = { onOpenEntry(entry) },
                             )
                             if (!FioThemeContext.current.isCosmic) {
                                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 0.5.dp)
@@ -564,7 +589,7 @@ private fun temporalDistance(entry: Entry): String {
 }
 
 @Composable
-private fun ArchiveRow(
+internal fun ArchiveRow(
     entry: Entry,
     searchHit: SearchHit? = null,
     onOpen: () -> Unit,
