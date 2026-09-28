@@ -489,5 +489,79 @@ class AccessibilityContractTest {
         // Return to ProfileScreen
         composeRule.onNodeWithTag("fio-profile-title").assertIsDisplayed()
     }
+
+    @Test
+    fun settingsDeletedEntriesRecoveryAndPermanentDeletionRespectContract() {
+        val deletedNote = "Nota para teste de lixeira ${System.nanoTime()}"
+        createdContents += deletedNote
+
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText("Fio").fetchSemanticsNodes().isNotEmpty()
+        }
+
+        // Create note on HomeScreen
+        composeRule.onNodeWithTag("fio-home-input").performTextInput(deletedNote)
+        composeRule.onNodeWithTag("fio-home-save-button").performClick()
+
+        // Open Archive
+        composeRule.onNodeWithTag("fio-nav-arquivo").performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithContentDescription(deletedNote, substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
+
+        // Open note in NoteScreen
+        composeRule.onNodeWithContentDescription(deletedNote, substring = true)
+            .performScrollTo()
+            .performClick()
+
+        // Click delete button inside NoteScreen
+        composeRule.onNodeWithTag("fio-note-delete-button")
+            .performScrollTo()
+            .performClick()
+
+        // Archive delete confirmation dialog
+        composeRule.onNodeWithTag("fio-archive-delete-dialog").assertIsDisplayed()
+        composeRule.onNodeWithTag("fio-archive-delete-confirm")
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+
+        // Navigate to Settings
+        composeRule.onNodeWithTag("fio-nav-ajustes").performClick()
+        composeRule.onNodeWithTag("fio-settings-nav-deleted").performClick()
+
+        // Inside Excluídos recentemente
+        composeRule.onNodeWithTag("fio-settings-back-button")
+            .assertHeightIsAtLeast(48.dp)
+            .assertWidthIsAtLeast(48.dp)
+        composeRule.onNodeWithText(deletedNote, substring = true).assertIsDisplayed()
+
+        // Recovery and Purge touch targets
+        composeRule.onNodeWithText("Excluir para sempre").assertHeightIsAtLeast(48.dp)
+        composeRule.onNodeWithText("Recuperar").assertHeightIsAtLeast(48.dp)
+
+        // Open permanent delete dialog and cancel
+        composeRule.onNodeWithText("Excluir para sempre").performClick()
+        composeRule.onNodeWithTag("fio-permanent-delete-dialog").assertIsDisplayed()
+        composeRule.onNodeWithTag("fio-permanent-delete-confirm").assertHeightIsAtLeast(48.dp)
+        composeRule.onNodeWithTag("fio-permanent-delete-dismiss")
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+
+        // Recover note back to Archive
+        composeRule.onNodeWithText("Recuperar").performClick()
+
+        // Return to Settings overview
+        composeRule.onNodeWithTag("fio-settings-back-button").performClick()
+        composeRule.onNodeWithContentDescription("Tela Ajustes").assertIsDisplayed()
+
+        // Verify note is back in Archive
+        composeRule.onNodeWithTag("fio-nav-arquivo").performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithContentDescription(deletedNote, substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithContentDescription(deletedNote, substring = true)
+            .performScrollTo()
+            .assertIsDisplayed()
+    }
 }
 
