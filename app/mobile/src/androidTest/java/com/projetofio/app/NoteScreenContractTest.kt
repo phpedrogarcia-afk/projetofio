@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -17,6 +18,14 @@ import com.projetofio.app.domain.EntryObservation
 import com.projetofio.app.ui.EditEntryDialog
 import com.projetofio.app.ui.LockEntryDialog
 import com.projetofio.app.ui.NoteScreen
+import com.projetofio.app.ui.noteCopyButtonDescription
+import com.projetofio.app.ui.noteDeleteButtonDescription
+import com.projetofio.app.ui.noteEditButtonDescription
+import com.projetofio.app.ui.noteFavoriteButtonDescription
+import com.projetofio.app.ui.noteLockTriggerButtonDescription
+import com.projetofio.app.ui.noteObservationFieldDescription
+import com.projetofio.app.ui.noteObservationSaveDescription
+import com.projetofio.app.ui.notePinnedButtonDescription
 import com.projetofio.app.ui.theme.FioTheme
 import com.projetofio.app.ui.theme.FioVisualTheme
 import java.time.Instant
@@ -339,5 +348,150 @@ class NoteScreenContractTest {
             .performClick()
 
         assertTrue(added)
+    }
+
+    @Test
+    fun noteScreenCosmicThemeActionsAndTalkBackSemantics() {
+        val entry = sampleEntry.copy(
+            isFavorite = true,
+            isPinned = true,
+        )
+        var favoriteCalled = false
+        var pinCalled = false
+        var editCalled = false
+        var deleteCalled = false
+        var lockDialogOpened = false
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.CEU_NOTURNO) {
+                NoteScreen(
+                    entry = entry,
+                    onBack = {},
+                    onEdit = { editCalled = true },
+                    onDelete = { deleteCalled = true },
+                    onToggleFavorite = { favoriteCalled = true },
+                    onTogglePinned = { pinCalled = true },
+                    onLock = { lockDialogOpened = true },
+                )
+            }
+        }
+
+        // Screen is displayed
+        composeRule.onNodeWithTag("fio-note-screen").assertIsDisplayed()
+
+        // Favorite button (in active state: "Desfavoritar")
+        composeRule.onNodeWithContentDescription(noteFavoriteButtonDescription(isFavorite = true))
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .assertWidthIsAtLeast(48.dp)
+            .performClick()
+        assertTrue(favoriteCalled)
+
+        // Pin button (in active state: "Desafixar")
+        composeRule.onNodeWithContentDescription(notePinnedButtonDescription(isPinned = true))
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .assertWidthIsAtLeast(48.dp)
+            .performClick()
+        assertTrue(pinCalled)
+
+        // Copy button
+        composeRule.onNodeWithContentDescription(noteCopyButtonDescription())
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+
+        // Edit button
+        composeRule.onNodeWithContentDescription(noteEditButtonDescription())
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+        assertTrue(editCalled)
+
+        // Lock button
+        composeRule.onNodeWithContentDescription(noteLockTriggerButtonDescription())
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+        // Lock dialog opens
+        composeRule.onNodeWithTag("fio-temporal-lock-dialog").assertIsDisplayed()
+
+        // Delete button
+        composeRule.onNodeWithContentDescription(noteDeleteButtonDescription())
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+        assertTrue(deleteCalled)
+    }
+
+    @Test
+    fun noteScreenCosmicThemeObservationTimelineAndFieldSemantics() {
+        val obs = EntryObservation(
+            id = "cosmic-obs-1",
+            entryId = sampleEntry.id,
+            createdAt = Instant.parse("2026-06-15T12:00:00Z"),
+            content = "Reflexão cósmica precisa.",
+        )
+        var addedText = ""
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.CEU_NOTURNO) {
+                NoteScreen(
+                    entry = sampleEntry,
+                    onBack = {},
+                    observations = listOf(obs),
+                    onAddObservation = { addedText = it },
+                )
+            }
+        }
+
+        // Observation item is displayed with its test tag
+        composeRule.onNodeWithTag("fio-note-observation-cosmic-obs-1")
+            .assertIsDisplayed()
+        composeRule.onNodeWithText("Reflexão cósmica precisa.").assertIsDisplayed()
+
+        // Observation field exposes TalkBack description
+        composeRule.onNodeWithContentDescription(noteObservationFieldDescription())
+            .assertIsDisplayed()
+            .performTextInput("Segunda reflexão.")
+
+        // Save button exposes TalkBack description and >= 48dp height
+        composeRule.onNodeWithContentDescription(noteObservationSaveDescription())
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .assertIsEnabled()
+            .performClick()
+
+        assertEquals("Segunda reflexão.", addedText)
+    }
+
+    @Test
+    fun noteScreenLockedEntryCosmicThemeHidesContentAndShowsLockCard() {
+        val secretText = "Conteúdo cósmico protegido por lacre."
+        val lockedEntry = sampleEntry.copy(
+            id = "note-cosmic-locked",
+            content = secretText,
+            lockedUntil = Instant.now().plusSeconds(86400 * 60),
+        )
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.CEU_NOTURNO) {
+                NoteScreen(
+                    entry = lockedEntry,
+                    onBack = {},
+                    onEdit = {},
+                )
+            }
+        }
+
+        // Lock card is displayed
+        composeRule.onNodeWithTag("fio-note-lock-card").assertIsDisplayed()
+        composeRule.onNodeWithText("Lembrança lacrada").assertIsDisplayed()
+
+        // Content and edit/copy actions MUST NOT exist
+        composeRule.onNodeWithText(secretText).assertDoesNotExist()
+        composeRule.onNodeWithTag("fio-note-content").assertDoesNotExist()
+        composeRule.onNodeWithTag("fio-note-edit-button").assertDoesNotExist()
+        composeRule.onNodeWithTag("fio-note-copy-button").assertDoesNotExist()
     }
 }
