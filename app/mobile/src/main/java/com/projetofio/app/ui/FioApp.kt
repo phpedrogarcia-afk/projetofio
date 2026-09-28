@@ -198,13 +198,13 @@ fun FioApp(
     }
 }
 
-private data class Destination(
+internal data class Destination(
     val index: Int,
     val label: String,
     val iconRes: Int,
 )
 
-private val destinations = listOf(
+internal val destinations = listOf(
     Destination(0, "Início", R.drawable.ic_write),
     Destination(1, "Arquivo", R.drawable.ic_archive),
     Destination(2, "Você", R.drawable.ic_user),
@@ -212,7 +212,7 @@ private val destinations = listOf(
 )
 
 @Composable
-private fun FioFloatingNavigationBar(
+internal fun FioFloatingNavigationBar(
     selectedPage: Int,
     onSelectPage: (Int) -> Unit,
 ) {
