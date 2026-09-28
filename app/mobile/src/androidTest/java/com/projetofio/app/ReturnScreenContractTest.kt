@@ -300,5 +300,69 @@ class ReturnScreenContractTest {
             .assertIsDisplayed()
             .assertHeightIsAtLeast(48.dp)
     }
+
+    @Test
+    fun neverReturnConfirmDialogExposesExactPreservationCopy() {
+        composeRule.setContent {
+            FioTheme {
+                NeverReturnConfirmDialog(
+                    onConfirm = {},
+                    onDismiss = {},
+                )
+            }
+        }
+
+        val expectedCopy = "A nota continuará no Arquivo e poderá ser lida, editada ou excluída. " +
+            "O Fio apenas deixará de escolhê-la para voltar. Esta opção não pode ser desfeita nesta versão."
+        composeRule.onNodeWithText(expectedCopy).assertIsDisplayed()
+        composeRule.onNodeWithText("Não devolver esta nota novamente?").assertIsDisplayed()
+        composeRule.onNodeWithText("Não devolver").assertIsDisplayed()
+        composeRule.onNodeWithText("Cancelar").assertIsDisplayed()
+    }
+
+    @Test
+    fun returnScreenMultilinePreservesFormattingAndExactWords() {
+        val multilineEntry = sampleEntry.copy(
+            id = "return-multiline",
+            content = "Primeira linha do pensamento.\n\nSegunda linha: pontuação exata — travessão e reticências…\nTerceira linha intacta.",
+        )
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                ReturnScreen(
+                    entry = multilineEntry,
+                    onClose = {},
+                    onNeverReturn = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("fio-return-content").assertIsDisplayed()
+        composeRule.onNodeWithText(multilineEntry.content).assertIsDisplayed()
+    }
+
+    @Test
+    fun returnScreenTimeZoneFormattingRespectsOriginalTimeZone() {
+        // 02:30 UTC on Aug 15 is 23:30 on Aug 14 in America/Sao_Paulo (UTC-3)
+        val tzEntry = sampleEntry.copy(
+            id = "return-tz-entry",
+            originalCreatedAt = Instant.parse("2026-08-15T02:30:00Z"),
+            originalTimeZone = "America/Sao_Paulo",
+        )
+
+        composeRule.setContent {
+            FioTheme {
+                ReturnScreen(
+                    entry = tzEntry,
+                    onClose = {},
+                    onNeverReturn = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("fio-return-date").assertIsDisplayed()
+        composeRule.onNodeWithText("14 de agosto de 2026").assertIsDisplayed()
+    }
 }
+
 

@@ -392,5 +392,123 @@ class ProfileScreenContractTest {
         composeRule.onNodeWithContentDescription(profileTotalEntriesDescription(0))
             .assertIsDisplayed()
     }
+
+    @Test
+    fun profileScreenPartialProfileFirstNameOnlyOmitsLastNameAndEmail() {
+        val partialProfile = UserProfile(
+            firstName = "Clarice",
+            lastName = "",
+            email = "",
+            createdAt = Instant.parse("2026-02-01T12:00:00Z"),
+        )
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                ProfileScreen(
+                    state = FioUiState(entries = emptyList()),
+                    profile = partialProfile,
+                    padding = PaddingValues(0.dp),
+                    onEditProfile = {},
+                )
+            }
+        }
+
+        // First name and initial "C" are displayed
+        composeRule.onNodeWithText("Clarice").assertIsDisplayed()
+        composeRule.onNodeWithText("C").assertIsDisplayed()
+
+        // Missing fields are omitted
+        composeRule.onNodeWithText("Sobrenome").assertDoesNotExist()
+        composeRule.onNodeWithText("E-mail").assertDoesNotExist()
+    }
+
+    @Test
+    fun profileScreenPartialProfileWithFirstAndLastNameOmitsEmail() {
+        val partialProfile = UserProfile(
+            firstName = "Clarice",
+            lastName = "Lispector",
+            email = "",
+            createdAt = Instant.parse("2026-02-01T12:00:00Z"),
+        )
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                ProfileScreen(
+                    state = FioUiState(entries = emptyList()),
+                    profile = partialProfile,
+                    padding = PaddingValues(0.dp),
+                    onEditProfile = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Clarice").assertIsDisplayed()
+        composeRule.onNodeWithText("Lispector").assertIsDisplayed()
+        composeRule.onNodeWithText("CL").assertIsDisplayed()
+        composeRule.onNodeWithText("E-mail").assertDoesNotExist()
+    }
+
+    @Test
+    fun profileScreenSingleMetricCategoryLockedOnlyExposesOnlyActiveCategory() {
+        val futureLock = Instant.now().plusSeconds(86400 * 30)
+        val entries = listOf(createEntry("e-locked", lockedUntil = futureLock))
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                ProfileScreen(
+                    state = FioUiState(entries = entries),
+                    profile = sampleProfile,
+                    padding = PaddingValues(0.dp),
+                    onEditProfile = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("fio-profile-metric-total").assertIsDisplayed()
+        composeRule.onNodeWithTag("fio-profile-metric-locked").assertIsDisplayed()
+        composeRule.onNodeWithTag("fio-profile-metric-pinned").assertDoesNotExist()
+        composeRule.onNodeWithTag("fio-profile-metric-favorites").assertDoesNotExist()
+        composeRule.onNodeWithTag("fio-profile-metric-ephemeral").assertDoesNotExist()
+    }
+
+    @Test
+    fun profileScreenSingleMetricCategoryEphemeralOnlyExposesOnlyActiveCategory() {
+        val futureExpiry = Instant.now().plusSeconds(86400 * 7)
+        val entries = listOf(createEntry("e-ephemeral", expiresAt = futureExpiry))
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                ProfileScreen(
+                    state = FioUiState(entries = entries),
+                    profile = sampleProfile,
+                    padding = PaddingValues(0.dp),
+                    onEditProfile = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("fio-profile-metric-total").assertIsDisplayed()
+        composeRule.onNodeWithTag("fio-profile-metric-ephemeral").assertIsDisplayed()
+        composeRule.onNodeWithTag("fio-profile-metric-pinned").assertDoesNotExist()
+        composeRule.onNodeWithTag("fio-profile-metric-favorites").assertDoesNotExist()
+        composeRule.onNodeWithTag("fio-profile-metric-locked").assertDoesNotExist()
+    }
+
+    @Test
+    fun profileScreenStartDateOmittedWhenProfileUnconfigured() {
+        composeRule.setContent {
+            FioTheme {
+                ProfileScreen(
+                    state = FioUiState(entries = emptyList()),
+                    profile = null,
+                    padding = PaddingValues(0.dp),
+                    onEditProfile = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("fio-profile-metric-start-date").assertDoesNotExist()
+    }
 }
+
 
