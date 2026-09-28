@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -67,19 +68,27 @@ internal fun SearchScreen(
     var deleting by remember { mutableStateOf<Entry?>(null) }
 
     reading?.let { entry ->
+        val currentEntry = state.entries.find { it.id == entry.id } ?: entry
+        val observations by viewModel.observeObservations(currentEntry.id).collectAsStateWithLifecycle(emptyList())
+
         NoteScreen(
-            entry = entry,
+            entry = currentEntry,
             onBack = { reading = null },
             onReedit = { text -> viewModel.onDraftChanged(text) },
             contentPadding = padding,
             onEdit = {
                 reading = null
-                editing = entry
+                editing = currentEntry
             },
             onDelete = {
                 reading = null
-                deleting = entry
+                deleting = currentEntry
             },
+            onToggleFavorite = { viewModel.toggleFavorite(currentEntry.id, currentEntry.isFavorite) },
+            onTogglePinned = { viewModel.togglePinned(currentEntry.id, currentEntry.isPinned) },
+            onLock = { instant -> viewModel.lockEntry(currentEntry.id, instant) },
+            observations = observations,
+            onAddObservation = { text -> viewModel.addObservation(currentEntry.id, text) },
         )
         return
     }
