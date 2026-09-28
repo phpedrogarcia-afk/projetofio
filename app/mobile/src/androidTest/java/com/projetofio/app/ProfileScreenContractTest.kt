@@ -1,0 +1,201 @@
+package com.projetofio.app
+
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.projetofio.app.domain.Entry
+import com.projetofio.app.ui.FioUiState
+import com.projetofio.app.ui.profile.ProfileScreen
+import com.projetofio.app.ui.profile.UserProfile
+import com.projetofio.app.ui.theme.FioTheme
+import com.projetofio.app.ui.theme.FioVisualTheme
+import java.time.Instant
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class ProfileScreenContractTest {
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    private val baseInstant = Instant.parse("2026-06-01T12:00:00Z")
+
+    private val sampleProfile = UserProfile(
+        firstName = "Helena",
+        lastName = "Silva",
+        email = "helena@exemplo.com",
+        createdAt = Instant.parse("2026-01-10T12:00:00Z"),
+    )
+
+    private fun createEntry(
+        id: String,
+        content: String = "Conteúdo de teste",
+        isPinned: Boolean = false,
+        isFavorite: Boolean = false,
+        lockedUntil: Instant? = null,
+        expiresAt: Instant? = null,
+    ) = Entry(
+        id = id,
+        createdAt = baseInstant,
+        originalCreatedAt = baseInstant,
+        originalTimeZone = "UTC",
+        updatedAt = baseInstant,
+        content = content,
+        isPinned = isPinned,
+        isFavorite = isFavorite,
+        lockedUntil = lockedUntil,
+        expiresAt = expiresAt,
+    )
+
+    @Test
+    fun profileScreenUnconfiguredShowsPromptAndCompleteButton() {
+        var editClicked = false
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                ProfileScreen(
+                    state = FioUiState(entries = emptyList()),
+                    profile = null,
+                    padding = PaddingValues(0.dp),
+                    onEditProfile = { editClicked = true },
+                )
+            }
+        }
+
+        // Title with heading semantics
+        composeRule.onNodeWithTag("fio-profile-title").assertIsDisplayed()
+        composeRule.onNodeWithText("Você").assertIsDisplayed()
+
+        // Avatar planet / seal with default initial "F"
+        composeRule.onNodeWithTag("fio-profile-avatar").assertIsDisplayed()
+        composeRule.onNodeWithText("F").assertIsDisplayed()
+
+        // Unconfigured placeholders
+        composeRule.onNodeWithText("Seu espaço no Fio").assertIsDisplayed()
+        composeRule.onNodeWithText("Seu espaço ainda não foi configurado.").assertIsDisplayed()
+
+        // Space card and metric 0
+        composeRule.onNodeWithTag("fio-profile-space-card").assertIsDisplayed()
+        composeRule.onNodeWithTag("fio-profile-metric-total").assertIsDisplayed()
+        composeRule.onNodeWithText("0").assertIsDisplayed()
+
+        // Complete space button has >= 48dp height
+        composeRule.onNodeWithTag("fio-profile-edit-button")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+
+        assertTrue(editClicked)
+    }
+
+    @Test
+    fun profileScreenConfiguredShowsNameEmailAndMetrics() {
+        var editClicked = false
+        val entries = listOf(
+            createEntry("e-1"),
+            createEntry("e-2", isPinned = true),
+            createEntry("e-3", isFavorite = true),
+            createEntry("e-4", isFavorite = true, lockedUntil = Instant.parse("2026-12-31T00:00:00Z")),
+            createEntry("e-5", expiresAt = Instant.parse("2026-07-01T00:00:00Z")),
+        )
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                ProfileScreen(
+                    state = FioUiState(entries = entries),
+                    profile = sampleProfile,
+                    padding = PaddingValues(0.dp),
+                    onEditProfile = { editClicked = true },
+                )
+            }
+        }
+
+        // Avatar displays initials "HS"
+        composeRule.onNodeWithTag("fio-profile-avatar").assertIsDisplayed()
+        composeRule.onNodeWithText("HS").assertIsDisplayed()
+
+        // Registration card displays profile info
+        composeRule.onNodeWithText("Helena").assertIsDisplayed()
+        composeRule.onNodeWithText("Silva").assertIsDisplayed()
+        composeRule.onNodeWithText("helena@exemplo.com").assertIsDisplayed()
+
+        // All 5 metric rows are present with accurate factual counts
+        composeRule.onNodeWithTag("fio-profile-metric-total").assertIsDisplayed()
+        composeRule.onNodeWithText("5").assertIsDisplayed()
+
+        composeRule.onNodeWithTag("fio-profile-metric-pinned").assertIsDisplayed()
+        composeRule.onNodeWithText("1").assertIsDisplayed()
+
+        composeRule.onNodeWithTag("fio-profile-metric-favorites").assertIsDisplayed()
+        composeRule.onNodeWithText("2").assertIsDisplayed()
+
+        composeRule.onNodeWithTag("fio-profile-metric-locked").assertIsDisplayed()
+        composeRule.onNodeWithTag("fio-profile-metric-ephemeral").assertIsDisplayed()
+
+        // Journey start date row
+        composeRule.onNodeWithTag("fio-profile-metric-start-date").assertIsDisplayed()
+
+        // Edit profile button with >= 48dp height
+        composeRule.onNodeWithTag("fio-profile-edit-button")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+
+        assertTrue(editClicked)
+    }
+
+    @Test
+    fun profileScreenZeroMetricsHidesConditionalRows() {
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                ProfileScreen(
+                    state = FioUiState(entries = emptyList()),
+                    profile = sampleProfile,
+                    padding = PaddingValues(0.dp),
+                    onEditProfile = {},
+                )
+            }
+        }
+
+        // Total memories is always visible
+        composeRule.onNodeWithTag("fio-profile-metric-total").assertIsDisplayed()
+
+        // Conditional rows are hidden to prevent gamification / empty-counter noise (Invariant I-08)
+        composeRule.onNodeWithTag("fio-profile-metric-pinned").assertDoesNotExist()
+        composeRule.onNodeWithTag("fio-profile-metric-favorites").assertDoesNotExist()
+        composeRule.onNodeWithTag("fio-profile-metric-locked").assertDoesNotExist()
+        composeRule.onNodeWithTag("fio-profile-metric-ephemeral").assertDoesNotExist()
+    }
+
+    @Test
+    fun profileScreenCosmicThemeRendersCosmicTypography() {
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.CEU_NOTURNO) {
+                ProfileScreen(
+                    state = FioUiState(entries = emptyList()),
+                    profile = sampleProfile,
+                    padding = PaddingValues(0.dp),
+                    onEditProfile = {},
+                )
+            }
+        }
+
+        // Cosmic subtitle and branding
+        composeRule.onNodeWithText("SEU OBSERVATÓRIO PESSOAL NO TEMPO").assertIsDisplayed()
+        composeRule.onNodeWithText("Helena Silva").assertIsDisplayed()
+        composeRule.onNodeWithText("helena@exemplo.com").assertIsDisplayed()
+
+        // Edit button respects minimum touch target >= 48dp
+        composeRule.onNodeWithTag("fio-profile-edit-button")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+    }
+}
