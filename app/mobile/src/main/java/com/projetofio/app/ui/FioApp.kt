@@ -36,9 +36,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -227,6 +229,7 @@ private fun FioFloatingNavigationBar(
             shadowElevation = if (isCosmic) 8.dp else 4.dp,
             modifier = Modifier
                 .fillMaxWidth()
+                .testTag("fio-bottom-navigation")
                 .background(
                     brush = if (isCosmic) {
                         Brush.verticalGradient(
@@ -279,11 +282,18 @@ private fun FioFloatingNavigationBar(
             ) {
                 destinations.forEach { (index, label, icon) ->
                     val isSelected = selectedPage == index
+                    val navTag = when (index) {
+                        0 -> "fio-nav-inicio"
+                        1 -> "fio-nav-arquivo"
+                        2 -> "fio-nav-voce"
+                        else -> "fio-nav-ajustes"
+                    }
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
                         modifier = Modifier
                             .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                            .testTag(navTag)
                             .clickable(
                                 role = Role.Tab,
                                 onClickLabel = "Abrir $label",
@@ -291,6 +301,7 @@ private fun FioFloatingNavigationBar(
                             )
                             .padding(horizontal = 4.dp, vertical = 3.dp)
                             .semantics(mergeDescendants = true) {
+                                this.selected = isSelected
                                 contentDescription = "Abrir $label"
                             },
                     ) {

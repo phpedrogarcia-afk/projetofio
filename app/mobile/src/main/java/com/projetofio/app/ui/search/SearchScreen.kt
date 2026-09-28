@@ -106,6 +106,7 @@ internal fun SearchScreen(
     deleting?.let { entry ->
         AlertDialog(
             onDismissRequest = { deleting = null },
+            modifier = Modifier.testTag("fio-search-delete-dialog"),
             title = {
                 Text(
                     "Mover para Excluídos recentemente?",
@@ -118,6 +119,7 @@ internal fun SearchScreen(
                     onClick = { viewModel.deleteEntry(entry.id); deleting = null },
                     modifier = Modifier
                         .heightIn(min = 48.dp)
+                        .testTag("fio-search-delete-confirm")
                         .semantics {
                             contentDescription = archiveDeleteConfirmDescription()
                         },
@@ -130,6 +132,7 @@ internal fun SearchScreen(
                     onClick = { deleting = null },
                     modifier = Modifier
                         .heightIn(min = 48.dp)
+                        .testTag("fio-search-delete-dismiss")
                         .semantics {
                             contentDescription = archiveDeleteDismissDescription()
                         },
@@ -320,6 +323,7 @@ private fun SuggestionChip(tag: String, onClick: () -> Unit) {
     val shape = RoundedCornerShape(FioRadius.full)
     Box(
         modifier = Modifier
+            .testTag("fio-search-suggestion-$tag")
             .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.60f), shape)
             .border(0.6.dp, MaterialTheme.colorScheme.outlineVariant, shape)
             .clickable(

@@ -302,6 +302,7 @@ internal fun NoteScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(vertical = FioSpace.s2)
+                                    .testTag("fio-note-observation-${obs.id}")
                                     .semantics(mergeDescendants = true) {
                                         contentDescription = observationTimelineItemDescription(dateFormatted, obs.content)
                                     },
