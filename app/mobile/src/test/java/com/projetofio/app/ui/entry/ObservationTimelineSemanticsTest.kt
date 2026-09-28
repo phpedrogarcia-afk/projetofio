@@ -3,7 +3,17 @@ package com.projetofio.app.ui.entry
 import com.projetofio.app.domain.Entry
 import com.projetofio.app.domain.EntryObservation
 import com.projetofio.app.domain.EntrySource
+import com.projetofio.app.ui.calculateRelativeDate
 import com.projetofio.app.ui.formatInstant
+import com.projetofio.app.ui.formatNoteDate
+import com.projetofio.app.ui.noteCopyButtonDescription
+import com.projetofio.app.ui.noteDeleteButtonDescription
+import com.projetofio.app.ui.noteEditButtonDescription
+import com.projetofio.app.ui.noteFavoriteButtonDescription
+import com.projetofio.app.ui.noteLockTriggerButtonDescription
+import com.projetofio.app.ui.noteObservationFieldDescription
+import com.projetofio.app.ui.noteObservationSaveDescription
+import com.projetofio.app.ui.notePinnedButtonDescription
 import com.projetofio.app.ui.observationTimelineItemDescription
 import com.projetofio.app.ui.sortObservationsChronologically
 import java.time.Instant
@@ -76,5 +86,75 @@ class ObservationTimelineSemanticsTest {
 
         assertEquals("Meu texto original intacto.", entry.content)
         assertTrue(observation.content.contains("Uma observação"))
+    }
+
+    @Test
+    fun noteActionDescriptionsAreDistinctAndIntuitive() {
+        assertEquals("Favoritar", noteFavoriteButtonDescription(isFavorite = false))
+        assertEquals("Desfavoritar", noteFavoriteButtonDescription(isFavorite = true))
+
+        assertEquals("Fixar no topo", notePinnedButtonDescription(isPinned = false))
+        assertEquals("Desafixar", notePinnedButtonDescription(isPinned = true))
+
+        assertEquals("Copiar texto da entrada", noteCopyButtonDescription())
+        assertEquals("Editar esta entrada", noteEditButtonDescription())
+        assertEquals("Lacrar esta lembrança no tempo", noteLockTriggerButtonDescription())
+        assertEquals("Excluir esta entrada", noteDeleteButtonDescription())
+
+        assertEquals("Campo para adicionar uma nova observação à memória", noteObservationFieldDescription())
+        assertEquals("Guardar observação adicionada", noteObservationSaveDescription())
+    }
+
+    @Test
+    fun calculateRelativeDateProducesAccuratePortuguesePhrasing() {
+        val now = Instant.parse("2026-09-28T12:00:00Z")
+
+        // Same day
+        assertEquals("hoje", calculateRelativeDate(now, "UTC", now))
+
+        // Yesterday (1 day ago)
+        val oneDayAgo = now.minusSeconds(86400)
+        assertEquals("ontem", calculateRelativeDate(oneDayAgo, "UTC", now))
+
+        // 7 days ago
+        val sevenDaysAgo = now.minusSeconds(86400 * 7)
+        assertEquals("há 7 dias", calculateRelativeDate(sevenDaysAgo, "UTC", now))
+
+        // 35 days ago (1 month)
+        val thirtyFiveDaysAgo = now.minusSeconds(86400 * 35)
+        assertEquals("há 1 mês", calculateRelativeDate(thirtyFiveDaysAgo, "UTC", now))
+
+        // 90 days ago (3 months)
+        val ninetyDaysAgo = now.minusSeconds(86400 * 90)
+        assertEquals("há 3 meses", calculateRelativeDate(ninetyDaysAgo, "UTC", now))
+
+        // 400 days ago (1 year)
+        val fourHundredDaysAgo = now.minusSeconds(86400 * 400)
+        assertEquals("há 1 ano", calculateRelativeDate(fourHundredDaysAgo, "UTC", now))
+
+        // 800 days ago (2 years)
+        val eightHundredDaysAgo = now.minusSeconds(86400 * 800)
+        assertEquals("há 2 anos", calculateRelativeDate(eightHundredDaysAgo, "UTC", now))
+    }
+
+    @Test
+    fun calculateRelativeDateRespectsTimeZones() {
+        // 2026-09-28T02:00:00Z in UTC is Sep 28. In America/Sao_Paulo (UTC-3), it is 2026-09-27T23:00:00 (Sep 27).
+        val created = Instant.parse("2026-09-28T02:00:00Z")
+        val now = Instant.parse("2026-09-28T14:00:00Z")
+
+        // In UTC, both are on the same calendar day (Sep 28) -> "hoje"
+        assertEquals("hoje", calculateRelativeDate(created, "UTC", now))
+
+        // In America/Sao_Paulo, created was on Sep 27, now is on Sep 28 -> "ontem"
+        assertEquals("ontem", calculateRelativeDate(created, "America/Sao_Paulo", now))
+    }
+
+    @Test
+    fun formatNoteDateProducesLongLocalizedFormat() {
+        val formatted = formatNoteDate(baseInstant, "UTC")
+        assertTrue("Formatted date should contain day 28: $formatted", formatted.contains("28"))
+        assertTrue("Formatted date should contain September: $formatted", formatted.contains("setembro"))
+        assertTrue("Formatted date should contain year 2026: $formatted", formatted.contains("2026"))
     }
 }
