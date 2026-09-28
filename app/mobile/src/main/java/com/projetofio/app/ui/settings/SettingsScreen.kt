@@ -158,8 +158,9 @@ internal fun SettingsScreen(
         SettingsPage.IMPORT -> ImportSettingsPage(
             state = state,
             padding = padding,
-            viewModel = viewModel,
             onSelectImport = onSelectImport,
+            onCommitImport = viewModel::commitImport,
+            onCancelImportPreview = viewModel::cancelImportPreview,
             onRollback = { rollbackBatch = it },
             onBack = { page = SettingsPage.OVERVIEW },
         )
@@ -425,7 +426,7 @@ private fun PrivacySettingsPage(
 }
 
 @Composable
-private fun ReturnsSettingsPage(
+internal fun ReturnsSettingsPage(
     state: FioUiState,
     padding: PaddingValues,
     onAskEnable: () -> Unit,
@@ -541,11 +542,12 @@ private fun ReturnsSettingsPage(
 }
 
 @Composable
-private fun ImportSettingsPage(
+internal fun ImportSettingsPage(
     state: FioUiState,
     padding: PaddingValues,
-    viewModel: FioViewModel,
     onSelectImport: () -> Unit,
+    onCommitImport: () -> Unit,
+    onCancelImportPreview: () -> Unit,
     onRollback: (ImportBatch) -> Unit,
     onBack: () -> Unit,
 ) {
@@ -609,7 +611,7 @@ private fun ImportSettingsPage(
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
-                        onClick = viewModel::commitImport,
+                        onClick = onCommitImport,
                         enabled = preview.canCommit && !state.importing,
                         modifier = Modifier
                             .heightIn(min = 48.dp)
@@ -619,7 +621,7 @@ private fun ImportSettingsPage(
                             },
                     ) { Text("Importar ${preview.importableCount}") }
                     TextButton(
-                        onClick = viewModel::cancelImportPreview,
+                        onClick = onCancelImportPreview,
                         modifier = Modifier
                             .heightIn(min = 48.dp)
                             .testTag("fio-import-cancel-button")
