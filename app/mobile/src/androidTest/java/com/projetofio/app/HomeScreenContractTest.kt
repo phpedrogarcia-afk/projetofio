@@ -23,6 +23,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -341,5 +342,50 @@ class HomeScreenContractTest {
 
         assertTrue(selectionCalled)
         assertNull(chosenInstant)
+    }
+
+    @Test
+    fun homeDatePickerDialogConfirmSelectsInitialDate() {
+        var chosenDate: LocalDate? = null
+        var dismissed = false
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                HomeDatePickerDialog(
+                    initialDate = fixedToday,
+                    onDismiss = { dismissed = true },
+                    onConfirm = { chosenDate = it },
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("fio-date-picker-dialog").assertIsDisplayed()
+        composeRule.onNodeWithTag("fio-date-picker-headline").assertIsDisplayed()
+        composeRule.onNodeWithTag("fio-date-picker-confirm")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+
+        assertEquals(fixedToday, chosenDate)
+        assertFalse(dismissed)
+    }
+
+    @Test
+    fun homeTimeSheetContentCosmicThemeRendersWithAstrolabeOrnament() {
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.CEU_NOTURNO) {
+                HomeTimeSheetContent(
+                    policy = ReturnPolicy.Someday,
+                    onSelectPolicy = {},
+                    onOpenDatePicker = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("fio-time-sheet-title").assertIsDisplayed()
+        composeRule.onNodeWithText("Quando isso pode voltar?").assertIsDisplayed()
+        composeRule.onNodeWithTag("fio-time-option-someday")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
     }
 }

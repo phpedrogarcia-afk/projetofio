@@ -3,6 +3,7 @@ package com.projetofio.app
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -289,5 +290,54 @@ class NoteScreenContractTest {
         composeRule.onNodeWithTag("fio-note-screen").assertIsDisplayed()
         composeRule.onNodeWithTag("fio-note-content").assertIsDisplayed()
         composeRule.onNodeWithText("Memória viva e exata para leitura silenciosa.").assertIsDisplayed()
+    }
+
+    @Test
+    fun noteScreenRelativeDateAndEmptyObservationsStateDisplayed() {
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                NoteScreen(
+                    entry = sampleEntry,
+                    onBack = {},
+                    observations = emptyList(),
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("fio-note-relative-date").assertIsDisplayed()
+        composeRule.onNodeWithTag("fio-note-observations-title").assertIsDisplayed()
+        composeRule.onNodeWithText("Nenhuma observação ainda.").assertIsDisplayed()
+    }
+
+    @Test
+    fun noteScreenObservationSaveButtonDisabledWhenFieldIsBlank() {
+        var added = false
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                NoteScreen(
+                    entry = sampleEntry,
+                    onBack = {},
+                    observations = emptyList(),
+                    onAddObservation = { added = true },
+                )
+            }
+        }
+
+        // Save button is initially disabled
+        composeRule.onNodeWithTag("fio-note-observation-save-button")
+            .assertIsDisplayed()
+            .assertIsNotEnabled()
+
+        // Typing whitespace keeps it disabled
+        composeRule.onNodeWithTag("fio-note-observation-field").performTextInput("   ")
+        composeRule.onNodeWithTag("fio-note-observation-save-button").assertIsNotEnabled()
+
+        // Typing real text enables save button
+        composeRule.onNodeWithTag("fio-note-observation-field").performTextInput("Lembrança nítida.")
+        composeRule.onNodeWithTag("fio-note-observation-save-button")
+            .assertIsEnabled()
+            .performClick()
+
+        assertTrue(added)
     }
 }
