@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.projetofio.app.domain.ReturnPolicy
@@ -474,5 +475,143 @@ class HomeScreenContractTest {
 
         assertTrue(selectionCalled)
         assertNull(chosenInstant)
+    }
+
+    @Test
+    fun homeScreenContentTextEntryTriggersOnDraftChangedCallback() {
+        var draftReceived = ""
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                HomeScreenContent(
+                    state = FioUiState(draftText = ""),
+                    padding = PaddingValues(0.dp),
+                    onDraftChanged = { draftReceived = it },
+                    onSaveEntry = { _, _, _ -> },
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("fio-home-input")
+            .assertIsDisplayed()
+            .performTextInput("Pensamento do dia")
+
+        assertEquals("Pensamento do dia", draftReceived)
+    }
+
+    @Test
+    fun homeScreenContentSavingStateDisablesSaveButtonAndDisplaysProgressText() {
+        var saveCalled = false
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                HomeScreenContent(
+                    state = FioUiState(draftText = "Nota pronta", saving = true),
+                    padding = PaddingValues(0.dp),
+                    onDraftChanged = {},
+                    onSaveEntry = { _, _, _ -> saveCalled = true },
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("fio-home-save-button")
+            .assertIsDisplayed()
+            .assertIsNotEnabled()
+
+        composeRule.onNodeWithText("Guardando…").assertIsDisplayed()
+        assertFalse(saveCalled)
+    }
+
+    @Test
+    fun homeScreenContentRecoverableErrorPillDisplaysErrorText() {
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                HomeScreenContent(
+                    state = FioUiState(
+                        draftText = "Nota em rascunho",
+                        recoverableError = "Falha temporária ao salvar",
+                    ),
+                    padding = PaddingValues(0.dp),
+                    onDraftChanged = {},
+                    onSaveEntry = { _, _, _ -> },
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Falha temporária ao salvar").assertIsDisplayed()
+    }
+
+    @Test
+    fun homeScreenContentLockTriggerFlowSelectsDurationAndUpdatesPill() {
+        var savedLockedUntil: Instant? = null
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                HomeScreenContent(
+                    state = FioUiState(draftText = "Nota confidencial"),
+                    padding = PaddingValues(0.dp),
+                    onDraftChanged = {},
+                    onSaveEntry = { _, lockedUntil, _ -> savedLockedUntil = lockedUntil },
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("🔒 Lacrar...").assertIsDisplayed()
+
+        // 1. Open lock dialog and cancel
+        composeRule.onNodeWithTag("fio-lock-trigger").performClick()
+        composeRule.onNodeWithTag("fio-temporal-lock-dialog").assertIsDisplayed()
+        composeRule.onNodeWithTag("fio-lock-cancel-button").performClick()
+        composeRule.onNodeWithTag("fio-temporal-lock-dialog").assertDoesNotExist()
+
+        // 2. Open again and confirm 30 days lock
+        composeRule.onNodeWithTag("fio-lock-trigger").performClick()
+        composeRule.onNodeWithTag("fio-temporal-lock-dialog").assertIsDisplayed()
+        composeRule.onNodeWithTag("fio-lock-chip-30").performClick()
+        composeRule.onNodeWithTag("fio-lock-confirm-button").performClick()
+        composeRule.onNodeWithTag("fio-temporal-lock-dialog").assertDoesNotExist()
+
+        // 3. Pill is updated
+        composeRule.onNodeWithText("🔒 Lacrada no tempo").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Nota lacrada no tempo. Toque para alterar ou remover.").assertIsDisplayed()
+
+        // 4. Save entry passes non-null lockedUntil
+        composeRule.onNodeWithTag("fio-home-save-button").performClick()
+        assertNotNull(savedLockedUntil)
+    }
+
+    @Test
+    fun homeScreenContentEphemeralTriggerFlowSelectsDurationAndUpdatesPill() {
+        var savedExpiresAt: Instant? = null
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                HomeScreenContent(
+                    state = FioUiState(draftText = "Nota passageira"),
+                    padding = PaddingValues(0.dp),
+                    onDraftChanged = {},
+                    onSaveEntry = { _, _, expiresAt -> savedExpiresAt = expiresAt },
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("⏳ Validade...").assertIsDisplayed()
+
+        // 1. Open ephemeral dialog
+        composeRule.onNodeWithTag("fio-ephemeral-trigger").performClick()
+        composeRule.onNodeWithTag("fio-ephemeral-dialog").assertIsDisplayed()
+
+        // 2. Select 7 days preset and confirm
+        composeRule.onNodeWithTag("fio-ephemeral-chip-7").performClick()
+        composeRule.onNodeWithTag("fio-ephemeral-confirm-button").performClick()
+        composeRule.onNodeWithTag("fio-ephemeral-dialog").assertDoesNotExist()
+
+        // 3. Pill is updated
+        composeRule.onNodeWithText("⏳ Nota efêmera").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Nota efêmera ativa. Toque para alterar ou tornar permanente.").assertIsDisplayed()
+
+        // 4. Save entry passes non-null expiresAt
+        composeRule.onNodeWithTag("fio-home-save-button").performClick()
+        assertNotNull(savedExpiresAt)
     }
 }
