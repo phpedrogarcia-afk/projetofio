@@ -1,6 +1,15 @@
 package com.projetofio.app.ui
 
 import com.projetofio.app.domain.Entry
+import com.projetofio.app.ui.profile.calculateProfileMetrics
+import com.projetofio.app.ui.profile.profileAvatarDescription
+import com.projetofio.app.ui.profile.profileEditButtonDescription
+import com.projetofio.app.ui.profile.profileEphemeralEntriesDescription
+import com.projetofio.app.ui.profile.profileFavoriteEntriesDescription
+import com.projetofio.app.ui.profile.profileJourneyStartDescription
+import com.projetofio.app.ui.profile.profileLockedEntriesDescription
+import com.projetofio.app.ui.profile.profilePinnedEntriesDescription
+import com.projetofio.app.ui.profile.profileTotalEntriesDescription
 import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -51,11 +60,18 @@ class ProfileAndUniverseMetricsTest {
         val lockedCount = entries.count { it.isLocked(now) }
         val ephemeralCount = entries.count { it.expiresAt != null && !it.isExpired(now) }
 
+        val metrics = calculateProfileMetrics(entries, now)
+
         assertEquals(9, totalEntries)
+        assertEquals(9, metrics.totalEntries)
         assertEquals(2, pinnedCount)
+        assertEquals(2, metrics.pinnedCount)
         assertEquals(2, favoriteCount)
+        assertEquals(2, metrics.favoriteCount)
         assertEquals(2, lockedCount) // e5 and e9 (e6 is past lock, so it's open)
+        assertEquals(2, metrics.lockedCount)
         assertEquals(2, ephemeralCount) // e7 and e9 (e8 is expired)
+        assertEquals(2, metrics.ephemeralCount)
     }
 
     @Test
@@ -99,5 +115,33 @@ class ProfileAndUniverseMetricsTest {
         // After expiry
         assertTrue(ephemeralEntry.isExpired(now.plusSeconds(3601)))
         assertFalse(ephemeralEntry.expiresAt != null && !ephemeralEntry.isExpired(now.plusSeconds(3601)))
+    }
+
+    @Test
+    fun `profile semantic descriptions format clearly for TalkBack`() {
+        assertEquals("Selo pessoal de Pedro Garcia", profileAvatarDescription(isConfigured = true, fullName = "Pedro Garcia"))
+        assertEquals("Selo pessoal de Você", profileAvatarDescription(isConfigured = false, fullName = null))
+        assertEquals("Selo pessoal de Você", profileAvatarDescription(isConfigured = true, fullName = ""))
+
+        assertEquals("Editar perfil do usuário", profileEditButtonDescription(isConfigured = true))
+        assertEquals("Completar perfil do usuário", profileEditButtonDescription(isConfigured = false))
+
+        assertEquals("Total de fios guardados: 12", profileTotalEntriesDescription(12))
+        assertEquals("Memórias fixadas no topo: 3", profilePinnedEntriesDescription(3))
+        assertEquals("Memórias favoritas: 5", profileFavoriteEntriesDescription(5))
+        assertEquals("Memórias lacradas no tempo: 2", profileLockedEntriesDescription(2))
+        assertEquals("Notas efêmeras ativas: 4", profileEphemeralEntriesDescription(4))
+        assertEquals("Início da jornada: 28 de setembro de 2026", profileJourneyStartDescription("28 de setembro de 2026"))
+    }
+
+    @Test
+    fun `calculateProfileMetrics handles empty list safely without gamification`() {
+        val emptyMetrics = calculateProfileMetrics(emptyList(), now)
+
+        assertEquals(0, emptyMetrics.totalEntries)
+        assertEquals(0, emptyMetrics.pinnedCount)
+        assertEquals(0, emptyMetrics.favoriteCount)
+        assertEquals(0, emptyMetrics.lockedCount)
+        assertEquals(0, emptyMetrics.ephemeralCount)
     }
 }

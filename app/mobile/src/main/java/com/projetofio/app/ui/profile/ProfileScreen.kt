@@ -94,11 +94,7 @@ internal fun ProfileScreen(
     }
 
     val now = remember { java.time.Instant.now() }
-    val totalEntries = state.entries.size
-    val pinnedCount = state.entries.count { it.isPinned }
-    val favoriteCount = state.entries.count { it.isFavorite }
-    val lockedCount = state.entries.count { it.isLocked(now) }
-    val ephemeralCount = state.entries.count { it.expiresAt != null && !it.isExpired(now) }
+    val metrics = remember(state.entries, now) { calculateProfileMetrics(state.entries, now) }
     val isConfigured = profile != null && profile.firstName.isNotBlank()
 
     Column(
@@ -144,7 +140,7 @@ internal fun ProfileScreen(
         Box(
             modifier = Modifier
                 .size(110.dp)
-                .semantics { contentDescription = "Selo pessoal de ${if (isConfigured) profile?.fullName else "Você"}" },
+                .semantics { contentDescription = profileAvatarDescription(isConfigured, profile?.fullName) },
             contentAlignment = Alignment.Center,
         ) {
             if (cosmic) {
@@ -313,7 +309,7 @@ internal fun ProfileScreen(
                 // Metric 1: Total memories
                 Row(
                     modifier = Modifier.fillMaxWidth().semantics {
-                        contentDescription = "Total de fios guardados: $totalEntries"
+                        contentDescription = profileTotalEntriesDescription(metrics.totalEntries)
                     },
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -324,17 +320,17 @@ internal fun ProfileScreen(
                         color = if (cosmic) CosmicOnBackground else SerenoPaperCream,
                     )
                     Text(
-                        text = "$totalEntries",
+                        text = "${metrics.totalEntries}",
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         color = if (cosmic) CosmicGoldSoft else SerenoAmberDim,
                     )
                 }
 
-                if (pinnedCount > 0) {
+                if (metrics.pinnedCount > 0) {
                     Spacer(Modifier.height(FioSpace.s3))
                     Row(
                         modifier = Modifier.fillMaxWidth().semantics {
-                            contentDescription = "Memórias fixadas no topo: $pinnedCount"
+                            contentDescription = profilePinnedEntriesDescription(metrics.pinnedCount)
                         },
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -345,18 +341,18 @@ internal fun ProfileScreen(
                             color = if (cosmic) CosmicOnBackground else SerenoPaperCream,
                         )
                         Text(
-                            text = "$pinnedCount",
+                            text = "${metrics.pinnedCount}",
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                             color = if (cosmic) CosmicGoldSoft else SerenoAmberDim,
                         )
                     }
                 }
 
-                if (favoriteCount > 0) {
+                if (metrics.favoriteCount > 0) {
                     Spacer(Modifier.height(FioSpace.s3))
                     Row(
                         modifier = Modifier.fillMaxWidth().semantics {
-                            contentDescription = "Memórias favoritas: $favoriteCount"
+                            contentDescription = profileFavoriteEntriesDescription(metrics.favoriteCount)
                         },
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -367,18 +363,18 @@ internal fun ProfileScreen(
                             color = if (cosmic) CosmicOnBackground else SerenoPaperCream,
                         )
                         Text(
-                            text = "$favoriteCount",
+                            text = "${metrics.favoriteCount}",
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                             color = if (cosmic) CosmicGoldSoft else SerenoAmberDim,
                         )
                     }
                 }
 
-                if (lockedCount > 0) {
+                if (metrics.lockedCount > 0) {
                     Spacer(Modifier.height(FioSpace.s3))
                     Row(
                         modifier = Modifier.fillMaxWidth().semantics {
-                            contentDescription = "Memórias lacradas no tempo: $lockedCount"
+                            contentDescription = profileLockedEntriesDescription(metrics.lockedCount)
                         },
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -389,18 +385,18 @@ internal fun ProfileScreen(
                             color = if (cosmic) CosmicOnBackground else SerenoPaperCream,
                         )
                         Text(
-                            text = "$lockedCount",
+                            text = "${metrics.lockedCount}",
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                             color = if (cosmic) CosmicGoldSoft else SerenoAmberDim,
                         )
                     }
                 }
 
-                if (ephemeralCount > 0) {
+                if (metrics.ephemeralCount > 0) {
                     Spacer(Modifier.height(FioSpace.s3))
                     Row(
                         modifier = Modifier.fillMaxWidth().semantics {
-                            contentDescription = "Notas efêmeras ativas: $ephemeralCount"
+                            contentDescription = profileEphemeralEntriesDescription(metrics.ephemeralCount)
                         },
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -411,7 +407,7 @@ internal fun ProfileScreen(
                             color = if (cosmic) CosmicOnBackground else SerenoPaperCream,
                         )
                         Text(
-                            text = "$ephemeralCount",
+                            text = "${metrics.ephemeralCount}",
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                             color = if (cosmic) CosmicGoldSoft else SerenoAmberDim,
                         )
@@ -423,7 +419,7 @@ internal fun ProfileScreen(
                     // Start date
                     Row(
                         modifier = Modifier.fillMaxWidth().semantics {
-                            contentDescription = "Início da jornada: $startDateFormatted"
+                            contentDescription = profileJourneyStartDescription(startDateFormatted)
                         },
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -480,7 +476,7 @@ internal fun ProfileScreen(
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
                 .semantics {
-                    contentDescription = if (isConfigured) "Editar perfil do usuário" else "Completar perfil do usuário"
+                    contentDescription = profileEditButtonDescription(isConfigured)
                 },
         ) {
             Text(
