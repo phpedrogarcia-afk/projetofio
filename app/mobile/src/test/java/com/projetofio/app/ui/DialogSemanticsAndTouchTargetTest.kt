@@ -158,4 +158,18 @@ class DialogSemanticsAndTouchTargetTest {
             rollbackBatchDismissDescription(),
         )
     }
+
+    @Test
+    fun neverReturnDialogDescriptionsDistinctlySignalPermanentExclusion() {
+        assertEquals("Não devolver esta nota novamente", neverReturnButtonDescription())
+        assertEquals("Não devolver esta nota novamente?", neverReturnDialogTitleDescription())
+        assertEquals(
+            "Confirmar que esta nota não deve voltar novamente",
+            neverReturnConfirmDescription(),
+        )
+        assertEquals(
+            "Cancelar e permitir que a nota possa voltar no futuro",
+            neverReturnDismissDescription(),
+        )
+    }
 }

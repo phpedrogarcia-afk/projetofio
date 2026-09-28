@@ -574,7 +574,12 @@ private fun ReturnsSettingsPage(
             item {
                 OutlinedButton(
                     onClick = { onOpenPendingReturn(id) },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .semantics {
+                            contentDescription = openPendingReturnButtonDescription()
+                        },
                 ) { Text("Abrir lembrança disponível") }
             }
         }
@@ -910,11 +915,7 @@ private fun appLockSummary(mode: AppLockMode): String = when (mode) {
     AppLockMode.FIVE_MINUTES -> "O Fio pede após 5 minutos fora do app."
 }
 
-private fun returnsSummary(state: ReturnConsentState): String = when (state) {
-    ReturnConsentState.NOT_CONFIGURED -> "Desativadas — nenhuma notificação será enviada."
-    ReturnConsentState.ENABLED -> "Ativas — uma lembrança antiga pode voltar de vez em quando."
-    ReturnConsentState.PAUSED -> "Pausadas — nenhuma nova lembrança será avisada."
-}
+private fun returnsSummary(state: ReturnConsentState): String = returnConsentSummary(state)
 
 @Composable
 private fun DeletedRow(entry: Entry, onRecover: () -> Unit, onPurge: () -> Unit) {
@@ -986,10 +987,8 @@ internal fun formatPurgeCountdown(entry: Entry, now: Instant = Instant.now()): S
 }
 
 
-private fun quietHoursSentence(startMinute: Int, endMinute: Int): String {
-    fun fmt(m: Int): String = "${(m / 60) % 24}h${(m % 60).let { if (it == 0) "00" else String.format(Locale.ROOT, "%02d", it) }}"
-    return "sem avisos das ${fmt(startMinute)} às ${fmt(endMinute)}"
-}
+private fun quietHoursSentence(startMinute: Int, endMinute: Int): String =
+    formatQuietHoursSentence(startMinute, endMinute)
 
 internal fun displayImportDate(instant: java.time.Instant, zone: String): String {
     val zoneId = runCatching { ZoneId.of(zone) }.getOrDefault(ZoneId.of("UTC"))
