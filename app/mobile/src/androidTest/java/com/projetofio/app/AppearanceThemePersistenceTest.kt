@@ -28,4 +28,27 @@ class AppearanceThemePersistenceTest {
 
         assertEquals(FioVisualTheme.CEU_NOTURNO, AppearanceThemeStore(context).load())
     }
+
+    @Test
+    fun defaultThemeIsSerenoWhenNoPreferenceSaved() {
+        assertEquals(FioVisualTheme.SERENO, AppearanceThemeStore(context).load())
+    }
+
+    @Test
+    fun unknownPreferenceFallsBackSafelyToSereno() {
+        context.getSharedPreferences(AppearanceThemeStore.PREFERENCES_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putString(AppearanceThemeStore.THEME_KEY, "NON_EXISTENT_THEME")
+            .commit()
+
+        assertEquals(FioVisualTheme.SERENO, AppearanceThemeStore(context).load())
+    }
+
+    @Test
+    fun savingSerenoExplicitlyPersistsSereno() {
+        AppearanceThemeStore(context).save(FioVisualTheme.SERENO)
+
+        assertEquals(FioVisualTheme.SERENO, AppearanceThemeStore(context).load())
+    }
 }
+
