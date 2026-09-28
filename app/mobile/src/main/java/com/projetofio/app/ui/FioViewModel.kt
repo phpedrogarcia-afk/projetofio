@@ -123,7 +123,7 @@ class FioViewModel(
         viewModelScope.launch {
             searchTermsFlow.drop(1).debounce(300).distinctUntilChanged().collect { terms ->
                 if (search == null) {
-                    mutableState.update { it.copy(searchTerms = terms) }
+                    mutableState.update { it.copy(searchTerms = terms, searchLoading = false) }
                     return@collect
                 }
                 mutableState.update { it.copy(searchTerms = terms, searchError = null) }
@@ -158,8 +158,23 @@ class FioViewModel(
 
     /** Search contract: the query is runtime-only — never persisted, logged, or sent anywhere. */
     fun onSearchChanged(terms: String) {
-        mutableState.update { it.copy(searchTerms = terms, searchResult = null, searchLoading = terms.isNotBlank(), searchError = null) }
+        mutableState.update {
+            it.copy(
+                searchTerms = terms,
+                searchResult = null,
+                searchLoading = search != null && terms.isNotBlank(),
+                searchError = null,
+            )
+        }
         searchTermsFlow.value = terms
+    }
+
+    /**
+     * Search contract: the query is runtime-only — never persisted, logged, or sent anywhere.
+     * Clears the active search query and immediately resets search state.
+     */
+    fun clearSearch() {
+        onSearchChanged("")
     }
 
     /** ADR-014: the save confirmation is restrained — hide it after it was
