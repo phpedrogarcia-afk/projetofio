@@ -9,6 +9,8 @@ import com.projetofio.app.crypto.ContentKeyProvider
 import com.projetofio.app.domain.AgeBucket
 import com.projetofio.app.domain.Entry
 import com.projetofio.app.domain.EntrySource
+import com.projetofio.app.domain.Draft
+import com.projetofio.app.domain.EntryObservation
 import com.projetofio.app.domain.ImportBatch
 import com.projetofio.app.domain.ImportBatchStatus
 import com.projetofio.app.domain.ImportCommit
@@ -26,6 +28,8 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -137,6 +141,69 @@ class M3RepositoryContractTest {
         assertEquals(1, repository.observeActiveEntries().first().size)
     }
 
+    @Test
+    fun permanentPurgeCascadesObservationsAndReturnsAndDecrementsEncryptedRecordCount() = runBlocking {
+        // Initial state: empty database has 0 encrypted records
+        assertEquals(0, database.fioDao().encryptedRecordCount())
+
+        val entry = Entry(
+            id = "cascade-entry-1",
+            createdAt = committedAt,
+            originalCreatedAt = committedAt,
+            originalTimeZone = "Z",
+            updatedAt = committedAt,
+            content = "Entry destined for cascade purge test",
+        )
+        repository.insertEntryAndClearDraft(entry)
+        assertEquals(1, database.fioDao().encryptedRecordCount())
+
+        val obs = EntryObservation(
+            id = "cascade-obs-1",
+            entryId = entry.id,
+            createdAt = committedAt.plusSeconds(60),
+            content = "Nota de retorno vinculada",
+        )
+        repository.addObservation(obs)
+        assertEquals(2, database.fioDao().encryptedRecordCount())
+        assertEquals(1, repository.loadObservations(entry.id).size)
+
+        repository.insertReturnIfNoPending(
+            ReturnAttempt(
+                id = "cascade-return-1",
+                entryId = entry.id,
+                state = ReturnState.SCHEDULED,
+                createdAt = committedAt,
+                windowStart = committedAt,
+                windowEnd = committedAt.plusSeconds(3600),
+                ageBucket = AgeBucket.DAYS_30_89,
+            ),
+        )
+        assertEquals(1, database.fioDao().loadReturnsForEntry(entry.id).size)
+
+        // Cannot purge active entry directly (fail-closed)
+        try {
+            repository.purgeEntry(entry.id)
+            fail("Expected IllegalStateException when purging active entry")
+        } catch (e: IllegalStateException) {
+            assertTrue(e.message?.contains("Only a deleted entry can be permanently purged") == true)
+        }
+
+        // Soft delete first
+        val now = committedAt.toEpochMilli()
+        val purgeAfter = committedAt.plusSeconds(30L * 86400).toEpochMilli()
+        repository.deleteEntry(entry.id, now, purgeAfter)
+
+        // Still encrypted records exist while in trash
+        assertEquals(2, database.fioDao().encryptedRecordCount())
+
+        // Permanently purge
+        repository.purgeEntry(entry.id)
+
+        // Confirm entry, observations, and returns are permanently gone via CASCADE
+        assertEquals(0, repository.loadObservations(entry.id).size)
+        assertEquals(0, database.fioDao().loadReturnsForEntry(entry.id).size)
+        assertEquals(0, database.fioDao().encryptedRecordCount())
+    }
 
     private fun imported(id: String, content: String, fingerprint: String) = Entry(
         id = id,
