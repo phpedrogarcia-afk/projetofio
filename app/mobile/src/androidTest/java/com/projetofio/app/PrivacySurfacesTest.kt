@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -137,6 +138,49 @@ class PrivacySurfacesTest {
 
         composeRule.onNodeWithTag("fio-privacy-cover").assertIsDisplayed()
         composeRule.onNodeWithText("Fio").assertIsDisplayed()
+    }
+
+    @Test
+    fun privacyCoverHasExplicitTalkBackAccessibilityDescription() {
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                PrivacyCover()
+            }
+        }
+
+        composeRule.onNodeWithContentDescription("Fio. Tela de proteção de privacidade.").assertIsDisplayed()
+    }
+
+    @Test
+    fun safeOpenFailureSupportsCosmicTheme() {
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.CEU_NOTURNO) {
+                SafeOpenFailure()
+            }
+        }
+
+        composeRule.onNodeWithTag("fio-safe-open-failure").assertIsDisplayed()
+        composeRule.onNodeWithText("Fio").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Fio. Os dados locais não puderam ser abertos com segurança. Nada foi apagado. Feche o Fio e tente novamente.").assertIsDisplayed()
+    }
+
+    @Test
+    fun lockedScreenCosmicThemeRendersWithProperControls() {
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.CEU_NOTURNO) {
+                LockedScreen(
+                    authenticationAvailable = true,
+                    onUnlock = {},
+                    onDisableUnavailableLock = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("fio-locked-screen").assertIsDisplayed()
+        composeRule.onNodeWithTag("fio-locked-unlock-button")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .assertIsEnabled()
     }
 }
 
