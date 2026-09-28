@@ -11,6 +11,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
+import androidx.work.ListenableWorker
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
@@ -59,11 +60,20 @@ class TimeReturnWorker(
         val graph = (applicationContext as FioApplication).graph
         return runCatching { graph.timeReturns.reconcile() }
             .fold(
-                onSuccess = { Result.success() },
-                onFailure = { if (runAttemptCount < 3) Result.retry() else Result.failure() },
+                onSuccess = { resolveWorkerResult(isSuccess = true, runAttemptCount = runAttemptCount) },
+                onFailure = { resolveWorkerResult(isSuccess = false, runAttemptCount = runAttemptCount) },
             )
     }
 }
+
+internal fun resolveWorkerResult(isSuccess: Boolean, runAttemptCount: Int): ListenableWorker.Result =
+    if (isSuccess) {
+        ListenableWorker.Result.success()
+    } else if (runAttemptCount < 3) {
+        ListenableWorker.Result.retry()
+    } else {
+        ListenableWorker.Result.failure()
+    }
 
 class AndroidReturnNotifications(
     private val context: Context,

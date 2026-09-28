@@ -7,6 +7,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import androidx.work.ListenableWorker
 import com.projetofio.app.MainActivity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -165,5 +166,21 @@ class AndroidReturnNotificationsTest {
         // 15 minutes in past -> coerced to 0 ms (never negative)
         val past = now.minusSeconds(900)
         assertEquals(0L, calculateScheduleDelayMillis(past, now))
+    }
+
+    @Test
+    fun resolveWorkerResultFollowsRetryPolicy() {
+        // Success always yields success result
+        assertEquals(ListenableWorker.Result.success(), resolveWorkerResult(isSuccess = true, runAttemptCount = 0))
+        assertEquals(ListenableWorker.Result.success(), resolveWorkerResult(isSuccess = true, runAttemptCount = 5))
+
+        // Failure with attempt < 3 yields retry
+        assertEquals(ListenableWorker.Result.retry(), resolveWorkerResult(isSuccess = false, runAttemptCount = 0))
+        assertEquals(ListenableWorker.Result.retry(), resolveWorkerResult(isSuccess = false, runAttemptCount = 1))
+        assertEquals(ListenableWorker.Result.retry(), resolveWorkerResult(isSuccess = false, runAttemptCount = 2))
+
+        // Failure with attempt >= 3 yields final failure
+        assertEquals(ListenableWorker.Result.failure(), resolveWorkerResult(isSuccess = false, runAttemptCount = 3))
+        assertEquals(ListenableWorker.Result.failure(), resolveWorkerResult(isSuccess = false, runAttemptCount = 4))
     }
 }

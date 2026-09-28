@@ -175,6 +175,77 @@ class TimeReturnsServiceTest {
         assertEquals(ReturnCancelReason.INELIGIBLE, attempt.cancelReason)
     }
 
+    @Test
+    fun reconcileAfterRebootExpiresAttemptIfWindowPassed() = runBlocking {
+        val fixture = fixture(canNotify = true)
+        val entry = oldEntry()
+        fixture.repository.active.value = listOf(entry)
+        fixture.service.enableReturns()
+        fixture.service.reconcile()
+        val pendingId = checkNotNull(fixture.service.pendingReturnId())
+
+        // Simulate time passing (e.g. device rebooted after delivery window expired)
+        val attempt = fixture.repository.history.first { it.id == pendingId }
+        val expiredAttempt = attempt.copy(
+            windowStart = now.minusSeconds(120),
+            windowEnd = now.minusSeconds(60),
+            scheduledAt = now.minusSeconds(120),
+        )
+        fixture.repository.updateReturn(expiredAttempt)
+
+        fixture.service.reconcile()
+
+        val updated = fixture.repository.history.first { it.id == pendingId }
+        assertEquals(ReturnState.EXPIRED, updated.state)
+        assertTrue(pendingId in fixture.notifications.cancelled)
+        assertTrue(fixture.scheduler.cancelCalls > 0)
+    }
+
+    @Test
+    fun reconcileCancelsPendingReturnIfEntrySoftDeleted() = runBlocking {
+        val fixture = fixture(canNotify = true)
+        val entry = oldEntry()
+        fixture.repository.active.value = listOf(entry)
+        fixture.service.enableReturns()
+        fixture.service.reconcile()
+        val pendingId = checkNotNull(fixture.service.pendingReturnId())
+
+        // Entry is soft-deleted while return was scheduled (Invariant I-12: deletedAt <=> purgeAfter)
+        fixture.repository.active.value = listOf(
+            entry.copy(
+                deletedAt = now.minusSeconds(30),
+                purgeAfter = now.plusSeconds(30L * 86_400),
+            ),
+        )
+        fixture.service.reconcile()
+
+        val updated = fixture.repository.history.first { it.id == pendingId }
+        assertEquals(ReturnState.CANCELLED, updated.state)
+        assertEquals(ReturnCancelReason.INELIGIBLE, updated.cancelReason)
+        assertTrue(pendingId in fixture.notifications.cancelled)
+        assertNull(fixture.service.pendingReturnId())
+    }
+
+    @Test
+    fun reconcileCancelsPendingReturnIfEntryReturnModeBecomesNever() = runBlocking {
+        val fixture = fixture(canNotify = true)
+        val entry = oldEntry()
+        fixture.repository.active.value = listOf(entry)
+        fixture.service.enableReturns()
+        fixture.service.reconcile()
+        val pendingId = checkNotNull(fixture.service.pendingReturnId())
+
+        // Entry return mode is changed to NEVER externally
+        fixture.repository.active.value = listOf(entry.copy(returnMode = ReturnMode.NEVER))
+        fixture.service.reconcile()
+
+        val updated = fixture.repository.history.first { it.id == pendingId }
+        assertEquals(ReturnState.CANCELLED, updated.state)
+        assertEquals(ReturnCancelReason.INELIGIBLE, updated.cancelReason)
+        assertTrue(pendingId in fixture.notifications.cancelled)
+        assertNull(fixture.service.pendingReturnId())
+    }
+
     private fun fixture(enabled: Boolean = true, canNotify: Boolean = true): Fixture {
         val repository = MemoryRepositories()
         val scheduler = RecordingScheduler()
