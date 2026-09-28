@@ -22,6 +22,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -65,6 +66,7 @@ import com.projetofio.app.ui.theme.cosmic.CosmicOrnament as CosmicOrnamentType
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.Instant
+import java.time.temporal.ChronoUnit
 import java.time.ZoneId
 import java.util.Locale
 
@@ -741,6 +743,10 @@ private fun DeletedSettingsPage(
                 onRecover = { onRecover(entry.id) },
                 onPurge = { onPurge(entry) },
             )
+            HorizontalDivider(
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                thickness = 0.5.dp,
+            )
         }
     }
 }
@@ -832,19 +838,70 @@ private fun returnsSummary(state: ReturnConsentState): String = when (state) {
 
 @Composable
 private fun DeletedRow(entry: Entry, onRecover: () -> Unit, onPurge: () -> Unit) {
+    val countdown = formatPurgeCountdown(entry)
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = FioSpace.s3),
+            .padding(vertical = FioSpace.s3)
+            .semantics(mergeDescendants = true) {
+                contentDescription = "Nota excluída de ${displayDate(entry)}. $countdown. Conteúdo: ${entry.content.take(80)}"
+            },
     ) {
-        Text(displayDate(entry), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(entry.content, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = FioSpace.s1))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                displayDate(entry),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (countdown.isNotEmpty()) {
+                Text(
+                    text = countdown,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.error.copy(alpha = 0.85f),
+                )
+            }
+        }
+        Text(
+            entry.content,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = FioSpace.s1),
+        )
         Row(horizontalArrangement = Arrangement.spacedBy(FioSpace.s2)) {
-            TextButton(onClick = onRecover, modifier = Modifier.heightIn(min = 48.dp)) { Text("Recuperar", fontSize = 13.sp) }
-            TextButton(onClick = onPurge, modifier = Modifier.heightIn(min = 48.dp)) {
+            TextButton(
+                onClick = onRecover,
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .semantics { contentDescription = "Recuperar esta nota para o Arquivo" },
+            ) { Text("Recuperar", fontSize = 13.sp) }
+            TextButton(
+                onClick = onPurge,
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .semantics { contentDescription = "Excluir esta nota para sempre agora" },
+            ) {
                 Text("Excluir para sempre", fontSize = 13.sp, color = MaterialTheme.colorScheme.error)
             }
         }
+    }
+}
+
+internal fun formatPurgeCountdown(entry: Entry, now: Instant = Instant.now()): String {
+    val purgeAfter = entry.purgeAfter ?: return ""
+    val days = ChronoUnit.DAYS.between(now, purgeAfter).coerceAtLeast(0)
+    val retentionText = when {
+        days <= 0L -> "Exclusão definitiva hoje"
+        days == 1L -> "Exclusão definitiva em 1 dia"
+        else -> "Exclusão definitiva em $days dias"
+    }
+    return if (entry.expiresAt != null && entry.isExpired(now)) {
+        "Nota efêmera expirada · $retentionText"
+    } else {
+        retentionText
     }
 }
 
