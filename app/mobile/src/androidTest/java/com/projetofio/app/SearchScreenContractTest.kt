@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.projetofio.app.domain.Entry
@@ -26,6 +27,7 @@ import com.projetofio.app.ui.searchFieldClearButtonDescription
 import com.projetofio.app.ui.searchHitRowDescription
 import com.projetofio.app.ui.searchHitsCountSummary
 import com.projetofio.app.ui.searchReturnedCountLabel
+import com.projetofio.app.ui.searchScreenTitleDescription
 import com.projetofio.app.ui.searchSealedCountSummary
 import com.projetofio.app.ui.searchSettingsButtonDescription
 import com.projetofio.app.ui.searchSuggestionClickLabel
@@ -668,6 +670,144 @@ class SearchScreenContractTest {
             .performClick()
 
         assertEquals("gratidão", selectedTag)
+    }
+
+    @Test
+    fun searchScreenContentSingleSealedNoteDisplaysSingularNotice() {
+        val query = SearchQuery(terms = "confidencial")
+        val result = SearchResult(
+            query = query,
+            hits = emptyList(),
+            totalMatched = 0,
+            sealedCount = 1,
+            elapsedMillis = 3,
+        )
+        val state = FioUiState(
+            searchTerms = "confidencial",
+            searchLoading = false,
+            searchResult = result,
+        )
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                SearchScreenContent(
+                    state = state,
+                    onSearchChanged = {},
+                    onOpenSettings = {},
+                    onOpenHit = {},
+                )
+            }
+        }
+
+        // Must display singular notice "1 nota selada permaneceu oculta." (Invariant I-18)
+        composeRule.onNodeWithTag("fio-search-sealed-notice").assertIsDisplayed()
+        composeRule.onNodeWithText("1 nota selada permaneceu oculta.").assertIsDisplayed()
+    }
+
+    @Test
+    fun searchScreenContentSingleHitDisplaysSingularCountSummary() {
+        val entry = Entry(
+            id = "single-hit-1",
+            createdAt = Instant.parse("2026-05-10T10:00:00Z"),
+            originalCreatedAt = Instant.parse("2026-05-10T10:00:00Z"),
+            originalTimeZone = "UTC",
+            updatedAt = Instant.parse("2026-05-10T10:00:00Z"),
+            content = "Única memória encontrada.",
+        )
+        val query = SearchQuery(terms = "única")
+        val result = SearchResult(
+            query = query,
+            hits = listOf(
+                SearchHit(
+                    entry = entry,
+                    matchedSnippet = "Única memória encontrada.",
+                    matchedAtOriginalDate = entry.createdAt,
+                    returnedCount = 0,
+                    lastReturnedAt = null,
+                ),
+            ),
+            totalMatched = 1,
+            sealedCount = 0,
+            elapsedMillis = 4,
+        )
+        val state = FioUiState(
+            searchTerms = "única",
+            searchLoading = false,
+            searchResult = result,
+        )
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                SearchScreenContent(
+                    state = state,
+                    onSearchChanged = {},
+                    onOpenSettings = {},
+                    onOpenHit = {},
+                )
+            }
+        }
+
+        // Must display singular count summary "1 resultado"
+        composeRule.onNodeWithTag("fio-search-results-count").assertIsDisplayed()
+        composeRule.onNodeWithText("1 resultado").assertIsDisplayed()
+    }
+
+    @Test
+    fun searchScreenContentTypingInSearchFieldInvokesOnSearchChanged() {
+        var currentTerms = ""
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                SearchScreenContent(
+                    state = FioUiState(searchTerms = currentTerms),
+                    onSearchChanged = { currentTerms = it },
+                    onOpenSettings = {},
+                    onOpenHit = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("fio-search-field")
+            .assertIsDisplayed()
+            .performTextInput("nostalgia")
+
+        assertEquals("nostalgia", currentTerms)
+    }
+
+    @Test
+    fun searchScreenTitleDisplaysHeadingAndTalkBackSemantics() {
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                SearchScreenContent(
+                    state = FioUiState(),
+                    onSearchChanged = {},
+                    onOpenSettings = {},
+                    onOpenHit = {},
+                )
+            }
+        }
+
+        // Title has heading and semantic description "Encontrar"
+        composeRule.onNodeWithTag("fio-search-title").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(searchScreenTitleDescription()).assertIsDisplayed()
+    }
+
+    @Test
+    fun suggestionChipExposesA11yClickLabelInCosmicTheme() {
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.CEU_NOTURNO) {
+                SuggestionChip(
+                    tag = "sonhos",
+                    onClick = {},
+                )
+            }
+        }
+
+        val expectedDescription = searchSuggestionClickLabel("sonhos")
+        composeRule.onNodeWithContentDescription(expectedDescription)
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .assertIsEnabled()
     }
 }
 
