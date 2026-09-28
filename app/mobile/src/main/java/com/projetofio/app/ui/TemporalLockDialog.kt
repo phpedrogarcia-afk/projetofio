@@ -43,27 +43,28 @@ internal fun TemporalLockDialog(
     expiresAt: Instant? = null,
     onDismiss: () -> Unit,
     onSelect: (Instant?) -> Unit,
+    zoneId: ZoneId = ZoneId.systemDefault(),
+    today: LocalDate = LocalDate.now(zoneId),
 ) {
     var selectedDaysAhead by remember { mutableStateOf<Long?>(30L) }
     var customDate by remember { mutableStateOf<LocalDate?>(null) }
     var showDatePicker by remember { mutableStateOf(false) }
 
-    val today = LocalDate.now()
-    val chosenDate = customDate ?: today.plusDays(selectedDaysAhead ?: 30L)
+    val chosenDate = customDate ?: calculatePresetLockDate(today, selectedDaysAhead ?: 30L)
     val formatter = DateTimeFormatter.ofPattern("d 'de' MMMM 'de' yyyy", Locale.forLanguageTag("pt-BR"))
-    val chosenInstant = chosenDate.atStartOfDay(ZoneId.systemDefault()).toInstant()
-    val isBeforeExpiration = expiresAt == null || chosenInstant.isBefore(expiresAt)
-    val isFuture = chosenDate.isAfter(today) && isBeforeExpiration
+    val chosenInstant = calculateLockInstant(chosenDate, zoneId)
+    val isBeforeExpiration = validateTemporalLockAgainstExpiration(chosenInstant, expiresAt)
+    val isFuture = isLockDateValid(chosenDate, today, expiresAt, zoneId)
 
     if (showDatePicker) {
-        val initialDate = customDate ?: today.plusDays(30L)
+        val initialDate = customDate ?: calculatePresetLockDate(today, 30L)
         val datePickerState = rememberDatePickerState(
             initialSelectedDateMillis = datePickerMillis(initialDate),
         )
         val selectedPickerDate = datePickerState.selectedDateMillis?.let(::datePickerDate)
-        val selectedPickerInstant = selectedPickerDate?.atStartOfDay(ZoneId.systemDefault())?.toInstant()
-        val isPickerBeforeExpiration = expiresAt == null || (selectedPickerInstant != null && selectedPickerInstant.isBefore(expiresAt))
-        val isPickerDateFuture = selectedPickerDate?.isAfter(today) == true && isPickerBeforeExpiration
+        val selectedPickerInstant = selectedPickerDate?.let { calculateLockInstant(it, zoneId) }
+        val isPickerBeforeExpiration = expiresAt == null || (selectedPickerInstant != null && validateTemporalLockAgainstExpiration(selectedPickerInstant, expiresAt))
+        val isPickerDateFuture = selectedPickerDate != null && isLockDateValid(selectedPickerDate, today, expiresAt, zoneId)
 
         DatePickerDialog(
             onDismissRequest = { showDatePicker = false },
@@ -215,7 +216,7 @@ internal fun TemporalLockDialog(
         confirmButton = {
             TextButton(
                 onClick = {
-                    val instant = chosenDate.atStartOfDay(ZoneId.systemDefault()).toInstant()
+                    val instant = calculateLockInstant(chosenDate, zoneId)
                     onSelect(instant)
                 },
                 enabled = isFuture,
@@ -255,4 +256,25 @@ internal fun TemporalLockDialog(
  */
 internal fun validateTemporalLockAgainstExpiration(lockInstant: Instant, expiresAt: Instant?): Boolean =
     expiresAt == null || lockInstant.isBefore(expiresAt)
+
+internal fun calculateLockInstant(date: LocalDate, zoneId: ZoneId): Instant =
+    date.atStartOfDay(zoneId).toInstant()
+
+internal fun formatLockDate(date: LocalDate, locale: Locale = Locale.forLanguageTag("pt-BR")): String =
+    DateTimeFormatter.ofPattern("d 'de' MMMM 'de' yyyy", locale).format(date)
+
+internal fun isLockDateValid(
+    chosenDate: LocalDate,
+    today: LocalDate,
+    expiresAt: Instant?,
+    zoneId: ZoneId,
+): Boolean {
+    if (!chosenDate.isAfter(today)) return false
+    val instant = calculateLockInstant(chosenDate, zoneId)
+    return validateTemporalLockAgainstExpiration(instant, expiresAt)
+}
+
+internal fun calculatePresetLockDate(today: LocalDate, daysAhead: Long): LocalDate =
+    today.plusDays(daysAhead)
+
 

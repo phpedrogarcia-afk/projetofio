@@ -2,6 +2,7 @@ package com.projetofio.app.ui
 
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -64,4 +65,74 @@ class TemporalLockAndEphemeralValidationTest {
 
         assertEquals(originalDate, parsedDate)
     }
+
+    @Test
+    fun calculateLockInstantCorrectlyAnchorsToStartOfDayAcrossTimeZones() {
+        val date = LocalDate.of(2027, 4, 15)
+        val utcZone = ZoneOffset.UTC
+        val spZone = java.time.ZoneId.of("America/Sao_Paulo")
+        val tokyoZone = java.time.ZoneId.of("Asia/Tokyo")
+
+        val utcInstant = calculateLockInstant(date, utcZone)
+        val spInstant = calculateLockInstant(date, spZone)
+        val tokyoInstant = calculateLockInstant(date, tokyoZone)
+
+        assertEquals(date.atStartOfDay(utcZone).toInstant(), utcInstant)
+        assertEquals(date.atStartOfDay(spZone).toInstant(), spInstant)
+        assertEquals(date.atStartOfDay(tokyoZone).toInstant(), tokyoInstant)
+    }
+
+    @Test
+    fun formatLockDateProducesReadablePortugueseDateFormat() {
+        val christmas = LocalDate.of(2026, 12, 25)
+        val newYear = LocalDate.of(2027, 1, 1)
+
+        assertEquals("25 de dezembro de 2026", formatLockDate(christmas))
+        assertEquals("1 de janeiro de 2027", formatLockDate(newYear))
+    }
+
+    @Test
+    fun isLockDateValidRejectsTodayAndPastDates() {
+        val today = LocalDate.of(2026, 9, 28)
+        val yesterday = today.minusDays(1)
+        val tomorrow = today.plusDays(1)
+        val zone = ZoneOffset.UTC
+
+        assertFalse(isLockDateValid(today, today, expiresAt = null, zoneId = zone))
+        assertFalse(isLockDateValid(yesterday, today, expiresAt = null, zoneId = zone))
+        assertTrue(isLockDateValid(tomorrow, today, expiresAt = null, zoneId = zone))
+    }
+
+    @Test
+    fun isLockDateValidEnforcesEphemeralExpirationBound() {
+        val today = LocalDate.of(2026, 9, 28)
+        val zone = ZoneOffset.UTC
+        val expiresAt = today.plusDays(10).atStartOfDay(zone).toInstant()
+
+        // 5 days ahead (strictly before expiration) is valid
+        val validDate = today.plusDays(5)
+        assertTrue(isLockDateValid(validDate, today, expiresAt, zone))
+
+        // 10 days ahead (equal to expiration) is invalid
+        val equalDate = today.plusDays(10)
+        assertFalse(isLockDateValid(equalDate, today, expiresAt, zone))
+
+        // 15 days ahead (after expiration) is invalid
+        val afterDate = today.plusDays(15)
+        assertFalse(isLockDateValid(afterDate, today, expiresAt, zone))
+    }
+
+    @Test
+    fun calculatePresetLockDateAddsExactDaysRespectingLeapYears() {
+        val baseDate = LocalDate.of(2026, 9, 28)
+        assertEquals(LocalDate.of(2026, 10, 5), calculatePresetLockDate(baseDate, 7))
+        assertEquals(LocalDate.of(2026, 10, 28), calculatePresetLockDate(baseDate, 30))
+        assertEquals(LocalDate.of(2026, 12, 27), calculatePresetLockDate(baseDate, 90))
+        assertEquals(LocalDate.of(2027, 9, 28), calculatePresetLockDate(baseDate, 365))
+
+        // Leap year: 2028 is a leap year
+        val leapBase = LocalDate.of(2028, 2, 1)
+        assertEquals(LocalDate.of(2028, 2, 29), calculatePresetLockDate(leapBase, 28))
+    }
 }
+
