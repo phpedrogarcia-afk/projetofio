@@ -62,3 +62,7 @@ fun rollbackBatchConfirmDescription(isImporting: Boolean): String =
     if (isImporting) "Desfazendo importação do lote..." else "Desfazer esta importação e mover entradas não editadas para excluídos recentemente"
 
 fun rollbackBatchDismissDescription(): String = "Cancelar e manter entradas importadas"
+
+fun archiveFilterChipDescription(filterLabel: String, isSelected: Boolean): String =
+    "Filtro $filterLabel. ${if (isSelected) "Selecionado." else "Não selecionado."}"
+

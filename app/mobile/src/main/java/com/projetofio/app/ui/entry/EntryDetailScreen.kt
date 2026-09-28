@@ -511,6 +511,7 @@ internal fun EditEntryDialog(entry: Entry, onDismiss: () -> Unit, onSave: (Strin
     var text by remember(entry.id) { mutableStateOf(entry.content) }
     AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = Modifier.testTag("fio-edit-entry-dialog"),
         title = {
             Text(
                 "Editar entrada",
@@ -523,6 +524,7 @@ internal fun EditEntryDialog(entry: Entry, onDismiss: () -> Unit, onSave: (Strin
                 onValueChange = { text = it },
                 modifier = Modifier
                     .fillMaxWidth()
+                    .testTag("fio-edit-entry-field")
                     .semantics { contentDescription = editEntryFieldDescription() },
                 minLines = 6,
             )
@@ -533,6 +535,7 @@ internal fun EditEntryDialog(entry: Entry, onDismiss: () -> Unit, onSave: (Strin
                 enabled = text.isNotBlank(),
                 modifier = Modifier
                     .heightIn(min = 48.dp)
+                    .testTag("fio-edit-entry-save")
                     .semantics { contentDescription = editEntrySaveDescription() },
             ) {
                 Text("Guardar alterações")
@@ -543,6 +546,7 @@ internal fun EditEntryDialog(entry: Entry, onDismiss: () -> Unit, onSave: (Strin
                 onClick = onDismiss,
                 modifier = Modifier
                     .heightIn(min = 48.dp)
+                    .testTag("fio-edit-entry-cancel")
                     .semantics { contentDescription = editEntryCancelDescription() },
             ) { Text("Cancelar") }
         },

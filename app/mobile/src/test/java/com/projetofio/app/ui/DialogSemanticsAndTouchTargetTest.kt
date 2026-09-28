@@ -185,4 +185,13 @@ class DialogSemanticsAndTouchTargetTest {
             neverReturnDismissDescription(),
         )
     }
+
+    @Test
+    fun archiveFilterChipDescriptionsAccuratelyReflectSelectedState() {
+        assertEquals("Filtro Todas. Selecionado.", archiveFilterChipDescription("Todas", isSelected = true))
+        assertEquals("Filtro Todas. Não selecionado.", archiveFilterChipDescription("Todas", isSelected = false))
+        assertEquals("Filtro ★ Favoritas. Selecionado.", archiveFilterChipDescription("★ Favoritas", isSelected = true))
+        assertEquals("Filtro 📌 Fixadas. Não selecionado.", archiveFilterChipDescription("📌 Fixadas", isSelected = false))
+        assertEquals("Filtro Retornadas. Selecionado.", archiveFilterChipDescription("Retornadas", isSelected = true))
+    }
 }
