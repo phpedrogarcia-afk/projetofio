@@ -67,7 +67,7 @@
 | I-34 | Gates humanos nunca reportados como aprovados sem evidência | I-34: TEST-MAP + AGENTS |
 | I-35 | Instrumentados só passam com execução real (nunca "up-to-date" = aprovação) | I-35: TEST-MAP |
 | I-36 | Benchmark sintético nunca entra no build do app | I-36: `research/` fora do source set |
-| I-37 | Schema migration: exportSchema=true, migration manual testada byte a byte, schema_version em entidades | I-37: `Migration2To3Test` |
+| I-37 | Schema migration: exportSchema=true, migration manual testada byte a byte, schema_version em entidades | I-37: `Migration2To3Test`, `Migration3To4Test`, `Migration4To5Test`, `RoomSchemaTest` |
 | I-38 | Feature flags Engineering para trabalho não estabilizado | I-38: pattern estabelecido |
 | I-39 | Editar/excluir existem no detalhe e são descobríveis pelo Arquivo; ações destrutivas não se repetem em cada linha | I-39: ADR-048/049 + UI test |
 | I-40 | Ajustes explica consequências antes dos controles e não expõe milestones/linguagem de engenharia | I-40: ADR-049 + UI test |
