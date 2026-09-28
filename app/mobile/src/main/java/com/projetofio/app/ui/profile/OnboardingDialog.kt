@@ -33,8 +33,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -76,6 +79,7 @@ internal fun OnboardingDialog(
     ) {
         Box(
             modifier = Modifier
+                .testTag("fio-onboarding-dialog")
                 .fillMaxWidth(0.92f)
                 .padding(vertical = FioSpace.s4)
                 .background(
@@ -178,6 +182,7 @@ internal fun OnboardingDialog(
                     shape = RoundedCornerShape(FioRadius.md),
                     modifier = Modifier
                         .fillMaxWidth()
+                        .testTag("fio-onboarding-firstname")
                         .semantics { contentDescription = "Campo de texto para Nome" },
                 )
 
@@ -196,6 +201,7 @@ internal fun OnboardingDialog(
                     shape = RoundedCornerShape(FioRadius.md),
                     modifier = Modifier
                         .fillMaxWidth()
+                        .testTag("fio-onboarding-lastname")
                         .semantics { contentDescription = "Campo de texto para Sobrenome" },
                 )
 
@@ -214,6 +220,7 @@ internal fun OnboardingDialog(
                     shape = RoundedCornerShape(FioRadius.md),
                     modifier = Modifier
                         .fillMaxWidth()
+                        .testTag("fio-onboarding-email")
                         .semantics { contentDescription = "Campo de texto para Email" },
                 )
 
@@ -223,6 +230,9 @@ internal fun OnboardingDialog(
                         text = error,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier
+                            .testTag("fio-onboarding-error")
+                            .semantics { liveRegion = LiveRegionMode.Polite },
                     )
                 }
 
@@ -259,6 +269,7 @@ internal fun OnboardingDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 50.dp)
+                        .testTag("fio-onboarding-submit-button")
                         .semantics {
                             contentDescription = onboardingSubmitButtonDescription(initialProfile == null)
                         },
@@ -280,6 +291,7 @@ internal fun OnboardingDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 48.dp)
+                        .testTag("fio-onboarding-dismiss-button")
                         .semantics {
                             contentDescription = onboardingDismissButtonDescription(initialProfile == null)
                         },

@@ -144,4 +144,13 @@ class ProfileAndUniverseMetricsTest {
         assertEquals(0, emptyMetrics.lockedCount)
         assertEquals(0, emptyMetrics.ephemeralCount)
     }
+
+    @Test
+    fun `onboarding dialog semantic descriptions distinguish new profile from edit`() {
+        assertEquals("Entrar no Fio e salvar perfil local", onboardingSubmitButtonDescription(isNewProfile = true))
+        assertEquals("Salvar alterações do perfil", onboardingSubmitButtonDescription(isNewProfile = false))
+
+        assertEquals("Dispensar introdução e continuar", onboardingDismissButtonDescription(isNewProfile = true))
+        assertEquals("Cancelar alterações", onboardingDismissButtonDescription(isNewProfile = false))
+    }
 }

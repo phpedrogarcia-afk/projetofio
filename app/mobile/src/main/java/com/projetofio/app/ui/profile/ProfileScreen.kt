@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -115,10 +116,12 @@ internal fun ProfileScreen(
                     text = "Você",
                     style = MaterialTheme.typography.displayLarge,
                     color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.semantics {
-                        heading()
-                        contentDescription = "Tela Você"
-                    },
+                    modifier = Modifier
+                        .testTag("fio-profile-title")
+                        .semantics {
+                            heading()
+                            contentDescription = "Tela Você"
+                        },
                 )
                 if (cosmic) {
                     Text(
@@ -140,6 +143,7 @@ internal fun ProfileScreen(
         Box(
             modifier = Modifier
                 .size(110.dp)
+                .testTag("fio-profile-avatar")
                 .semantics { contentDescription = profileAvatarDescription(isConfigured, profile?.fullName) },
             contentAlignment = Alignment.Center,
         ) {
@@ -269,6 +273,7 @@ internal fun ProfileScreen(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
+                .testTag("fio-profile-space-card")
                 .background(
                     brush = if (cosmic) {
                         Brush.verticalGradient(
@@ -308,9 +313,12 @@ internal fun ProfileScreen(
 
                 // Metric 1: Total memories
                 Row(
-                    modifier = Modifier.fillMaxWidth().semantics {
-                        contentDescription = profileTotalEntriesDescription(metrics.totalEntries)
-                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("fio-profile-metric-total")
+                        .semantics {
+                            contentDescription = profileTotalEntriesDescription(metrics.totalEntries)
+                        },
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
@@ -329,9 +337,12 @@ internal fun ProfileScreen(
                 if (metrics.pinnedCount > 0) {
                     Spacer(Modifier.height(FioSpace.s3))
                     Row(
-                        modifier = Modifier.fillMaxWidth().semantics {
-                            contentDescription = profilePinnedEntriesDescription(metrics.pinnedCount)
-                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("fio-profile-metric-pinned")
+                            .semantics {
+                                contentDescription = profilePinnedEntriesDescription(metrics.pinnedCount)
+                            },
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
@@ -351,9 +362,12 @@ internal fun ProfileScreen(
                 if (metrics.favoriteCount > 0) {
                     Spacer(Modifier.height(FioSpace.s3))
                     Row(
-                        modifier = Modifier.fillMaxWidth().semantics {
-                            contentDescription = profileFavoriteEntriesDescription(metrics.favoriteCount)
-                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("fio-profile-metric-favorites")
+                            .semantics {
+                                contentDescription = profileFavoriteEntriesDescription(metrics.favoriteCount)
+                            },
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
@@ -373,9 +387,12 @@ internal fun ProfileScreen(
                 if (metrics.lockedCount > 0) {
                     Spacer(Modifier.height(FioSpace.s3))
                     Row(
-                        modifier = Modifier.fillMaxWidth().semantics {
-                            contentDescription = profileLockedEntriesDescription(metrics.lockedCount)
-                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("fio-profile-metric-locked")
+                            .semantics {
+                                contentDescription = profileLockedEntriesDescription(metrics.lockedCount)
+                            },
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
@@ -395,9 +412,12 @@ internal fun ProfileScreen(
                 if (metrics.ephemeralCount > 0) {
                     Spacer(Modifier.height(FioSpace.s3))
                     Row(
-                        modifier = Modifier.fillMaxWidth().semantics {
-                            contentDescription = profileEphemeralEntriesDescription(metrics.ephemeralCount)
-                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("fio-profile-metric-ephemeral")
+                            .semantics {
+                                contentDescription = profileEphemeralEntriesDescription(metrics.ephemeralCount)
+                            },
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
@@ -418,9 +438,12 @@ internal fun ProfileScreen(
                     Spacer(Modifier.height(FioSpace.s4))
                     // Start date
                     Row(
-                        modifier = Modifier.fillMaxWidth().semantics {
-                            contentDescription = profileJourneyStartDescription(startDateFormatted)
-                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("fio-profile-metric-start-date")
+                            .semantics {
+                                contentDescription = profileJourneyStartDescription(startDateFormatted)
+                            },
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
@@ -475,6 +498,7 @@ internal fun ProfileScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
+                .testTag("fio-profile-edit-button")
                 .semantics {
                     contentDescription = profileEditButtonDescription(isConfigured)
                 },
