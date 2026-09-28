@@ -50,6 +50,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.projetofio.app.application.ExportFormat
 import com.projetofio.app.domain.AppLockMode
 import com.projetofio.app.domain.Entry
 import com.projetofio.app.domain.ImportBatch
@@ -585,7 +586,12 @@ private fun ImportSettingsPage(
             Button(
                 onClick = onSelectImport,
                 enabled = !state.importing,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .semantics {
+                        contentDescription = if (state.importing) "Preparando prévia da importação…" else "Escolher arquivo TXT ou Markdown para importar"
+                    },
             ) { Text(if (state.importing) "Preparando prévia…" else "Escolher arquivo") }
         }
         state.importPreview?.let { preview ->
@@ -596,9 +602,16 @@ private fun ImportSettingsPage(
                 )
             }
             items(preview.items, key = { "preview-${preview.id}-${it.candidate.sourceIndex}" }) { item ->
-                Card(modifier = Modifier.fillMaxWidth()) {
+                val dateStr = displayImportDate(item.candidate.originalCreatedAt, item.candidate.originalTimeZone)
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .semantics(mergeDescendants = true) {
+                            contentDescription = importPreviewItemDescription(dateStr, item.candidate.content.take(80), item.duplicate)
+                        },
+                ) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(displayImportDate(item.candidate.originalCreatedAt, item.candidate.originalTimeZone))
+                        Text(dateStr)
                         Text(item.candidate.content, maxLines = 4, overflow = TextOverflow.Ellipsis)
                         if (item.duplicate) Text("Repetida — não será importada.", color = MaterialTheme.colorScheme.primary)
                     }
@@ -612,11 +625,19 @@ private fun ImportSettingsPage(
                     Button(
                         onClick = viewModel::commitImport,
                         enabled = preview.canCommit && !state.importing,
-                        modifier = Modifier.heightIn(min = 48.dp),
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .semantics {
+                                contentDescription = "Confirmar importação de ${preview.importableCount} novas notas"
+                            },
                     ) { Text("Importar ${preview.importableCount}") }
                     TextButton(
                         onClick = viewModel::cancelImportPreview,
-                        modifier = Modifier.heightIn(min = 48.dp),
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .semantics {
+                                contentDescription = "Cancelar prévia da importação"
+                            },
                     ) { Text("Cancelar") }
                 }
             }
@@ -629,14 +650,24 @@ private fun ImportSettingsPage(
         }
         items(state.importBatches, key = { "batch-${it.id}" }) { batch ->
             if (batch.status.name == "COMMITTED") {
-                Card(modifier = Modifier.fillMaxWidth()) {
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .semantics(mergeDescendants = true) {
+                            contentDescription = importBatchCardDescription(batch.importedCount, batch.sourceFileName)
+                        },
+                ) {
                     Column(Modifier.padding(16.dp)) {
                         Text("${batch.importedCount} notas importadas", fontWeight = FontWeight.SemiBold)
                         Text(batch.sourceFileName ?: "O nome do arquivo não foi guardado")
                         TextButton(
                             onClick = { onRollback(batch) },
                             enabled = !state.importing,
-                            modifier = Modifier.heightIn(min = 48.dp),
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .semantics {
+                                    contentDescription = "Desfazer importação de ${batch.importedCount} notas"
+                                },
                         ) { Text(if (state.importing) "Desfazendo…" else "Desfazer esta importação") }
                     }
                 }
@@ -681,7 +712,12 @@ private fun ExportSettingsPage(
             Column(verticalArrangement = Arrangement.spacedBy(FioSpace.s2)) {
                 OutlinedButton(
                     onClick = onExportText,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 72.dp)
+                        .semantics(mergeDescendants = true) {
+                            contentDescription = exportButtonDescription(ExportFormat.PLAIN_TEXT)
+                        },
                 ) {
                     Column(Modifier.fillMaxWidth()) {
                         Text("Texto (.txt)", style = MaterialTheme.typography.titleSmall)
@@ -694,7 +730,12 @@ private fun ExportSettingsPage(
                 }
                 OutlinedButton(
                     onClick = onExportMarkdown,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 72.dp)
+                        .semantics(mergeDescendants = true) {
+                            contentDescription = exportButtonDescription(ExportFormat.MARKDOWN)
+                        },
                 ) {
                     Column(Modifier.fillMaxWidth()) {
                         Text("Markdown (.md)", style = MaterialTheme.typography.titleSmall)
@@ -712,6 +753,18 @@ private fun ExportSettingsPage(
         }
     }
 }
+
+internal fun exportButtonDescription(format: ExportFormat): String = when (format) {
+    ExportFormat.PLAIN_TEXT -> "Exportar todas as notas em formato Texto simples .txt. Mais simples, abre em qualquer lugar."
+    ExportFormat.MARKDOWN -> "Exportar todas as notas em formato Markdown .md. Preserva estrutura para aplicativos compatíveis."
+}
+
+internal fun importPreviewItemDescription(dateStr: String, snippet: String, isDuplicate: Boolean): String =
+    "Nota de $dateStr: $snippet${if (isDuplicate) ". Nota repetida, não será importada." else ""}"
+
+internal fun importBatchCardDescription(importedCount: Int, fileName: String?): String =
+    "Lote com $importedCount notas importadas de ${fileName ?: "arquivo sem nome registrado"}"
+
 
 @Composable
 private fun DeletedSettingsPage(
@@ -911,14 +964,14 @@ private fun quietHoursSentence(startMinute: Int, endMinute: Int): String {
     return "sem avisos das ${fmt(startMinute)} às ${fmt(endMinute)}"
 }
 
-private fun displayImportDate(instant: java.time.Instant, zone: String): String {
+internal fun displayImportDate(instant: java.time.Instant, zone: String): String {
     val zoneId = runCatching { ZoneId.of(zone) }.getOrDefault(ZoneId.of("UTC"))
     return DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM)
         .withLocale(Locale.forLanguageTag("pt-BR"))
         .format(instant.atZone(zoneId))
 }
 
-private fun importIssueLabel(code: ImportIssueCode): String = when (code) {
+internal fun importIssueLabel(code: ImportIssueCode): String = when (code) {
     ImportIssueCode.FILE_TOO_LARGE -> "O arquivo ultrapassa 5 MiB."
     ImportIssueCode.TOO_MANY_LINES -> "O arquivo ultrapassa 20.000 linhas."
     ImportIssueCode.TOO_MANY_ENTRIES -> "O arquivo ultrapassa 2.000 entradas."
