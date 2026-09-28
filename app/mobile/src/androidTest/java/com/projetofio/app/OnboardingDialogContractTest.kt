@@ -5,12 +5,15 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.projetofio.app.ui.onboardingDismissButtonDescription
+import com.projetofio.app.ui.onboardingSubmitButtonDescription
 import com.projetofio.app.ui.profile.OnboardingDialog
 import com.projetofio.app.ui.profile.UserProfile
 import com.projetofio.app.ui.theme.FioTheme
@@ -218,4 +221,111 @@ class OnboardingDialogContractTest {
         assertEquals("Rosa", submittedProfile?.lastName)
         assertEquals("rosa@sertao.br", submittedProfile?.email)
     }
+
+    @Test
+    fun onboardingDialogTalkBackSemanticsForNewAndExistingProfiles() {
+        // 1. New user mode
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                OnboardingDialog(
+                    initialProfile = null,
+                    onDismiss = {},
+                    onSaveProfile = {},
+                )
+            }
+        }
+
+        // Field TalkBack descriptions
+        composeRule.onNodeWithContentDescription("Campo de texto para Nome")
+            .assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Campo de texto para Sobrenome")
+            .assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Campo de texto para Email")
+            .assertIsDisplayed()
+
+        // Button TalkBack descriptions for new profile
+        val newSubmitDesc = onboardingSubmitButtonDescription(isNewProfile = true)
+        val newDismissDesc = onboardingDismissButtonDescription(isNewProfile = true)
+        composeRule.onNodeWithContentDescription(newSubmitDesc)
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+        composeRule.onNodeWithContentDescription(newDismissDesc)
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+    }
+
+    @Test
+    fun editProfileDialogTalkBackSemanticsForButtons() {
+        val existing = UserProfile(
+            firstName = "Cecília",
+            lastName = "Meireles",
+            email = "cecilia@poesia.br",
+            createdAt = Instant.parse("2026-02-01T00:00:00Z"),
+        )
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.CEU_NOTURNO) {
+                OnboardingDialog(
+                    initialProfile = existing,
+                    onDismiss = {},
+                    onSaveProfile = {},
+                )
+            }
+        }
+
+        // Button TalkBack descriptions for editing profile
+        val editSubmitDesc = onboardingSubmitButtonDescription(isNewProfile = false)
+        val editDismissDesc = onboardingDismissButtonDescription(isNewProfile = false)
+        composeRule.onNodeWithContentDescription(editSubmitDesc)
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+        composeRule.onNodeWithContentDescription(editDismissDesc)
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+    }
+
+    @Test
+    fun onboardingDialogCosmicThemeFullSubmissionAndDismissFlows() {
+        var dismissed = false
+        var savedProfile: UserProfile? = null
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.CEU_NOTURNO) {
+                OnboardingDialog(
+                    initialProfile = null,
+                    onDismiss = { dismissed = true },
+                    onSaveProfile = { savedProfile = it },
+                )
+            }
+        }
+
+        // Initially disabled under Cosmic
+        composeRule.onNodeWithTag("fio-onboarding-submit-button")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .assertIsNotEnabled()
+
+        // Dismiss under Cosmic works with >= 48dp
+        composeRule.onNodeWithTag("fio-onboarding-dismiss-button")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+        assertTrue(dismissed)
+
+        // Fill inputs under Cosmic
+        composeRule.onNodeWithTag("fio-onboarding-firstname").performTextInput("Machado")
+        composeRule.onNodeWithTag("fio-onboarding-lastname").performTextInput("de Assis")
+        composeRule.onNodeWithTag("fio-onboarding-email").performTextInput("machado@academia.org.br")
+
+        // Submit becomes enabled and saves under Cosmic
+        composeRule.onNodeWithTag("fio-onboarding-submit-button")
+            .assertIsEnabled()
+            .performClick()
+
+        assertNotNull(savedProfile)
+        assertEquals("Machado", savedProfile?.firstName)
+        assertEquals("de Assis", savedProfile?.lastName)
+        assertEquals("machado@academia.org.br", savedProfile?.email)
+    }
 }
+
