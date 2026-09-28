@@ -1,7 +1,10 @@
 package com.projetofio.app
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.lifecycle.Lifecycle
@@ -70,5 +73,56 @@ class ScaffoldLaunchTest {
             }.isSuccess
         }
         composeRule.onNodeWithText(prompt).assertIsDisplayed()
+    }
+
+    @Test
+    fun activityRecreationSurvivesWithoutCrashingAndRestoresPrompt() {
+        val prompt = "O que está passando pela sua cabeça hoje?"
+        composeRule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            runCatching {
+                composeRule.onNodeWithText(prompt).assertIsDisplayed()
+            }.isSuccess
+        }
+
+        // Recreate activity (simulating configuration change / screen rotation / dark mode switch)
+        composeRule.activityRule.scenario.recreate()
+        composeRule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            runCatching {
+                composeRule.onNodeWithText(prompt).assertIsDisplayed()
+            }.isSuccess
+        }
+        composeRule.onNodeWithText(prompt).assertIsDisplayed()
+    }
+
+    @Test
+    fun bottomNavigationAllFourDestinationsAccessibleFromInitialScaffold() {
+        composeRule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            runCatching {
+                composeRule.onNodeWithContentDescription("Abrir Início").assertIsDisplayed()
+            }.isSuccess
+        }
+
+        composeRule.onNodeWithContentDescription("Abrir Início").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Abrir Arquivo").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Abrir Você").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Abrir Ajustes").assertIsDisplayed()
+    }
+
+    @Test
+    fun initialScaffoldDisplaysBrandTitleAndSaveButtonStartsDisabled() {
+        composeRule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            runCatching {
+                composeRule.onNodeWithContentDescription("Tela Início").assertIsDisplayed()
+            }.isSuccess
+        }
+
+        composeRule.onNodeWithContentDescription("Tela Início").assertIsDisplayed()
+        // Save button must start strictly disabled when draft is blank (Invariant I-01)
+        composeRule.onNodeWithTag("fio-home-save-button").assertIsNotEnabled()
     }
 }
