@@ -948,7 +948,12 @@ internal fun HomeEphemeralDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Nota efêmera") },
+        title = {
+            Text(
+                "Nota efêmera",
+                modifier = Modifier.semantics { heading() },
+            )
+        },
         text = {
             Column {
                 Text(
@@ -967,17 +972,19 @@ internal fun HomeEphemeralDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     listOf(
-                        Triple(2L, "2 dias", "Validade de 2 dias"),
-                        Triple(7L, "1 sem", "Validade de 1 semana"),
-                        Triple(30L, "1 mês", "Validade de 1 mês"),
+                        Triple(2L, "2 dias", ephemeralPresetDescription("2 dias")),
+                        Triple(7L, "1 sem", ephemeralPresetDescription("1 semana")),
+                        Triple(30L, "1 mês", ephemeralPresetDescription("1 mês")),
                     ).forEach { (days, label, description) ->
                         androidx.compose.material3.FilterChip(
                             selected = daysAhead == days,
                             onClick = { daysAhead = days },
                             label = { Text(label, style = MaterialTheme.typography.labelSmall) },
-                            modifier = Modifier.semantics {
-                                contentDescription = description
-                            },
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .semantics {
+                                    contentDescription = description
+                                },
                         )
                     }
                 }
@@ -1009,7 +1016,7 @@ internal fun HomeEphemeralDialog(
                 modifier = Modifier
                     .heightIn(min = 48.dp)
                     .semantics {
-                        contentDescription = "Confirmar validade efêmera até ${chosenDate.format(formatter)}"
+                        contentDescription = ephemeralConfirmDescription(chosenDate.format(formatter))
                     },
             ) {
                 Text("Confirmar validade")
@@ -1022,14 +1029,14 @@ internal fun HomeEphemeralDialog(
                         onClick = { onSelect(null) },
                         modifier = Modifier
                             .heightIn(min = 48.dp)
-                            .semantics { contentDescription = "Remover validade efêmera e tornar nota permanente" },
+                            .semantics { contentDescription = ephemeralRemoveDescription() },
                     ) { Text("Tornar permanente") }
                 }
                 TextButton(
                     onClick = onDismiss,
                     modifier = Modifier
                         .heightIn(min = 48.dp)
-                        .semantics { contentDescription = "Cancelar validade efêmera" },
+                        .semantics { contentDescription = ephemeralCancelDescription() },
                 ) { Text("Cancelar") }
             }
         },

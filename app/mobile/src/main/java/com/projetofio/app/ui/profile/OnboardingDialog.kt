@@ -1,5 +1,7 @@
 package com.projetofio.app.ui.profile
 
+import com.projetofio.app.ui.onboardingDismissButtonDescription
+import com.projetofio.app.ui.onboardingSubmitButtonDescription
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -31,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -173,7 +176,9 @@ internal fun OnboardingDialog(
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                     colors = textFieldColors,
                     shape = RoundedCornerShape(FioRadius.md),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .semantics { contentDescription = "Campo de texto para Nome" },
                 )
 
                 Spacer(Modifier.height(FioSpace.s3))
@@ -189,7 +194,9 @@ internal fun OnboardingDialog(
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                     colors = textFieldColors,
                     shape = RoundedCornerShape(FioRadius.md),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .semantics { contentDescription = "Campo de texto para Sobrenome" },
                 )
 
                 Spacer(Modifier.height(FioSpace.s3))
@@ -205,7 +212,9 @@ internal fun OnboardingDialog(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                     colors = textFieldColors,
                     shape = RoundedCornerShape(FioRadius.md),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .semantics { contentDescription = "Campo de texto para Email" },
                 )
 
                 errorMessage?.let { error ->
@@ -249,7 +258,10 @@ internal fun OnboardingDialog(
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 50.dp),
+                        .heightIn(min = 50.dp)
+                        .semantics {
+                            contentDescription = onboardingSubmitButtonDescription(initialProfile == null)
+                        },
                 ) {
                     Text(
                         text = if (initialProfile == null) "Entrar no Fio" else "Salvar alterações",
@@ -265,7 +277,12 @@ internal fun OnboardingDialog(
                 // Non-blocking dismiss button
                 TextButton(
                     onClick = onDismiss,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .semantics {
+                            contentDescription = onboardingDismissButtonDescription(initialProfile == null)
+                        },
                 ) {
                     Text(
                         text = if (initialProfile == null) "Agora não" else "Cancelar",

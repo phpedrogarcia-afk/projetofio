@@ -131,12 +131,19 @@ internal fun ArchiveScreen(
     deleting?.let { entry ->
         AlertDialog(
             onDismissRequest = { deleting = null },
-            title = { Text("Mover para Excluídos recentemente?") },
+            title = {
+                Text(
+                    "Mover para Excluídos recentemente?",
+                    modifier = Modifier.semantics { heading() },
+                )
+            },
             text = { Text("Você poderá recuperar esta entrada por 30 dias.") },
             confirmButton = {
                 TextButton(
                     onClick = { viewModel.deleteEntry(entry.id); deleting = null },
-                    modifier = Modifier.heightIn(min = 48.dp),
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .semantics { contentDescription = archiveDeleteConfirmDescription() },
                 ) {
                     Text("Mover")
                 }
@@ -144,7 +151,9 @@ internal fun ArchiveScreen(
             dismissButton = {
                 TextButton(
                     onClick = { deleting = null },
-                    modifier = Modifier.heightIn(min = 48.dp),
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .semantics { contentDescription = archiveDeleteDismissDescription() },
                 ) { Text("Cancelar") }
             },
         )

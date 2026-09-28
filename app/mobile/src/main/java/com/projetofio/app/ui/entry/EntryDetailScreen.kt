@@ -426,23 +426,29 @@ internal fun EditEntryDialog(entry: Entry, onDismiss: () -> Unit, onSave: (Strin
     var text by remember(entry.id) { mutableStateOf(entry.content) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Editar entrada") },
+        title = {
+            Text(
+                "Editar entrada",
+                modifier = Modifier.semantics { heading() },
+            )
+        },
         text = {
             OutlinedTextField(
                 value = text,
                 onValueChange = { text = it },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .semantics { contentDescription = "Campo editar entrada" },
+                    .semantics { contentDescription = editEntryFieldDescription() },
                 minLines = 6,
             )
         },
-
         confirmButton = {
             TextButton(
                 onClick = { onSave(text) },
                 enabled = text.isNotBlank(),
-                modifier = Modifier.heightIn(min = 48.dp),
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .semantics { contentDescription = editEntrySaveDescription() },
             ) {
                 Text("Guardar alterações")
             }
@@ -450,7 +456,9 @@ internal fun EditEntryDialog(entry: Entry, onDismiss: () -> Unit, onSave: (Strin
         dismissButton = {
             TextButton(
                 onClick = onDismiss,
-                modifier = Modifier.heightIn(min = 48.dp),
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .semantics { contentDescription = editEntryCancelDescription() },
             ) { Text("Cancelar") }
         },
     )

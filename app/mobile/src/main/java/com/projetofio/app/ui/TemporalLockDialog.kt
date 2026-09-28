@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.projetofio.app.ui.theme.FioSpace
@@ -142,7 +143,12 @@ internal fun TemporalLockDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Lacrar no tempo") },
+        title = {
+            Text(
+                "Lacrar no tempo",
+                modifier = Modifier.semantics { heading() },
+            )
+        },
         text = {
             Column {
                 Text(
@@ -161,10 +167,10 @@ internal fun TemporalLockDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     listOf(
-                        Triple(7L, "1 sem", "Lacrar por 1 semana"),
-                        Triple(30L, "1 mês", "Lacrar por 1 mês"),
-                        Triple(90L, "3 meses", "Lacrar por 3 meses"),
-                        Triple(365L, "1 ano", "Lacrar por 1 ano"),
+                        Triple(7L, "1 sem", temporalLockPresetDescription("1 semana")),
+                        Triple(30L, "1 mês", temporalLockPresetDescription("1 mês")),
+                        Triple(90L, "3 meses", temporalLockPresetDescription("3 meses")),
+                        Triple(365L, "1 ano", temporalLockPresetDescription("1 ano")),
                     ).forEach { (days, label, description) ->
                         FilterChip(
                             selected = selectedDaysAhead == days,
@@ -173,9 +179,11 @@ internal fun TemporalLockDialog(
                                 customDate = null
                             },
                             label = { Text(label, style = MaterialTheme.typography.labelSmall) },
-                            modifier = Modifier.semantics {
-                                contentDescription = description
-                            },
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .semantics {
+                                    contentDescription = description
+                                },
                         )
                     }
                 }
@@ -186,7 +194,7 @@ internal fun TemporalLockDialog(
                         .fillMaxWidth()
                         .heightIn(min = 48.dp)
                         .semantics {
-                            contentDescription = if (customDate != null) "Data personalizada escolhida: ${customDate!!.format(formatter)}" else "Abrir calendário para escolher outra data"
+                            contentDescription = temporalLockCustomDateDescription(customDate?.format(formatter))
                         },
                 ) {
                     Text(
@@ -223,7 +231,7 @@ internal fun TemporalLockDialog(
                 modifier = Modifier
                     .heightIn(min = 48.dp)
                     .semantics {
-                        contentDescription = "Confirmar lacre temporal para ${chosenDate.format(formatter)}"
+                        contentDescription = temporalLockConfirmDescription(chosenDate.format(formatter))
                     },
             ) {
                 Text("Confirmar lacre")
@@ -236,14 +244,14 @@ internal fun TemporalLockDialog(
                         onClick = { onSelect(null) },
                         modifier = Modifier
                             .heightIn(min = 48.dp)
-                            .semantics { contentDescription = "Remover lacre temporal existente" },
+                            .semantics { contentDescription = temporalLockRemoveDescription() },
                     ) { Text("Remover lacre") }
                 }
                 TextButton(
                     onClick = onDismiss,
                     modifier = Modifier
                         .heightIn(min = 48.dp)
-                        .semantics { contentDescription = "Cancelar lacre temporal" },
+                        .semantics { contentDescription = temporalLockCancelDescription() },
                 ) { Text("Cancelar") }
             }
         },

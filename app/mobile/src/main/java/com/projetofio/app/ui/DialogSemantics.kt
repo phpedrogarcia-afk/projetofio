@@ -1,0 +1,46 @@
+package com.projetofio.app.ui
+
+/**
+ * Pure functions defining accessible copy and TalkBack descriptions for
+ * dialogs across Fio (Onboarding, Temporal Lock, Ephemeral, Entry Edit, Archive Delete).
+ *
+ * Guarantees consistent accessibility labels and testability without tight coupling
+ * to Compose rendering.
+ */
+
+fun onboardingSubmitButtonDescription(isNewProfile: Boolean): String =
+    if (isNewProfile) "Entrar no Fio e salvar perfil local" else "Salvar alterações do perfil"
+
+fun onboardingDismissButtonDescription(isNewProfile: Boolean): String =
+    if (isNewProfile) "Dispensar introdução e continuar" else "Cancelar alterações"
+
+fun editEntryFieldDescription(): String = "Campo para editar texto da entrada"
+
+fun editEntrySaveDescription(): String = "Guardar alterações na entrada"
+
+fun editEntryCancelDescription(): String = "Cancelar edição"
+
+fun archiveDeleteConfirmDescription(): String = "Confirmar mover para Excluídos recentemente"
+
+fun archiveDeleteDismissDescription(): String = "Cancelar e manter nota no Arquivo"
+
+fun temporalLockPresetDescription(label: String): String = "Lacrar por $label"
+
+fun temporalLockConfirmDescription(formattedDate: String): String =
+    "Confirmar lacre temporal para $formattedDate"
+
+fun temporalLockRemoveDescription(): String = "Remover lacre temporal existente"
+
+fun temporalLockCancelDescription(): String = "Cancelar lacre temporal"
+
+fun temporalLockCustomDateDescription(formattedDate: String?): String =
+    if (formattedDate != null) "Data personalizada escolhida: $formattedDate" else "Abrir calendário para escolher outra data"
+
+fun ephemeralPresetDescription(label: String): String = "Validade de $label"
+
+fun ephemeralConfirmDescription(formattedDate: String): String =
+    "Confirmar validade efêmera até $formattedDate"
+
+fun ephemeralRemoveDescription(): String = "Remover validade efêmera e tornar nota permanente"
+
+fun ephemeralCancelDescription(): String = "Cancelar validade efêmera"
