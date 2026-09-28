@@ -422,7 +422,9 @@ internal fun ProfileScreen(
                     Spacer(Modifier.height(FioSpace.s4))
                     // Start date
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().semantics {
+                            contentDescription = "Início da jornada: $startDateFormatted"
+                        },
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
@@ -474,7 +476,12 @@ internal fun ProfileScreen(
                     )
                 },
             ),
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .semantics {
+                    contentDescription = if (isConfigured) "Editar perfil do usuário" else "Completar perfil do usuário"
+                },
         ) {
             Text(
                 text = if (isConfigured) "EDITAR PERFIL" else "COMPLETAR MEU ESPAÇO",
