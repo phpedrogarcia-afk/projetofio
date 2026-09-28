@@ -13,6 +13,7 @@ import com.projetofio.app.domain.IdGenerator
 import com.projetofio.app.persistence.FioDatabase
 import com.projetofio.app.persistence.DatabasePreflight
 import com.projetofio.app.persistence.RoomFioRepository
+import com.projetofio.app.persistence.UnsafeDatabaseOpen
 import java.security.KeyStore
 import java.security.MessageDigest
 import java.time.Clock
@@ -20,6 +21,9 @@ import java.time.Instant
 import java.time.ZoneOffset
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -204,6 +208,129 @@ class AdverseConditionTest {
         } finally {
             database.close()
             context.deleteDatabase(databaseName)
+        }
+    }
+
+    @Test
+    fun corruptedObservationEnvelopeFailsClosedAndPreservesObservationRow() = runBlocking {
+        val database = inMemoryDatabase()
+        try {
+            val service = service(database)
+            val saved = service.saveEntry("entrada com anotação adversa")
+            service.addObservation(saved.id, "observação que será corrompida")
+            assertEquals(1, service.loadObservations(saved.id).size)
+
+            database.openHelper.writableDatabase.execSQL(
+                "UPDATE entry_observations SET content_envelope = X'0001' WHERE entry_id = ?",
+                arrayOf(saved.id),
+            )
+
+            val failure = runCatching { service.loadObservations(saved.id) }.exceptionOrNull()
+
+            assertTrue(failure is CryptoFailure.InvalidEnvelope)
+            val observationCount = database.openHelper.readableDatabase
+                .compileStatement("SELECT COUNT(*) FROM entry_observations WHERE entry_id = '${saved.id}'")
+                .simpleQueryForLong()
+            assertEquals(1L, observationCount)
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
+    fun preflightCheckFailsOnTruncatedDatabaseFileWithoutDestruction() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val databaseName = "fio-synthetic-truncated-header.db"
+        context.deleteDatabase(databaseName)
+        val databaseFile = context.getDatabasePath(databaseName)
+        databaseFile.parentFile?.mkdirs()
+        val truncatedBytes = ByteArray(32) { 0x42.toByte() }
+        databaseFile.writeBytes(truncatedBytes)
+
+        try {
+            val failure = runCatching {
+                DatabasePreflight.verifyExistingDatabase(context, databaseName)
+            }.exceptionOrNull()
+
+            assertNotNull(failure)
+            assertTrue(failure is UnsafeDatabaseOpen)
+            assertTrue(databaseFile.exists())
+            assertEquals(32L, databaseFile.length())
+        } finally {
+            context.deleteDatabase(databaseName)
+        }
+    }
+
+    @Test
+    fun preflightCheckPassesOnEmptyOrNonExistentDatabaseFile() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val nonExistentName = "fio-synthetic-non-existent.db"
+        context.deleteDatabase(nonExistentName)
+        DatabasePreflight.verifyExistingDatabase(context, nonExistentName)
+
+        val zeroByteName = "fio-synthetic-zero-byte.db"
+        context.deleteDatabase(zeroByteName)
+        val zeroByteFile = context.getDatabasePath(zeroByteName)
+        zeroByteFile.parentFile?.mkdirs()
+        zeroByteFile.createNewFile()
+        try {
+            assertEquals(0L, zeroByteFile.length())
+            DatabasePreflight.verifyExistingDatabase(context, zeroByteName)
+        } finally {
+            context.deleteDatabase(zeroByteName)
+        }
+    }
+
+    @Test
+    fun concurrentSavesAndDraftAutosavesMaintainAtomicityWithoutCorruptingRecords() = runBlocking {
+        val database = inMemoryDatabase()
+        try {
+            val service = service(database)
+            coroutineScope {
+                val job1 = async(Dispatchers.IO) {
+                    service.saveEntry("primeira entrada concorrente")
+                }
+                val job2 = async(Dispatchers.IO) {
+                    service.saveEntry("segunda entrada concorrente")
+                }
+                val job3 = async(Dispatchers.IO) {
+                    service.autosaveDraft("rascunho concorrente")
+                }
+                job1.await()
+                job2.await()
+                job3.await()
+            }
+
+            val entries = service.observeActiveEntries().first()
+            assertEquals(2, entries.size)
+            val draft = service.loadDraft()
+            assertNotNull(draft)
+            assertEquals("rascunho concorrente", draft?.content)
+            assertEquals(3, database.fioDao().encryptedRecordCount())
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
+    fun tamperedCiphertextVersionInDatabaseFailsClosedWithUnsupportedVersion() = runBlocking {
+        val database = inMemoryDatabase()
+        try {
+            val service = service(database)
+            val saved = service.saveEntry("conteúdo para teste de versão")
+
+            database.openHelper.writableDatabase.execSQL(
+                "UPDATE entries SET content_envelope = (substr(content_envelope, 1, 3) || X'99' || substr(content_envelope, 5)) WHERE id = ?",
+                arrayOf(saved.id),
+            )
+
+            val failure = runCatching { service.observeActiveEntries().first() }.exceptionOrNull()
+
+            assertTrue(failure is CryptoFailure.UnsupportedVersion)
+            assertNotNull(database.fioDao().findEntry(saved.id))
+            assertEquals(1, database.fioDao().encryptedRecordCount())
+        } finally {
+            database.close()
         }
     }
 
