@@ -38,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.annotation.DrawableRes
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -99,6 +100,7 @@ internal fun SettingsScreen(
     var rollbackBatch by remember { mutableStateOf<ImportBatch?>(null) }
     if (confirmReturnConsent) {
         AlertDialog(
+            modifier = Modifier.testTag("fio-confirm-returns-dialog"),
             onDismissRequest = { confirmReturnConsent = false },
             title = {
                 Text(
@@ -120,6 +122,7 @@ internal fun SettingsScreen(
                     },
                     modifier = Modifier
                         .heightIn(min = 48.dp)
+                        .testTag("fio-confirm-returns-confirm")
                         .semantics { contentDescription = returnsConsentConfirmDescription() },
                 ) { Text("Ativar") }
             },
@@ -128,6 +131,7 @@ internal fun SettingsScreen(
                     onClick = { confirmReturnConsent = false },
                     modifier = Modifier
                         .heightIn(min = 48.dp)
+                        .testTag("fio-confirm-returns-dismiss")
                         .semantics { contentDescription = returnsConsentDismissDescription() },
                 ) { Text("Agora não") }
             },
@@ -135,6 +139,7 @@ internal fun SettingsScreen(
     }
     permanentDelete?.let { entry ->
         AlertDialog(
+            modifier = Modifier.testTag("fio-permanent-delete-dialog"),
             onDismissRequest = { permanentDelete = null },
             title = {
                 Text(
@@ -153,6 +158,7 @@ internal fun SettingsScreen(
                     onClick = { authorizeFresh { viewModel.permanentlyDelete(entry.id) }; permanentDelete = null },
                     modifier = Modifier
                         .heightIn(min = 48.dp)
+                        .testTag("fio-permanent-delete-confirm")
                         .semantics { contentDescription = permanentDeleteConfirmDescription() },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
                 ) { Text("Excluir permanentemente") }
@@ -162,6 +168,7 @@ internal fun SettingsScreen(
                     onClick = { permanentDelete = null },
                     modifier = Modifier
                         .heightIn(min = 48.dp)
+                        .testTag("fio-permanent-delete-dismiss")
                         .semantics { contentDescription = permanentDeleteDismissDescription() },
                 ) { Text("Cancelar") }
             },
@@ -170,6 +177,7 @@ internal fun SettingsScreen(
 
     rollbackBatch?.let { batch ->
         AlertDialog(
+            modifier = Modifier.testTag("fio-rollback-dialog"),
             onDismissRequest = { if (!state.importing) rollbackBatch = null },
             title = {
                 Text(
@@ -187,6 +195,7 @@ internal fun SettingsScreen(
                     enabled = !state.importing,
                     modifier = Modifier
                         .heightIn(min = 48.dp)
+                        .testTag("fio-rollback-confirm")
                         .semantics { contentDescription = rollbackBatchConfirmDescription(state.importing) },
                 ) { Text(if (state.importing) "Desfazendo…" else "Desfazer importação") }
             },
@@ -196,6 +205,7 @@ internal fun SettingsScreen(
                     enabled = !state.importing,
                     modifier = Modifier
                         .heightIn(min = 48.dp)
+                        .testTag("fio-rollback-dismiss")
                         .semantics { contentDescription = rollbackBatchDismissDescription() },
                 ) { Text("Cancelar") }
             },
@@ -525,14 +535,22 @@ private fun ReturnsSettingsPage(
             ReturnConsentState.NOT_CONFIGURED -> item {
                 Button(
                     onClick = onAskEnable,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag("fio-returns-enable-button")
+                        .semantics { contentDescription = "Ativar lembranças que voltam" },
                 ) { Text("Ativar") }
             }
             ReturnConsentState.ENABLED -> {
                 item {
                     OutlinedButton(
                         onClick = onPause,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .testTag("fio-returns-pause-button")
+                            .semantics { contentDescription = "Pausar lembranças que voltam" },
                     ) { Text("Pausar lembranças") }
                 }
                 item { SectionTitle("Horário sem notificações") }
@@ -546,11 +564,19 @@ private fun ReturnsSettingsPage(
                     Column(verticalArrangement = Arrangement.spacedBy(FioSpace.s2)) {
                         OutlinedButton(
                             onClick = { onQuietHours(21 * 60, 8 * 60) },
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .testTag("fio-quiet-hours-21-8")
+                                .semantics { contentDescription = "Definir horário sem notificações das 21h às 8h" },
                         ) { Text("Não avisar das 21h às 8h") }
                         OutlinedButton(
                             onClick = { onQuietHours(22 * 60, 9 * 60) },
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .testTag("fio-quiet-hours-22-9")
+                                .semantics { contentDescription = "Definir horário sem notificações das 22h às 9h" },
                         ) { Text("Não avisar das 22h às 9h") }
                     }
                 }
@@ -558,7 +584,11 @@ private fun ReturnsSettingsPage(
             ReturnConsentState.PAUSED -> item {
                 Button(
                     onClick = onResume,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag("fio-returns-resume-button")
+                        .semantics { contentDescription = "Retomar lembranças que voltam" },
                 ) { Text("Retomar lembranças") }
             }
         }
@@ -577,6 +607,7 @@ private fun ReturnsSettingsPage(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 48.dp)
+                        .testTag("fio-open-pending-return-button")
                         .semantics {
                             contentDescription = openPendingReturnButtonDescription()
                         },
@@ -685,18 +716,23 @@ private fun ImportSettingsPage(
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .semantics(mergeDescendants = true) {
-                            contentDescription = importBatchCardDescription(batch.importedCount, batch.sourceFileName)
-                        },
+                        .testTag("fio-import-batch-${batch.id}"),
                 ) {
                     Column(Modifier.padding(16.dp)) {
-                        Text("${batch.importedCount} notas importadas", fontWeight = FontWeight.SemiBold)
-                        Text(batch.sourceFileName ?: "O nome do arquivo não foi guardado")
+                        Column(
+                            modifier = Modifier.semantics(mergeDescendants = true) {
+                                contentDescription = importBatchCardDescription(batch.importedCount, batch.sourceFileName)
+                            },
+                        ) {
+                            Text("${batch.importedCount} notas importadas", fontWeight = FontWeight.SemiBold)
+                            Text(batch.sourceFileName ?: "O nome do arquivo não foi guardado")
+                        }
                         TextButton(
                             onClick = { onRollback(batch) },
                             enabled = !state.importing,
                             modifier = Modifier
                                 .heightIn(min = 48.dp)
+                                .testTag("fio-import-rollback-${batch.id}")
                                 .semantics {
                                     contentDescription = "Desfazer importação de ${batch.importedCount} notas"
                                 },
@@ -747,6 +783,7 @@ private fun ExportSettingsPage(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 72.dp)
+                        .testTag("fio-export-txt")
                         .semantics(mergeDescendants = true) {
                             contentDescription = exportButtonDescription(ExportFormat.PLAIN_TEXT)
                         },
@@ -765,6 +802,7 @@ private fun ExportSettingsPage(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 72.dp)
+                        .testTag("fio-export-md")
                         .semantics(mergeDescendants = true) {
                             contentDescription = exportButtonDescription(ExportFormat.MARKDOWN)
                         },
@@ -796,6 +834,11 @@ internal fun importPreviewItemDescription(dateStr: String, snippet: String, isDu
 
 internal fun importBatchCardDescription(importedCount: Int, fileName: String?): String =
     "Lote com $importedCount notas importadas de ${fileName ?: "arquivo sem nome registrado"}"
+
+internal fun deletedRowDescription(dateStr: String, countdown: String, contentSnippet: String): String {
+    val countdownPart = if (countdown.isNotBlank()) "$countdown. " else ""
+    return "Nota excluída de $dateStr. ${countdownPart}Conteúdo: ${contentSnippet.take(80)}"
+}
 
 
 @Composable
@@ -923,46 +966,54 @@ private fun DeletedRow(entry: Entry, onRecover: () -> Unit, onPurge: () -> Unit)
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = FioSpace.s3)
-            .semantics(mergeDescendants = true) {
-                contentDescription = "Nota excluída de ${displayDate(entry)}. $countdown. Conteúdo: ${entry.content.take(80)}"
-            },
+            .testTag("fio-deleted-row-${entry.id}")
+            .padding(vertical = FioSpace.s3),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .semantics(mergeDescendants = true) {
+                    contentDescription = deletedRowDescription(displayDate(entry), countdown, entry.content)
+                },
         ) {
-            Text(
-                displayDate(entry),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            if (countdown.isNotEmpty()) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Text(
-                    text = countdown,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.error.copy(alpha = 0.85f),
+                    displayDate(entry),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                if (countdown.isNotEmpty()) {
+                    Text(
+                        text = countdown,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.error.copy(alpha = 0.85f),
+                    )
+                }
             }
+            Text(
+                entry.content,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = FioSpace.s1),
+            )
         }
-        Text(
-            entry.content,
-            maxLines = 3,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = FioSpace.s1),
-        )
         Row(horizontalArrangement = Arrangement.spacedBy(FioSpace.s2)) {
             TextButton(
                 onClick = onRecover,
                 modifier = Modifier
                     .heightIn(min = 48.dp)
+                    .testTag("fio-deleted-recover-${entry.id}")
                     .semantics { contentDescription = "Recuperar esta nota para o Arquivo" },
             ) { Text("Recuperar", fontSize = 13.sp) }
             TextButton(
                 onClick = onPurge,
                 modifier = Modifier
                     .heightIn(min = 48.dp)
+                    .testTag("fio-deleted-purge-${entry.id}")
                     .semantics { contentDescription = "Excluir esta nota para sempre agora" },
             ) {
                 Text("Excluir para sempre", fontSize = 13.sp, color = MaterialTheme.colorScheme.error)

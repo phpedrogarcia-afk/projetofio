@@ -58,4 +58,42 @@ class ImportExportSettingsSemanticsTest {
             assertFalse(label.contains("Exception") || label.contains("null"))
         }
     }
+
+    @Test
+    fun deletedRowDescriptionFormatsCorrectlyWithAndWithoutCountdown() {
+        val withCountdown = deletedRowDescription("28/09/2026", "Exclusão definitiva em 5 dias", "Um pensamento sobre o tempo...")
+        val withoutCountdown = deletedRowDescription("28/09/2026", "", "Um pensamento sobre o tempo...")
+
+        assertEquals("Nota excluída de 28/09/2026. Exclusão definitiva em 5 dias. Conteúdo: Um pensamento sobre o tempo...", withCountdown)
+        assertEquals("Nota excluída de 28/09/2026. Conteúdo: Um pensamento sobre o tempo...", withoutCountdown)
+    }
+
+    @Test
+    fun returnsConsentDescriptionsAreAccurateAndExplicit() {
+        val confirm = returnsConsentConfirmDescription()
+        val dismiss = returnsConsentDismissDescription()
+
+        assertEquals("Ativar notificações de lembranças que voltam", confirm)
+        assertEquals("Agora não, manter lembranças desativadas", dismiss)
+    }
+
+    @Test
+    fun permanentDeleteDescriptionsStateIrreversibleExclusion() {
+        val confirm = permanentDeleteConfirmDescription()
+        val dismiss = permanentDeleteDismissDescription()
+
+        assertEquals("Confirmar exclusão permanente da nota", confirm)
+        assertEquals("Cancelar exclusão permanente", dismiss)
+    }
+
+    @Test
+    fun rollbackBatchDescriptionsReflectProgressState() {
+        val inProgress = rollbackBatchConfirmDescription(isImporting = true)
+        val ready = rollbackBatchConfirmDescription(isImporting = false)
+        val dismiss = rollbackBatchDismissDescription()
+
+        assertEquals("Desfazendo importação do lote...", inProgress)
+        assertEquals("Desfazer esta importação e mover entradas não editadas para excluídos recentemente", ready)
+        assertEquals("Cancelar e manter entradas importadas", dismiss)
+    }
 }
