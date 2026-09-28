@@ -707,4 +707,76 @@ class SettingsDialogsContractTest {
         composeRule.onNodeWithTag("fio-permanent-delete-confirm").performClick()
         assertEquals("del-full-flow", purgedId)
     }
+
+    @Test
+    fun deletedSettingsPageEmptyStateDisplaysZeroEntriesCopy() {
+        var backCalled = false
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                DeletedSettingsPage(
+                    entries = emptyList(),
+                    padding = PaddingValues(0.dp),
+                    onRecover = {},
+                    onPurge = {},
+                    onBack = { backCalled = true },
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Excluídos recentemente").assertIsDisplayed()
+        composeRule.onNodeWithText("Nenhuma nota excluída.").assertIsDisplayed()
+        composeRule.onNodeWithTag("fio-settings-back-button")
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+        assertTrue(backCalled)
+    }
+
+    @Test
+    fun exportSettingsPageSerenoThemeRendersBothExportFormats() {
+        var exportTextCalled = false
+        var exportMarkdownCalled = false
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                ExportSettingsPage(
+                    padding = PaddingValues(0.dp),
+                    exportMessage = null,
+                    onExportMarkdown = { exportMarkdownCalled = true },
+                    onExportText = { exportTextCalled = true },
+                    onBack = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("fio-export-txt")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+        assertTrue(exportTextCalled)
+
+        composeRule.onNodeWithTag("fio-export-md")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+        assertTrue(exportMarkdownCalled)
+    }
+
+    @Test
+    fun exportSettingsPageCosmicThemeRendersBothExportFormats() {
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.CEU_NOTURNO) {
+                ExportSettingsPage(
+                    padding = PaddingValues(0.dp),
+                    exportMessage = null,
+                    onExportMarkdown = {},
+                    onExportText = {},
+                    onBack = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("fio-export-txt").assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+        composeRule.onNodeWithTag("fio-export-md").assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+    }
 }
