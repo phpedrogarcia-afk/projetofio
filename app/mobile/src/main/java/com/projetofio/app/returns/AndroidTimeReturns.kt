@@ -30,7 +30,7 @@ class WorkManagerReturnScheduler(
     private val workManager = WorkManager.getInstance(context)
 
     override suspend fun schedule(at: Instant) {
-        val delayMillis = (at.toEpochMilli() - clock.millis()).coerceAtLeast(0)
+        val delayMillis = calculateScheduleDelayMillis(at, clock.instant())
         val request = OneTimeWorkRequestBuilder<TimeReturnWorker>()
             .setInitialDelay(delayMillis, TimeUnit.MILLISECONDS)
             .addTag(WORK_TAG)
@@ -47,6 +47,9 @@ class WorkManagerReturnScheduler(
         const val WORK_TAG = "fio-time-return"
     }
 }
+
+internal fun calculateScheduleDelayMillis(scheduledAt: Instant, currentInstant: Instant): Long =
+    (scheduledAt.toEpochMilli() - currentInstant.toEpochMilli()).coerceAtLeast(0)
 
 class TimeReturnWorker(
     appContext: Context,
@@ -74,16 +77,7 @@ class AndroidReturnNotifications(
     }
 
     override fun createChannel() {
-        val channel = NotificationChannel(
-            CHANNEL_ID,
-            "Lembranças do Fio",
-            NotificationManager.IMPORTANCE_LOW,
-        ).apply {
-            description = "Uma devolução silenciosa das suas próprias palavras."
-            setShowBadge(false)
-            lockscreenVisibility = Notification.VISIBILITY_PRIVATE
-        }
-        manager.createNotificationChannel(channel)
+        manager.createNotificationChannel(buildReturnNotificationChannel())
     }
 
     override fun post(returnId: String) {
@@ -100,25 +94,47 @@ class AndroidReturnNotifications(
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val notification = Notification.Builder(context, CHANNEL_ID)
+        val notification = buildReturnNotification(context, pendingIntent)
+        manager.notify(returnNotificationId(returnId), notification)
+    }
+
+    override fun cancel(returnId: String) {
+        manager.cancel(returnNotificationId(returnId))
+    }
+
+    internal fun buildReturnNotificationChannel(): NotificationChannel {
+        return NotificationChannel(
+            CHANNEL_ID,
+            CHANNEL_NAME,
+            NotificationManager.IMPORTANCE_LOW,
+        ).apply {
+            description = CHANNEL_DESCRIPTION
+            setShowBadge(false)
+            lockscreenVisibility = Notification.VISIBILITY_PRIVATE
+        }
+    }
+
+    internal fun buildReturnNotification(
+        context: Context,
+        pendingIntent: PendingIntent,
+    ): Notification {
+        return Notification.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher)
-            .setContentTitle("Algo seu voltou.")
+            .setContentTitle(NOTIFICATION_TITLE)
             .setCategory(Notification.CATEGORY_REMINDER)
             .setVisibility(Notification.VISIBILITY_PRIVATE)
             .setShowWhen(false)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
             .build()
-        manager.notify(notificationId(returnId), notification)
     }
 
-    override fun cancel(returnId: String) {
-        manager.cancel(notificationId(returnId))
-    }
-
-    private fun notificationId(returnId: String): Int = returnId.hashCode() and Int.MAX_VALUE
+    internal fun returnNotificationId(returnId: String): Int = returnId.hashCode() and Int.MAX_VALUE
 
     companion object {
         const val CHANNEL_ID = "fio_returns_v1"
+        const val CHANNEL_NAME = "Lembranças do Fio"
+        const val CHANNEL_DESCRIPTION = "Uma devolução silenciosa das suas próprias palavras."
+        const val NOTIFICATION_TITLE = "Algo seu voltou."
     }
 }

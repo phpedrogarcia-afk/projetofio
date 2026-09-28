@@ -1,0 +1,169 @@
+package com.projetofio.app.returns
+
+import android.Manifest
+import android.app.Application
+import android.app.Notification
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import com.projetofio.app.MainActivity
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import java.time.Instant
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33])
+class AndroidReturnNotificationsTest {
+    private val context: Context get() = RuntimeEnvironment.getApplication()
+
+    @Test
+    fun returnNotificationIdIsDeterministicAndAlwaysNonNegative() {
+        val notifications = AndroidReturnNotifications(context)
+
+        val testIds = listOf(
+            "",
+            "a",
+            "return-12345",
+            "return-uuid-c8f7e2d9-1122-3344-5566-778899aabbcc",
+            "negative_hash_trigger_${Int.MIN_VALUE}",
+            "fio_return_long_identifier_with_special_characters_#_!_@_$%^&*",
+        )
+
+        for (id in testIds) {
+            val notificationId1 = notifications.returnNotificationId(id)
+            val notificationId2 = notifications.returnNotificationId(id)
+
+            assertEquals("Notification ID must be deterministic", notificationId1, notificationId2)
+            assertTrue("Notification ID must be >= 0 (non-negative)", notificationId1 >= 0)
+            assertTrue("Notification ID must be <= Int.MAX_VALUE", notificationId1 <= Int.MAX_VALUE)
+        }
+    }
+
+    @Test
+    fun notificationChannelConfigurationPreservesDiscretionInvariants() {
+        val notifications = AndroidReturnNotifications(context)
+        val channel = notifications.buildReturnNotificationChannel()
+
+        assertEquals(AndroidReturnNotifications.CHANNEL_ID, channel.id)
+        assertEquals("fio_returns_v1", channel.id)
+        assertEquals(AndroidReturnNotifications.CHANNEL_NAME, channel.name)
+        assertEquals("Lembranças do Fio", channel.name)
+        assertEquals(AndroidReturnNotifications.CHANNEL_DESCRIPTION, channel.description)
+        assertEquals("Uma devolução silenciosa das suas próprias palavras.", channel.description)
+
+        // Invariant I-23 / ADR-011: Low importance (silent, no sound, no vibration popup)
+        assertEquals(NotificationManager.IMPORTANCE_LOW, channel.importance)
+
+        // Invariant I-28: No badge counts or unread numbers on app icon
+        assertFalse(channel.canShowBadge())
+
+        // Invariant I-01 / I-23: Hidden on lockscreen (VISIBILITY_PRIVATE)
+        assertEquals(Notification.VISIBILITY_PRIVATE, channel.lockscreenVisibility)
+    }
+
+    @Test
+    fun notificationPayloadNeverLeaksContentOrSnippet() {
+        val notifications = AndroidReturnNotifications(context)
+
+        val intent = Intent(context, MainActivity::class.java).apply {
+            action = MainActivity.ACTION_OPEN_RETURN
+            putExtra(MainActivity.EXTRA_RETURN_ID, "return-abc-123")
+        }
+        val pendingIntent = PendingIntent.getActivity(
+            context,
+            "return-abc-123".hashCode(),
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
+        val notification = notifications.buildReturnNotification(context, pendingIntent)
+
+        // Canonical title as specified in ADR-011
+        assertEquals(AndroidReturnNotifications.NOTIFICATION_TITLE, notification.extras.getString(Notification.EXTRA_TITLE))
+        assertEquals("Algo seu voltou.", notification.extras.getString(Notification.EXTRA_TITLE))
+
+        // Invariants I-01, I-02, ADR-011: ABSOLUTELY ZERO plaintext snippet or teaser in the notification
+        assertNull("Notification must not contain body text", notification.extras.getString(Notification.EXTRA_TEXT))
+        assertNull("Notification must not contain big text", notification.extras.getString(Notification.EXTRA_BIG_TEXT))
+        assertNull("Notification must not contain subtext", notification.extras.getString(Notification.EXTRA_SUB_TEXT))
+
+        // Privacy and discretion attributes
+        assertEquals(Notification.CATEGORY_REMINDER, notification.category)
+        assertEquals(Notification.VISIBILITY_PRIVATE, notification.visibility)
+
+        // Auto-cancel on user tap
+        assertTrue((notification.flags and Notification.FLAG_AUTO_CANCEL) != 0)
+
+        // Small icon present
+        assertNotNull(notification.smallIcon)
+    }
+
+    @Test
+    fun canPostNotificationsReturnsFalseWhenPermissionDenied() {
+        val notifications = AndroidReturnNotifications(context)
+        // By default on SDK 33, POST_NOTIFICATIONS is not granted
+        assertFalse(notifications.canPostNotifications())
+
+        val returnId = "unauthorized-return-id"
+        notifications.post(returnId)
+
+        val notificationManager = context.getSystemService(NotificationManager::class.java)
+        val shadowManager = shadowOf(notificationManager)
+        val expectedNotificationId = notifications.returnNotificationId(returnId)
+        assertNull("Notification must not be posted if permission is denied", shadowManager.getNotification(expectedNotificationId))
+    }
+
+    @Test
+    fun postAndCancelLifecycleWhenPermissionGranted() {
+        val app = RuntimeEnvironment.getApplication() as Application
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+
+        val notifications = AndroidReturnNotifications(context)
+        assertTrue("Permission should be granted", notifications.canPostNotifications())
+
+        val returnId = "test-return-lifecycle-999"
+        val expectedNotificationId = notifications.returnNotificationId(returnId)
+
+        val notificationManager = context.getSystemService(NotificationManager::class.java)
+        val shadowManager = shadowOf(notificationManager)
+
+        // Post return notification
+        notifications.post(returnId)
+
+        val postedNotification = shadowManager.getNotification(expectedNotificationId)
+        assertNotNull("Notification should be posted to NotificationManager", postedNotification)
+        assertEquals("Algo seu voltou.", postedNotification.extras.getString(Notification.EXTRA_TITLE))
+
+        // Cancel return notification
+        notifications.cancel(returnId)
+
+        val cancelledNotification = shadowManager.getNotification(expectedNotificationId)
+        assertNull("Notification should be removed after cancel", cancelledNotification)
+    }
+
+    @Test
+    fun calculateScheduleDelayMillisEnsuresNonNegativeDelays() {
+        val now = Instant.parse("2026-09-28T12:00:00Z")
+
+        // 1 hour in future -> 3,600,000 ms
+        val future = now.plusSeconds(3600)
+        assertEquals(3600000L, calculateScheduleDelayMillis(future, now))
+
+        // Exactly now -> 0 ms
+        assertEquals(0L, calculateScheduleDelayMillis(now, now))
+
+        // 15 minutes in past -> coerced to 0 ms (never negative)
+        val past = now.minusSeconds(900)
+        assertEquals(0L, calculateScheduleDelayMillis(past, now))
+    }
+}
