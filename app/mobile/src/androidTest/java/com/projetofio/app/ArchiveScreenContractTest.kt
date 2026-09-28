@@ -283,4 +283,81 @@ class ArchiveScreenContractTest {
         // Secret content MUST NOT be displayed
         composeRule.onNodeWithText(secretContent).assertDoesNotExist()
     }
+
+    @Test
+    fun archiveScreenContentSerenoThemeRendersBannerWithFioCount() {
+        val entry2 = sampleEntry.copy(id = "archive-entry-2", content = "Outra lembrança guardada.")
+        val state = FioUiState(
+            entries = listOf(sampleEntry, entry2),
+            loading = false,
+        )
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                ArchiveScreenContent(
+                    state = state,
+                    selectedFilter = ArchiveFilter.ALL,
+                    onFilterChanged = {},
+                    viewMode = ArchiveViewMode.LIST,
+                    onViewModeChanged = {},
+                    onSearchChanged = {},
+                    onOpenEntry = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Seu universo").assertIsDisplayed()
+        composeRule.onNodeWithText("2 fios guardados").assertIsDisplayed()
+    }
+
+    @Test
+    fun archiveScreenContentSearchNoMatchesShowsSearchEmptyCopy() {
+        val state = FioUiState(
+            entries = listOf(sampleEntry),
+            searchTerms = "termoInexistente",
+            loading = false,
+        )
+
+        composeRule.setContent {
+            FioTheme {
+                ArchiveScreenContent(
+                    state = state,
+                    selectedFilter = ArchiveFilter.ALL,
+                    onFilterChanged = {},
+                    viewMode = ArchiveViewMode.LIST,
+                    onViewModeChanged = {},
+                    onSearchChanged = {},
+                    onOpenEntry = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Nenhuma lembrança encontrada para esta busca.").assertIsDisplayed()
+    }
+
+    @Test
+    fun archiveScreenContentArchiveErrorFailsClosedSafely() {
+        val state = FioUiState(
+            entries = listOf(sampleEntry),
+            archiveError = true,
+            loading = false,
+        )
+
+        composeRule.setContent {
+            FioTheme {
+                ArchiveScreenContent(
+                    state = state,
+                    selectedFilter = ArchiveFilter.ALL,
+                    onFilterChanged = {},
+                    viewMode = ArchiveViewMode.LIST,
+                    onViewModeChanged = {},
+                    onSearchChanged = {},
+                    onOpenEntry = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("O Arquivo não pôde ser aberto com segurança. Nada foi apagado.").assertIsDisplayed()
+        composeRule.onNodeWithText("Memória intocada do Arquivo sereno.").assertDoesNotExist()
+    }
 }

@@ -326,4 +326,56 @@ class SearchScreenContractTest {
             .performClick()
         assertEquals("hit-2", openedEntryId)
     }
+
+    @Test
+    fun searchScreenContentBlankTermsCosmicThemeShowsSuggestionsAndSelectsChip() {
+        var searchedTerm = ""
+        val state = FioUiState(
+            searchTerms = "",
+            searchLoading = false,
+        )
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.CEU_NOTURNO) {
+                SearchScreenContent(
+                    state = state,
+                    onSearchChanged = { searchedTerm = it },
+                    onOpenSettings = {},
+                    onOpenHit = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Sugestões de busca").assertIsDisplayed()
+        composeRule.onNodeWithTag("fio-search-suggestion-sonhos")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+
+        assertEquals("sonhos", searchedTerm)
+    }
+
+    @Test
+    fun searchScreenContentBlankTermsSerenoThemeRendersPrinciplesNotice() {
+        val state = FioUiState(
+            searchTerms = "",
+            searchLoading = false,
+        )
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                SearchScreenContent(
+                    state = state,
+                    onSearchChanged = {},
+                    onOpenSettings = {},
+                    onOpenHit = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Encontrar").assertIsDisplayed()
+        composeRule.onNodeWithText("Procure uma palavra ou frase que você escreveu.").assertIsDisplayed()
+        composeRule.onNodeWithText("O Fio encontra suas palavras como foram guardadas.\nEle não responde por você nem interpreta o que viveu.").assertIsDisplayed()
+        composeRule.onNodeWithText("Sugestões de busca").assertDoesNotExist()
+    }
 }
