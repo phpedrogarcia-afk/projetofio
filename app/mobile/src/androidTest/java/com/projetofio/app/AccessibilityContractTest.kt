@@ -2,6 +2,8 @@ package com.projetofio.app
 
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -146,6 +148,74 @@ class AccessibilityContractTest {
                 .onNodeWithTag(tag)
                 .assertHeightIsAtLeast(48.dp)
         }
+    }
+
+    @Test
+    fun floatingNavigationBarExposesSemanticTagsAndSelectedState() {
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText("Fio").fetchSemanticsNodes().isNotEmpty()
+        }
+
+        // Navigation container
+        composeRule.onNodeWithTag("fio-bottom-navigation").assertIsDisplayed()
+
+        // Initial state: Início selected, others unselected
+        composeRule.onNodeWithTag("fio-nav-inicio").assertIsSelected()
+        composeRule.onNodeWithTag("fio-nav-arquivo").assertIsNotSelected()
+        composeRule.onNodeWithTag("fio-nav-voce").assertIsNotSelected()
+        composeRule.onNodeWithTag("fio-nav-ajustes").assertIsNotSelected()
+
+        // Navigate to Arquivo
+        composeRule.onNodeWithTag("fio-nav-arquivo").performClick()
+        composeRule.onNodeWithTag("fio-nav-arquivo").assertIsSelected()
+        composeRule.onNodeWithTag("fio-nav-inicio").assertIsNotSelected()
+        composeRule.onNodeWithContentDescription("Tela Arquivo").assertIsDisplayed()
+
+        // Navigate to Você
+        composeRule.onNodeWithTag("fio-nav-voce").performClick()
+        composeRule.onNodeWithTag("fio-nav-voce").assertIsSelected()
+        composeRule.onNodeWithTag("fio-nav-arquivo").assertIsNotSelected()
+        composeRule.onNodeWithContentDescription("Tela Você").assertIsDisplayed()
+
+        // Navigate to Ajustes
+        composeRule.onNodeWithTag("fio-nav-ajustes").performClick()
+        composeRule.onNodeWithTag("fio-nav-ajustes").assertIsSelected()
+        composeRule.onNodeWithTag("fio-nav-voce").assertIsNotSelected()
+        composeRule.onNodeWithContentDescription("Tela Ajustes").assertIsDisplayed()
+
+        // Return to Início
+        composeRule.onNodeWithTag("fio-nav-inicio").performClick()
+        composeRule.onNodeWithTag("fio-nav-inicio").assertIsSelected()
+        composeRule.onNodeWithTag("fio-nav-ajustes").assertIsNotSelected()
+        composeRule.onNodeWithContentDescription("Tela Início").assertIsDisplayed()
+    }
+
+    @Test
+    fun archiveFilterTagsAndSearchFieldRespectContract() {
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText("Fio").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("fio-nav-arquivo").performClick()
+        composeRule.onNodeWithContentDescription("Tela Arquivo").assertIsDisplayed()
+
+        // Filter chips via testTag
+        listOf(
+            "fio-archive-filter-all",
+            "fio-archive-filter-pinned",
+            "fio-archive-filter-favorites",
+            "fio-archive-filter-returned",
+        ).forEach { tag ->
+            composeRule
+                .onNodeWithTag(tag)
+                .assertHeightIsAtLeast(48.dp)
+        }
+
+        // View mode toggles via testTag
+        composeRule.onNodeWithTag("fio-archive-toggle-list").assertHeightIsAtLeast(48.dp)
+        composeRule.onNodeWithTag("fio-archive-toggle-universe").assertHeightIsAtLeast(48.dp)
+
+        // Search field via testTag
+        composeRule.onNodeWithTag("fio-archive-search-field").assertIsDisplayed()
     }
 }
 
