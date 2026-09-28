@@ -65,6 +65,19 @@ class DialogSemanticsAndTouchTargetTest {
             "Abrir calendário para escolher outra data",
             temporalLockCustomDateDescription(null),
         )
+
+        assertEquals(
+            "Confirmar data escolhida no calendário",
+            temporalLockDatePickerConfirmDescription(hasDate = true),
+        )
+        assertEquals(
+            "Selecione uma data no calendário para confirmar",
+            temporalLockDatePickerConfirmDescription(hasDate = false),
+        )
+        assertEquals(
+            "Fechar calendário sem alterar a data",
+            temporalLockDatePickerCancelDescription(),
+        )
     }
 
     @Test

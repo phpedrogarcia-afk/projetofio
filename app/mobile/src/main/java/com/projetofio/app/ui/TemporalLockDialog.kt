@@ -81,7 +81,12 @@ internal fun TemporalLockDialog(
                         showDatePicker = false
                     },
                     enabled = isPickerDateFuture,
-                    modifier = Modifier.heightIn(min = 48.dp),
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("fio-lock-picker-confirm")
+                        .semantics {
+                            contentDescription = temporalLockDatePickerConfirmDescription(selectedPickerDate != null)
+                        },
                 ) {
                     Text("Escolher")
                 }
@@ -89,7 +94,12 @@ internal fun TemporalLockDialog(
             dismissButton = {
                 TextButton(
                     onClick = { showDatePicker = false },
-                    modifier = Modifier.heightIn(min = 48.dp),
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("fio-lock-picker-cancel")
+                        .semantics {
+                            contentDescription = temporalLockDatePickerCancelDescription()
+                        },
                 ) {
                     Text("Cancelar")
                 }
@@ -106,6 +116,7 @@ internal fun TemporalLockDialog(
                         "Escolher data do lacre",
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.semantics { heading() },
                     )
                     Text(
                         selectedPickerDate?.format(formatter) ?: "Escolha um dia",
@@ -142,6 +153,7 @@ internal fun TemporalLockDialog(
     }
 
     AlertDialog(
+        modifier = Modifier.testTag("fio-temporal-lock-dialog"),
         onDismissRequest = onDismiss,
         title = {
             Text(
@@ -181,6 +193,7 @@ internal fun TemporalLockDialog(
                             label = { Text(label, style = MaterialTheme.typography.labelSmall) },
                             modifier = Modifier
                                 .heightIn(min = 48.dp)
+                                .testTag("fio-lock-chip-$days")
                                 .semantics {
                                     contentDescription = description
                                 },
@@ -193,6 +206,7 @@ internal fun TemporalLockDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 48.dp)
+                        .testTag("fio-lock-custom-date-button")
                         .semantics {
                             contentDescription = temporalLockCustomDateDescription(customDate?.format(formatter))
                         },
@@ -207,9 +221,11 @@ internal fun TemporalLockDialog(
                     text = "Abre em: ${chosenDate.format(formatter)}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.tertiary,
-                    modifier = Modifier.semantics {
-                        contentDescription = "Lacre abrirá em: ${chosenDate.format(formatter)}"
-                    },
+                    modifier = Modifier
+                        .testTag("fio-lock-summary-text")
+                        .semantics {
+                            contentDescription = "Lacre abrirá em: ${chosenDate.format(formatter)}"
+                        },
                 )
                 if (expiresAt != null && !isBeforeExpiration) {
                     Spacer(Modifier.height(FioSpace.s2))
@@ -230,6 +246,7 @@ internal fun TemporalLockDialog(
                 enabled = isFuture,
                 modifier = Modifier
                     .heightIn(min = 48.dp)
+                    .testTag("fio-lock-confirm-button")
                     .semantics {
                         contentDescription = temporalLockConfirmDescription(chosenDate.format(formatter))
                     },
@@ -244,6 +261,7 @@ internal fun TemporalLockDialog(
                         onClick = { onSelect(null) },
                         modifier = Modifier
                             .heightIn(min = 48.dp)
+                            .testTag("fio-lock-remove-button")
                             .semantics { contentDescription = temporalLockRemoveDescription() },
                     ) { Text("Remover lacre") }
                 }
@@ -251,6 +269,7 @@ internal fun TemporalLockDialog(
                     onClick = onDismiss,
                     modifier = Modifier
                         .heightIn(min = 48.dp)
+                        .testTag("fio-lock-cancel-button")
                         .semantics { contentDescription = temporalLockCancelDescription() },
                 ) { Text("Cancelar") }
             }
@@ -284,5 +303,3 @@ internal fun isLockDateValid(
 
 internal fun calculatePresetLockDate(today: LocalDate, daysAhead: Long): LocalDate =
     today.plusDays(daysAhead)
-
-

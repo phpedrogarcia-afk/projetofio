@@ -134,5 +134,27 @@ class TemporalLockAndEphemeralValidationTest {
         val leapBase = LocalDate.of(2028, 2, 1)
         assertEquals(LocalDate.of(2028, 2, 29), calculatePresetLockDate(leapBase, 28))
     }
+
+    @Test
+    fun validateTemporalLockAgainstExpirationRejectsExactSameMillisecond() {
+        val lockInstant = baseInstant.plusSeconds(3600)
+        val expiresAtSame = Instant.ofEpochMilli(lockInstant.toEpochMilli())
+
+        // Same millisecond must fail closed
+        assertFalse(validateTemporalLockAgainstExpiration(lockInstant, expiresAtSame))
+    }
+
+    @Test
+    fun isLockDateValidAcceptsAndRejectsLeapYearBoundaries() {
+        val today = LocalDate.of(2028, 2, 28)
+        val leapDay = LocalDate.of(2028, 2, 29)
+        val zone = ZoneOffset.UTC
+
+        // Leap day is tomorrow -> valid
+        assertTrue(isLockDateValid(leapDay, today, expiresAt = null, zoneId = zone))
+
+        // When today is leap day, leap day itself is not in the future -> invalid
+        assertFalse(isLockDateValid(leapDay, leapDay, expiresAt = null, zoneId = zone))
+    }
 }
 

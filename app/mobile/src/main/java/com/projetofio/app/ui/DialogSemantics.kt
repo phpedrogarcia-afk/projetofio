@@ -36,6 +36,11 @@ fun temporalLockCancelDescription(): String = "Cancelar lacre temporal"
 fun temporalLockCustomDateDescription(formattedDate: String?): String =
     if (formattedDate != null) "Data personalizada escolhida: $formattedDate" else "Abrir calendário para escolher outra data"
 
+fun temporalLockDatePickerConfirmDescription(hasDate: Boolean): String =
+    if (hasDate) "Confirmar data escolhida no calendário" else "Selecione uma data no calendário para confirmar"
+
+fun temporalLockDatePickerCancelDescription(): String = "Fechar calendário sem alterar a data"
+
 fun ephemeralPresetDescription(label: String): String = "Validade de $label"
 
 fun ephemeralConfirmDescription(formattedDate: String): String =
