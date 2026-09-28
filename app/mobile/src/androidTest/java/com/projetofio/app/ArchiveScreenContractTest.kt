@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -17,6 +18,7 @@ import com.projetofio.app.ui.ArchiveRow
 import com.projetofio.app.ui.ArchiveScreenContent
 import com.projetofio.app.ui.ArchiveViewMode
 import com.projetofio.app.ui.FioUiState
+import com.projetofio.app.ui.archiveFilterChipDescription
 import com.projetofio.app.ui.theme.FioTheme
 import com.projetofio.app.ui.theme.FioVisualTheme
 import java.time.Instant
@@ -359,5 +361,110 @@ class ArchiveScreenContractTest {
 
         composeRule.onNodeWithText("O Arquivo não pôde ser aberto com segurança. Nada foi apagado.").assertIsDisplayed()
         composeRule.onNodeWithText("Memória intocada do Arquivo sereno.").assertDoesNotExist()
+    }
+
+    @Test
+    fun archiveFilterChipsCosmicThemeTalkBackSemanticsAndSelection() {
+        var chosenFilter: ArchiveFilter? = null
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.CEU_NOTURNO) {
+                ArchiveScreenContent(
+                    state = FioUiState(entries = listOf(sampleEntry), loading = false),
+                    selectedFilter = ArchiveFilter.ALL,
+                    onFilterChanged = { chosenFilter = it },
+                    viewMode = ArchiveViewMode.LIST,
+                    onViewModeChanged = {},
+                    onSearchChanged = {},
+                    onOpenEntry = {},
+                )
+            }
+        }
+
+        // All 4 chips are displayed with TalkBack descriptions and touch target >= 48dp
+        composeRule.onNodeWithContentDescription(archiveFilterChipDescription("Todas", isSelected = true))
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+
+        composeRule.onNodeWithContentDescription(archiveFilterChipDescription("📌 Fixadas", isSelected = false))
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+
+        composeRule.onNodeWithContentDescription(archiveFilterChipDescription("★ Favoritas", isSelected = false))
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+
+        assertEquals(ArchiveFilter.FAVORITES, chosenFilter)
+
+        composeRule.onNodeWithContentDescription(archiveFilterChipDescription("Retornadas", isSelected = false))
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+    }
+
+    @Test
+    fun archiveScreenContentCosmicThemeIsolatesThemeAndOmitsSerenoBanner() {
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.CEU_NOTURNO) {
+                ArchiveScreenContent(
+                    state = FioUiState(entries = listOf(sampleEntry), loading = false),
+                    selectedFilter = ArchiveFilter.ALL,
+                    onFilterChanged = {},
+                    viewMode = ArchiveViewMode.LIST,
+                    onViewModeChanged = {},
+                    onSearchChanged = {},
+                    onOpenEntry = {},
+                )
+            }
+        }
+
+        // Title is displayed
+        composeRule.onNodeWithText("Arquivo").assertIsDisplayed()
+
+        // Sereno banner MUST NOT exist in Cosmic theme
+        composeRule.onNodeWithText("Seu universo").assertDoesNotExist()
+
+        // Search field is displayed
+        composeRule.onNodeWithTag("fio-archive-search-field").assertIsDisplayed()
+
+        // Mode toggles respect minimum touch target >= 48dp
+        composeRule.onNodeWithTag("fio-archive-toggle-list")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+
+        composeRule.onNodeWithTag("fio-archive-toggle-universe")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+    }
+
+    @Test
+    fun archiveScreenContentUniverseModeDisplaysCosmicFilterChipsWithTalkBackSemantics() {
+        var chosenFilter: ArchiveFilter? = null
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.CEU_NOTURNO) {
+                ArchiveScreenContent(
+                    state = FioUiState(entries = listOf(sampleEntry), loading = false),
+                    selectedFilter = ArchiveFilter.PINNED,
+                    onFilterChanged = { chosenFilter = it },
+                    viewMode = ArchiveViewMode.UNIVERSE,
+                    onViewModeChanged = {},
+                    onSearchChanged = {},
+                    onOpenEntry = {},
+                )
+            }
+        }
+
+        // Filter chips inside Universe view respect TalkBack semantics
+        composeRule.onNodeWithContentDescription(archiveFilterChipDescription("📌 Fixadas", isSelected = true))
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+
+        composeRule.onNodeWithContentDescription(archiveFilterChipDescription("Todas", isSelected = false))
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+
+        assertEquals(ArchiveFilter.ALL, chosenFilter)
     }
 }

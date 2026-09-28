@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -19,6 +20,12 @@ import com.projetofio.app.ui.ArchiveSearchHitRow
 import com.projetofio.app.ui.FioUiState
 import com.projetofio.app.ui.SearchScreenContent
 import com.projetofio.app.ui.SuggestionChip
+import com.projetofio.app.ui.displayDay
+import com.projetofio.app.ui.searchEmptyStateText
+import com.projetofio.app.ui.searchHitRowDescription
+import com.projetofio.app.ui.searchHitsCountSummary
+import com.projetofio.app.ui.searchSealedCountSummary
+import com.projetofio.app.ui.searchSettingsButtonDescription
 import com.projetofio.app.ui.theme.FioTheme
 import com.projetofio.app.ui.theme.FioVisualTheme
 import java.time.Instant
@@ -377,5 +384,113 @@ class SearchScreenContractTest {
         composeRule.onNodeWithText("Procure uma palavra ou frase que você escreveu.").assertIsDisplayed()
         composeRule.onNodeWithText("O Fio encontra suas palavras como foram guardadas.\nEle não responde por você nem interpreta o que viveu.").assertIsDisplayed()
         composeRule.onNodeWithText("Sugestões de busca").assertDoesNotExist()
+    }
+
+    @Test
+    fun searchScreenContentCosmicThemeSettingsAndHitRowTalkBackSemantics() {
+        val entry = Entry(
+            id = "cosmic-hit-1",
+            createdAt = Instant.parse("2026-05-15T10:00:00Z"),
+            originalCreatedAt = Instant.parse("2026-05-15T10:00:00Z"),
+            originalTimeZone = "UTC",
+            updatedAt = Instant.parse("2026-05-15T10:00:00Z"),
+            content = "Memória encontrada sob o céu noturno.",
+        )
+        val hit = SearchHit(
+            entry = entry,
+            matchedSnippet = "Memória encontrada sob o céu noturno.",
+            matchedAtOriginalDate = entry.createdAt,
+            returnedCount = 1,
+            lastReturnedAt = Instant.parse("2026-07-01T10:00:00Z"),
+        )
+        val query = SearchQuery(terms = "céu")
+        val result = SearchResult(
+            query = query,
+            hits = listOf(hit),
+            totalMatched = 1,
+            sealedCount = 0,
+            elapsedMillis = 5,
+        )
+        val state = FioUiState(
+            searchTerms = "céu",
+            searchLoading = false,
+            searchResult = result,
+        )
+
+        var settingsClicked = false
+        var openedHitId = ""
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.CEU_NOTURNO) {
+                SearchScreenContent(
+                    state = state,
+                    onSearchChanged = {},
+                    onOpenSettings = { settingsClicked = true },
+                    onOpenHit = { openedHitId = it.id },
+                )
+            }
+        }
+
+        // Settings button has TalkBack description and >= 48dp touch target
+        composeRule.onNodeWithContentDescription(searchSettingsButtonDescription())
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .assertWidthIsAtLeast(48.dp)
+            .performClick()
+        assertTrue(settingsClicked)
+
+        // Results count summary
+        composeRule.onNodeWithContentDescription(searchHitsCountSummary(1))
+            .assertIsDisplayed()
+
+        // Hit row has TalkBack description including formatted day, snippet and returned count
+        val day = displayDay(entry)
+        val expectedHitDescription = searchHitRowDescription(day, hit.matchedSnippet, hit.returnedCount)
+        composeRule.onNodeWithContentDescription(expectedHitDescription)
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+
+        assertEquals("cosmic-hit-1", openedHitId)
+    }
+
+    @Test
+    fun searchScreenContentSealedAndEmptyNoticesUnderCosmicTheme() {
+        val query = SearchQuery(terms = "inexistente")
+        val result = SearchResult(
+            query = query,
+            hits = emptyList(),
+            totalMatched = 0,
+            sealedCount = 3,
+            elapsedMillis = 4,
+        )
+        val state = FioUiState(
+            searchTerms = "inexistente",
+            searchLoading = false,
+            searchResult = result,
+        )
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.CEU_NOTURNO) {
+                SearchScreenContent(
+                    state = state,
+                    onSearchChanged = {},
+                    onOpenSettings = {},
+                    onOpenHit = {},
+                )
+            }
+        }
+
+        // Results count summary
+        composeRule.onNodeWithContentDescription(searchHitsCountSummary(0))
+            .assertIsDisplayed()
+
+        // Sealed notice text
+        composeRule.onNodeWithText(searchSealedCountSummary(3))
+            .assertIsDisplayed()
+
+        // Empty state text
+        composeRule.onNodeWithText(searchEmptyStateText())
+            .assertIsDisplayed()
     }
 }
