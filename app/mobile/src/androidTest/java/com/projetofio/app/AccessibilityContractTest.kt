@@ -258,5 +258,47 @@ class AccessibilityContractTest {
         composeRule.onNodeWithTag("fio-settings-back-button").performClick()
         composeRule.onNodeWithContentDescription("Tela Ajustes").assertIsDisplayed()
     }
+
+    @Test
+    fun homeScreenLockAndEphemeralTriggersAndDialogsRespectContract() {
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText("Fio").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("fio-nav-inicio").performClick()
+        composeRule.onNodeWithContentDescription("Tela Início").assertIsDisplayed()
+
+        // Triggers touch targets
+        composeRule.onNodeWithTag("fio-lock-trigger").assertHeightIsAtLeast(48.dp)
+        composeRule.onNodeWithTag("fio-ephemeral-trigger").assertHeightIsAtLeast(48.dp)
+
+        // Open Temporal Lock dialog
+        composeRule.onNodeWithTag("fio-lock-trigger").performClick()
+        composeRule.onNodeWithTag("fio-temporal-lock-dialog").assertIsDisplayed()
+
+        // Lock preset chips touch targets
+        listOf("fio-lock-chip-7", "fio-lock-chip-30", "fio-lock-chip-90", "fio-lock-chip-365").forEach { tag ->
+            composeRule.onNodeWithTag(tag).assertHeightIsAtLeast(48.dp)
+        }
+        composeRule.onNodeWithTag("fio-lock-custom-date-button").assertHeightIsAtLeast(48.dp)
+        composeRule.onNodeWithTag("fio-lock-confirm-button").assertHeightIsAtLeast(48.dp)
+        composeRule.onNodeWithTag("fio-lock-cancel-button").assertHeightIsAtLeast(48.dp)
+
+        // Dismiss Lock dialog
+        composeRule.onNodeWithTag("fio-lock-cancel-button").performClick()
+
+        // Open Ephemeral dialog
+        composeRule.onNodeWithTag("fio-ephemeral-trigger").performClick()
+        composeRule.onNodeWithTag("fio-ephemeral-dialog").assertIsDisplayed()
+
+        // Ephemeral preset chips touch targets
+        listOf("fio-ephemeral-chip-2", "fio-ephemeral-chip-7", "fio-ephemeral-chip-30").forEach { tag ->
+            composeRule.onNodeWithTag(tag).assertHeightIsAtLeast(48.dp)
+        }
+        composeRule.onNodeWithTag("fio-ephemeral-confirm-button").assertHeightIsAtLeast(48.dp)
+        composeRule.onNodeWithTag("fio-ephemeral-cancel-button").assertHeightIsAtLeast(48.dp)
+
+        // Dismiss Ephemeral dialog
+        composeRule.onNodeWithTag("fio-ephemeral-cancel-button").performClick()
+    }
 }
 
