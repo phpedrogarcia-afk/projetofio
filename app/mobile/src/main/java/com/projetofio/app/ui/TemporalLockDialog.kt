@@ -26,6 +26,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.projetofio.app.ui.theme.FioSpace
 import java.time.Instant
@@ -157,7 +159,12 @@ internal fun TemporalLockDialog(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    listOf(7L to "1 sem", 30L to "1 mês", 90L to "3 meses", 365L to "1 ano").forEach { (days, label) ->
+                    listOf(
+                        Triple(7L, "1 sem", "Lacrar por 1 semana"),
+                        Triple(30L, "1 mês", "Lacrar por 1 mês"),
+                        Triple(90L, "3 meses", "Lacrar por 3 meses"),
+                        Triple(365L, "1 ano", "Lacrar por 1 ano"),
+                    ).forEach { (days, label, description) ->
                         FilterChip(
                             selected = selectedDaysAhead == days,
                             onClick = {
@@ -165,13 +172,21 @@ internal fun TemporalLockDialog(
                                 customDate = null
                             },
                             label = { Text(label, style = MaterialTheme.typography.labelSmall) },
+                            modifier = Modifier.semantics {
+                                contentDescription = description
+                            },
                         )
                     }
                 }
                 Spacer(Modifier.height(FioSpace.s2))
                 OutlinedButton(
                     onClick = { showDatePicker = true },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .semantics {
+                            contentDescription = if (customDate != null) "Data personalizada escolhida: ${customDate!!.format(formatter)}" else "Abrir calendário para escolher outra data"
+                        },
                 ) {
                     Text(
                         if (customDate != null) "Data escolhida: ${customDate!!.format(formatter)}" else "Escolher outra data...",
@@ -183,6 +198,9 @@ internal fun TemporalLockDialog(
                     text = "Abre em: ${chosenDate.format(formatter)}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.tertiary,
+                    modifier = Modifier.semantics {
+                        contentDescription = "Lacre abrirá em: ${chosenDate.format(formatter)}"
+                    },
                 )
                 if (expiresAt != null && !isBeforeExpiration) {
                     Spacer(Modifier.height(FioSpace.s2))
@@ -201,7 +219,11 @@ internal fun TemporalLockDialog(
                     onSelect(instant)
                 },
                 enabled = isFuture,
-                modifier = Modifier.heightIn(min = 48.dp),
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .semantics {
+                        contentDescription = "Confirmar lacre temporal para ${chosenDate.format(formatter)}"
+                    },
             ) {
                 Text("Confirmar lacre")
             }
@@ -209,10 +231,28 @@ internal fun TemporalLockDialog(
         dismissButton = {
             Row {
                 if (current != null) {
-                    TextButton(onClick = { onSelect(null) }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Remover lacre") }
+                    TextButton(
+                        onClick = { onSelect(null) },
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .semantics { contentDescription = "Remover lacre temporal existente" },
+                    ) { Text("Remover lacre") }
                 }
-                TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) { Text("Cancelar") }
+                TextButton(
+                    onClick = onDismiss,
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .semantics { contentDescription = "Cancelar lacre temporal" },
+                ) { Text("Cancelar") }
             }
         },
     )
 }
+
+/**
+ * Validates cross-constraint: a temporal lock must unlock BEFORE the ephemeral expiration of the note.
+ * Prevents paradoxical memories that cannot be opened before their destruction.
+ */
+internal fun validateTemporalLockAgainstExpiration(lockInstant: Instant, expiresAt: Instant?): Boolean =
+    expiresAt == null || lockInstant.isBefore(expiresAt)
+

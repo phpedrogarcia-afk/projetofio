@@ -966,11 +966,18 @@ internal fun HomeEphemeralDialog(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    listOf(2L to "2 dias", 7L to "1 sem", 30L to "1 mês").forEach { (days, label) ->
+                    listOf(
+                        Triple(2L, "2 dias", "Validade de 2 dias"),
+                        Triple(7L, "1 sem", "Validade de 1 semana"),
+                        Triple(30L, "1 mês", "Validade de 1 mês"),
+                    ).forEach { (days, label, description) ->
                         androidx.compose.material3.FilterChip(
                             selected = daysAhead == days,
                             onClick = { daysAhead = days },
                             label = { Text(label, style = MaterialTheme.typography.labelSmall) },
+                            modifier = Modifier.semantics {
+                                contentDescription = description
+                            },
                         )
                     }
                 }
@@ -979,6 +986,9 @@ internal fun HomeEphemeralDialog(
                     text = "Expira em: ${chosenDate.format(formatter)}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.tertiary,
+                    modifier = Modifier.semantics {
+                        contentDescription = "Nota expirará em: ${chosenDate.format(formatter)}"
+                    },
                 )
                 if (!isAfterLock) {
                     Spacer(Modifier.height(FioSpace.s2))
@@ -996,7 +1006,11 @@ internal fun HomeEphemeralDialog(
                     onSelect(instant)
                 },
                 enabled = isAfterLock,
-                modifier = Modifier.heightIn(min = 48.dp),
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .semantics {
+                        contentDescription = "Confirmar validade efêmera até ${chosenDate.format(formatter)}"
+                    },
             ) {
                 Text("Confirmar validade")
             }
@@ -1004,13 +1018,30 @@ internal fun HomeEphemeralDialog(
         dismissButton = {
             Row {
                 if (current != null) {
-                    TextButton(onClick = { onSelect(null) }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Tornar permanente") }
+                    TextButton(
+                        onClick = { onSelect(null) },
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .semantics { contentDescription = "Remover validade efêmera e tornar nota permanente" },
+                    ) { Text("Tornar permanente") }
                 }
-                TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) { Text("Cancelar") }
+                TextButton(
+                    onClick = onDismiss,
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .semantics { contentDescription = "Cancelar validade efêmera" },
+                ) { Text("Cancelar") }
             }
         },
     )
 }
+
+/**
+ * Validates cross-constraint: ephemeral expiration must occur AFTER the temporal unlock instant.
+ */
+internal fun validateEphemeralAgainstTemporalLock(expirationInstant: Instant, lockedUntil: Instant?): Boolean =
+    lockedUntil == null || expirationInstant.isAfter(lockedUntil)
+
 
 
 // ===========================================================================
