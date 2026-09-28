@@ -241,6 +241,13 @@ class AccessibilityContractTest {
 
         // Search field via testTag
         composeRule.onNodeWithTag("fio-archive-search-field").assertIsDisplayed()
+
+        // Input search query and verify clear button touch targets
+        composeRule.onNodeWithTag("fio-archive-search-field").performTextInput("termo-busca")
+        composeRule.onNodeWithTag("fio-archive-search-clear")
+            .assertHeightIsAtLeast(48.dp)
+            .assertWidthIsAtLeast(48.dp)
+            .performClick()
     }
 
     @Test

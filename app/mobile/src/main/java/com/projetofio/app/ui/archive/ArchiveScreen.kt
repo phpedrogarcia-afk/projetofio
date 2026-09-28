@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -432,6 +433,8 @@ internal fun ArchiveScreen(
                                             onClickLabel = "Limpar busca",
                                             role = Role.Button,
                                         ) { viewModel.onSearchChanged("") }
+                                        .heightIn(min = 48.dp)
+                                        .widthIn(min = 48.dp)
                                         .padding(12.dp)
                                         .testTag("fio-archive-search-clear")
                                         .semantics {
