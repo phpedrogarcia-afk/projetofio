@@ -1,0 +1,345 @@
+package com.projetofio.app
+
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.projetofio.app.domain.ReturnPolicy
+import com.projetofio.app.ui.FioUiState
+import com.projetofio.app.ui.HomeDatePickerDialog
+import com.projetofio.app.ui.HomeEphemeralDialog
+import com.projetofio.app.ui.HomeScreenContent
+import com.projetofio.app.ui.HomeTimeSheetContent
+import com.projetofio.app.ui.theme.FioTheme
+import com.projetofio.app.ui.theme.FioVisualTheme
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class HomeScreenContractTest {
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    private val fixedZone = ZoneId.of("UTC")
+    private val fixedToday = LocalDate.of(2026, 6, 1)
+
+    @Test
+    fun homeScreenContentDisplaysWritingAreaAndSaveButtonRespectsMinimumTouchTarget() {
+        var draft = ""
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                HomeScreenContent(
+                    state = FioUiState(draftText = draft),
+                    padding = PaddingValues(0.dp),
+                    onDraftChanged = { draft = it },
+                    onSaveEntry = { _, _, _ -> },
+                )
+            }
+        }
+
+        // Writing input is displayed
+        composeRule.onNodeWithTag("fio-home-input").assertIsDisplayed()
+
+        // Placeholders in Sereno theme
+        composeRule.onNodeWithText("O que está passando pela sua cabeça hoje?").assertIsDisplayed()
+
+        // Secondary triggers respect touch target of at least 48dp
+        composeRule.onNodeWithTag("fio-return-policy")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+
+        composeRule.onNodeWithTag("fio-lock-trigger")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+
+        composeRule.onNodeWithTag("fio-ephemeral-trigger")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+
+        // Save button is disabled when draft is blank and respects minimum touch target >= 52dp
+        composeRule.onNodeWithTag("fio-home-save-button")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(52.dp)
+            .assertIsNotEnabled()
+    }
+
+    @Test
+    fun homeScreenContentSaveButtonEnablesWithDraftAndTriggersCallback() {
+        var savedPolicy: ReturnPolicy? = null
+        var savedLockedUntil: Instant? = Instant.MAX
+        var savedExpiresAt: Instant? = Instant.MAX
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                HomeScreenContent(
+                    state = FioUiState(draftText = "Uma memória preciosa"),
+                    padding = PaddingValues(0.dp),
+                    onDraftChanged = {},
+                    onSaveEntry = { policy, lockedUntil, expiresAt ->
+                        savedPolicy = policy
+                        savedLockedUntil = lockedUntil
+                        savedExpiresAt = expiresAt
+                    },
+                )
+            }
+        }
+
+        // Save button is enabled when draft is non-empty
+        composeRule.onNodeWithTag("fio-home-save-button")
+            .assertIsDisplayed()
+            .assertIsEnabled()
+            .performClick()
+
+        assertEquals(ReturnPolicy.Someday, savedPolicy)
+        assertNull(savedLockedUntil)
+        assertNull(savedExpiresAt)
+    }
+
+    @Test
+    fun homeScreenContentCosmicThemeRendersBranding() {
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.CEU_NOTURNO) {
+                HomeScreenContent(
+                    state = FioUiState(draftText = ""),
+                    padding = PaddingValues(0.dp),
+                    onDraftChanged = {},
+                    onSaveEntry = { _, _, _ -> },
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Fio").assertIsDisplayed()
+        composeRule.onNodeWithText("SEUS PENSAMENTOS. GUARDADOS NO TEMPO.").assertIsDisplayed()
+    }
+
+    @Test
+    fun homeScreenContentSavedNoticeDisplaysFeedback() {
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                HomeScreenContent(
+                    state = FioUiState(savedNotice = true),
+                    padding = PaddingValues(0.dp),
+                    onDraftChanged = {},
+                    onSaveEntry = { _, _, _ -> },
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Guardado.").assertIsDisplayed()
+    }
+
+    @Test
+    fun homeTimeSheetContentDisplaysAllPresetsAndSelectsOption() {
+        var selectedPolicy: ReturnPolicy? = null
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                HomeTimeSheetContent(
+                    policy = ReturnPolicy.Someday,
+                    onSelectPolicy = { selectedPolicy = it },
+                    onOpenDatePicker = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("fio-time-sheet-title").assertIsDisplayed()
+
+        // All options respect minimum touch target >= 48dp
+        listOf(
+            "fio-time-option-someday",
+            "fio-time-option-7d",
+            "fio-time-option-30d",
+            "fio-time-option-90d",
+            "fio-time-option-365d",
+            "fio-time-option-custom-date",
+            "fio-time-option-never",
+        ).forEach { tag ->
+            composeRule.onNodeWithTag(tag)
+                .assertIsDisplayed()
+                .assertHeightIsAtLeast(48.dp)
+        }
+
+        // Select 90 days
+        composeRule.onNodeWithTag("fio-time-option-90d").performClick()
+        assertEquals(ReturnPolicy.InPeriod(90), selectedPolicy)
+    }
+
+    @Test
+    fun homeTimeSheetContentCustomDateOptionTriggersDatePickerCallback() {
+        var datePickerTriggered = false
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                HomeTimeSheetContent(
+                    policy = ReturnPolicy.Someday,
+                    onSelectPolicy = {},
+                    onOpenDatePicker = { datePickerTriggered = true },
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("fio-time-option-custom-date").performClick()
+        assertTrue(datePickerTriggered)
+    }
+
+    @Test
+    fun homeDatePickerDialogRespectsConfirmAndCancelActions() {
+        var dismissed = false
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                HomeDatePickerDialog(
+                    initialDate = LocalDate.of(2026, 7, 15),
+                    onDismiss = { dismissed = true },
+                    onConfirm = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("fio-date-picker-dialog").assertIsDisplayed()
+
+        composeRule.onNodeWithTag("fio-date-picker-confirm")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+
+        composeRule.onNodeWithTag("fio-date-picker-cancel")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+
+        assertTrue(dismissed)
+    }
+
+    @Test
+    fun homeEphemeralDialogDisplaysPresetsAndSelectsDuration() {
+        var selectedInstant: Instant? = null
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                HomeEphemeralDialog(
+                    current = null,
+                    lockedUntil = null,
+                    onDismiss = {},
+                    onSelect = { selectedInstant = it },
+                    zoneId = fixedZone,
+                    today = fixedToday,
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("fio-ephemeral-dialog").assertIsDisplayed()
+        composeRule.onNodeWithText("Nota efêmera").assertIsDisplayed()
+
+        // Preset chips respect minimum touch target >= 48dp
+        composeRule.onNodeWithTag("fio-ephemeral-chip-2")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+
+        composeRule.onNodeWithTag("fio-ephemeral-chip-7")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+
+        composeRule.onNodeWithTag("fio-ephemeral-chip-30")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+
+        // Summary text displays expiration date: 2026-06-01 + 30 days = 2026-07-01
+        composeRule.onNodeWithTag("fio-ephemeral-summary-text").assertIsDisplayed()
+
+        // Confirm button
+        composeRule.onNodeWithTag("fio-ephemeral-confirm-button")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .assertIsEnabled()
+            .performClick()
+
+        assertNotNull(selectedInstant)
+        val expected = LocalDate.of(2026, 7, 1).atStartOfDay(fixedZone).toInstant()
+        assertEquals(expected, selectedInstant)
+    }
+
+    @Test
+    fun homeEphemeralDialogCrossConstraintDisablesConfirmWhenBeforeLock() {
+        // Locked until 15 days ahead (2026-06-16)
+        val lockInstant = LocalDate.of(2026, 6, 16).atStartOfDay(fixedZone).toInstant()
+        var selectedInstant: Instant? = null
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                HomeEphemeralDialog(
+                    current = null,
+                    lockedUntil = lockInstant,
+                    onDismiss = {},
+                    onSelect = { selectedInstant = it },
+                    zoneId = fixedZone,
+                    today = fixedToday,
+                )
+            }
+        }
+
+        // Default is 7 days (2026-06-08), which is BEFORE lock end (2026-06-16)
+        // Cross-constraint error notice must appear and confirm button must be disabled (Invariants I-17 and I-26)
+        composeRule.onNodeWithTag("fio-ephemeral-error-notice").assertIsDisplayed()
+        composeRule.onNodeWithTag("fio-ephemeral-confirm-button").assertIsNotEnabled()
+
+        // Switch to 30 days preset (2026-07-01), which is safely after lock expiration
+        composeRule.onNodeWithTag("fio-ephemeral-chip-30").performClick()
+
+        // Error notice disappears and confirm button becomes enabled
+        composeRule.onNodeWithTag("fio-ephemeral-error-notice").assertDoesNotExist()
+        composeRule.onNodeWithTag("fio-ephemeral-confirm-button")
+            .assertIsEnabled()
+            .performClick()
+
+        val expected = LocalDate.of(2026, 7, 1).atStartOfDay(fixedZone).toInstant()
+        assertEquals(expected, selectedInstant)
+    }
+
+    @Test
+    fun homeEphemeralDialogRemoveOptionWhenCurrentExists() {
+        var selectionCalled = false
+        var chosenInstant: Instant? = Instant.MAX
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                HomeEphemeralDialog(
+                    current = Instant.parse("2026-07-01T00:00:00Z"),
+                    lockedUntil = null,
+                    onDismiss = {},
+                    onSelect = {
+                        selectionCalled = true
+                        chosenInstant = it
+                    },
+                    zoneId = fixedZone,
+                    today = fixedToday,
+                )
+            }
+        }
+
+        // "Tornar permanente" button appears when note is currently ephemeral
+        composeRule.onNodeWithTag("fio-ephemeral-remove-button")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+
+        assertTrue(selectionCalled)
+        assertNull(chosenInstant)
+    }
+}

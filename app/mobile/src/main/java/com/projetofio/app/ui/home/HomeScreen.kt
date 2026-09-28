@@ -113,6 +113,26 @@ internal fun HomeScreen(
     padding: PaddingValues,
     onOpenSettings: () -> Unit,
 ) {
+    HomeScreenContent(
+        state = state,
+        padding = padding,
+        onDraftChanged = viewModel::onDraftChanged,
+        onSaveEntry = { policy, lockedUntil, expiresAt ->
+            viewModel.saveEntry(policy, lockedUntil, expiresAt)
+        },
+        onOpenSettings = onOpenSettings,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun HomeScreenContent(
+    state: FioUiState,
+    padding: PaddingValues,
+    onDraftChanged: (String) -> Unit,
+    onSaveEntry: (policy: ReturnPolicy, lockedUntil: Instant?, expiresAt: Instant?) -> Unit,
+    onOpenSettings: () -> Unit = {},
+) {
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
     val largeText = LocalDensity.current.fontScale >= 1.2f
@@ -292,7 +312,7 @@ internal fun HomeScreen(
             ) {
                 BasicTextField(
                     value = state.draftText,
-                    onValueChange = viewModel::onDraftChanged,
+                    onValueChange = onDraftChanged,
                     textStyle = MaterialTheme.typography.bodyMedium.copy(
                         color = if (cosmic) MaterialTheme.colorScheme.onBackground else SerenoTobaccoBrownDark,
                     ),
@@ -547,7 +567,7 @@ internal fun HomeScreen(
                 onClick = {
                     focusManager.clearFocus()
                     keyboardController?.hide()
-                    viewModel.saveEntry(policy, lockedUntil, expiresAt)
+                    onSaveEntry(policy, lockedUntil, expiresAt)
                     lockedUntil = null
                     expiresAt = null
                 },
@@ -711,174 +731,206 @@ internal fun HomeScreen(
             containerColor = if (cosmic) Color.Transparent else MaterialTheme.colorScheme.surface,
             contentColor = MaterialTheme.colorScheme.onSurface,
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(
-                        if (cosmic) Brush.verticalGradient(listOf(
-                            MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = .94f),
-                            MaterialTheme.colorScheme.surface.copy(alpha = .90f),
-                        )) else Brush.verticalGradient(listOf(MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.surface)),
-                        RoundedCornerShape(topStart = FioRadius.lg, topEnd = FioRadius.lg),
-                    )
-                    .border(1.dp, if (cosmic) MaterialTheme.colorScheme.outline else Color.Transparent, RoundedCornerShape(topStart = FioRadius.lg, topEnd = FioRadius.lg)),
-            ) {
-                CosmicOrnament(
-                    ornament = CosmicOrnamentType.ASTROLABE,
-                    modifier = Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 10.dp).width(126.dp).height(126.dp),
-                    opacity = .10f,
-                )
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = FioSpace.s4, vertical = FioSpace.s5).verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(FioSpace.s2),
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .semantics { heading() }
-                            .testTag("fio-time-sheet-title"),
-                    ) {
-                        Icon(painterResource(R.drawable.ic_time_return), null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.height(20.dp).width(20.dp))
-                        Spacer(Modifier.width(FioSpace.s2))
-                        Text("Quando isso pode voltar?", style = MaterialTheme.typography.titleMedium)
-                    }
-                    Spacer(Modifier.height(FioSpace.s2))
-                    TimeOption(
-                        label = "Algum dia",
-                        icon = R.drawable.ic_infinity,
-                        selected = policy is ReturnPolicy.Someday,
-                        testTag = "fio-time-option-someday",
-                    ) {
-                        policy = ReturnPolicy.Someday
-                        timeSheet = false
-                    }
-                    // FIO-P19 A1: labels changed from "Daqui a" to "A partir de" to reflect the
-                    // 7-day window semantics (opportunity, not exact delivery).
-                    TimeOption(
-                        label = "A partir de 1 semana",
-                        sublabel = "Durante os 7 dias seguintes, esta nota pode voltar.",
-                        icon = R.drawable.ic_calendar_span,
-                        selected = (policy as? ReturnPolicy.InPeriod)?.days == 7,
-                        testTag = "fio-time-option-7d",
-                    ) { policy = ReturnPolicy.InPeriod(7); timeSheet = false }
-                    TimeOption(
-                        label = "A partir de 1 mês",
-                        sublabel = "Durante os 7 dias seguintes, esta nota pode voltar.",
-                        icon = R.drawable.ic_calendar_span,
-                        selected = (policy as? ReturnPolicy.InPeriod)?.days == 30,
-                        testTag = "fio-time-option-30d",
-                    ) { policy = ReturnPolicy.InPeriod(30); timeSheet = false }
-                    TimeOption(
-                        label = "A partir de 3 meses",
-                        sublabel = "Durante os 7 dias seguintes, esta nota pode voltar.",
-                        icon = R.drawable.ic_calendar_span,
-                        selected = (policy as? ReturnPolicy.InPeriod)?.days == 90,
-                        testTag = "fio-time-option-90d",
-                    ) { policy = ReturnPolicy.InPeriod(90); timeSheet = false }
-                    TimeOption(
-                        label = "A partir de 1 ano",
-                        sublabel = "Durante os 7 dias seguintes, esta nota pode voltar.",
-                        icon = R.drawable.ic_calendar_span,
-                        selected = (policy as? ReturnPolicy.InPeriod)?.days == 365,
-                        testTag = "fio-time-option-365d",
-                    ) { policy = ReturnPolicy.InPeriod(365); timeSheet = false }
-                    TimeOption(
-                        label = "Escolher uma data",
-                        sublabel = "Durante os 7 dias a partir da data, esta nota pode voltar.",
-                        icon = R.drawable.ic_calendar_date,
-                        selected = policy is ReturnPolicy.OnDate,
-                        testTag = "fio-time-option-custom-date",
-                    ) { timeSheet = false; dateSheet = true }
-                    TimeOption(
-                        label = "Nunca",
-                        icon = R.drawable.ic_never,
-                        selected = policy is ReturnPolicy.Never,
-                        testTag = "fio-time-option-never",
-                    ) {
-                        policy = ReturnPolicy.Never
-                        timeSheet = false
-                    }
-                    Spacer(Modifier.height(FioSpace.s2))
-                }
-            }
+            HomeTimeSheetContent(
+                policy = policy,
+                onSelectPolicy = { selectedPolicy ->
+                    policy = selectedPolicy
+                    timeSheet = false
+                },
+                onOpenDatePicker = {
+                    timeSheet = false
+                    dateSheet = true
+                },
+            )
         }
     }
 
     // Date picker dialog (anchored request)
     if (dateSheet) {
-        val datePickerState = rememberDatePickerState(
-            initialSelectedDateMillis = (policy as? ReturnPolicy.OnDate)
-                ?.date?.let(::datePickerMillis)
-                ?: datePickerMillis(LocalDate.now()),
+        HomeDatePickerDialog(
+            initialDate = (policy as? ReturnPolicy.OnDate)?.date ?: LocalDate.now(),
+            onDismiss = { dateSheet = false },
+            onConfirm = { chosenDate ->
+                policy = ReturnPolicy.OnDate(chosenDate)
+                dateSheet = false
+            },
         )
-        DatePickerDialog(
-            modifier = Modifier.testTag("fio-date-picker-dialog"),
-            onDismissRequest = { dateSheet = false },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        datePickerState.selectedDateMillis?.let { millis ->
-                            policy = ReturnPolicy.OnDate(datePickerDate(millis))
-                        }
-                        dateSheet = false
-                    },
-                    modifier = Modifier
-                        .heightIn(min = 48.dp)
-                        .testTag("fio-date-picker-confirm")
-                        .semantics { contentDescription = "Confirmar data escolhida" },
-                ) { Text("Escolher") }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { dateSheet = false },
-                    modifier = Modifier
-                        .heightIn(min = 48.dp)
-                        .testTag("fio-date-picker-cancel")
-                        .semantics { contentDescription = "Cancelar escolha de data" },
-                ) { Text("Cancelar") }
-            },
+    }
+}
+
+@Composable
+internal fun HomeTimeSheetContent(
+    policy: ReturnPolicy,
+    onSelectPolicy: (ReturnPolicy) -> Unit,
+    onOpenDatePicker: () -> Unit,
+) {
+    val cosmic = FioThemeContext.current.isCosmic
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(
+                if (cosmic) Brush.verticalGradient(listOf(
+                    MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = .94f),
+                    MaterialTheme.colorScheme.surface.copy(alpha = .90f),
+                )) else Brush.verticalGradient(listOf(MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.surface)),
+                RoundedCornerShape(topStart = FioRadius.lg, topEnd = FioRadius.lg),
+            )
+            .border(1.dp, if (cosmic) MaterialTheme.colorScheme.outline else Color.Transparent, RoundedCornerShape(topStart = FioRadius.lg, topEnd = FioRadius.lg)),
+    ) {
+        CosmicOrnament(
+            ornament = CosmicOrnamentType.ASTROLABE,
+            modifier = Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 10.dp).width(126.dp).height(126.dp),
+            opacity = .10f,
+        )
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = FioSpace.s4, vertical = FioSpace.s5).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(FioSpace.s2),
         ) {
-            Column {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                        .padding(horizontal = FioSpace.s5, vertical = FioSpace.s4),
-                ) {
-                    Text(
-                        "Escolher uma data",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.semantics { heading() },
-                    )
-                    val selected = datePickerState.selectedDateMillis?.let { millis ->
-                        datePickerDate(millis)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .semantics { heading() }
+                    .testTag("fio-time-sheet-title"),
+            ) {
+                Icon(painterResource(R.drawable.ic_time_return), null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.height(20.dp).width(20.dp))
+                Spacer(Modifier.width(FioSpace.s2))
+                Text("Quando isso pode voltar?", style = MaterialTheme.typography.titleMedium)
+            }
+            Spacer(Modifier.height(FioSpace.s2))
+            TimeOption(
+                label = "Algum dia",
+                icon = R.drawable.ic_infinity,
+                selected = policy is ReturnPolicy.Someday,
+                testTag = "fio-time-option-someday",
+            ) {
+                onSelectPolicy(ReturnPolicy.Someday)
+            }
+            // FIO-P19 A1: labels changed from "Daqui a" to "A partir de" to reflect the
+            // 7-day window semantics (opportunity, not exact delivery).
+            TimeOption(
+                label = "A partir de 1 semana",
+                sublabel = "Durante os 7 dias seguintes, esta nota pode voltar.",
+                icon = R.drawable.ic_calendar_span,
+                selected = (policy as? ReturnPolicy.InPeriod)?.days == 7,
+                testTag = "fio-time-option-7d",
+            ) { onSelectPolicy(ReturnPolicy.InPeriod(7)) }
+            TimeOption(
+                label = "A partir de 1 mês",
+                sublabel = "Durante os 7 dias seguintes, esta nota pode voltar.",
+                icon = R.drawable.ic_calendar_span,
+                selected = (policy as? ReturnPolicy.InPeriod)?.days == 30,
+                testTag = "fio-time-option-30d",
+            ) { onSelectPolicy(ReturnPolicy.InPeriod(30)) }
+            TimeOption(
+                label = "A partir de 3 meses",
+                sublabel = "Durante os 7 dias seguintes, esta nota pode voltar.",
+                icon = R.drawable.ic_calendar_span,
+                selected = (policy as? ReturnPolicy.InPeriod)?.days == 90,
+                testTag = "fio-time-option-90d",
+            ) { onSelectPolicy(ReturnPolicy.InPeriod(90)) }
+            TimeOption(
+                label = "A partir de 1 ano",
+                sublabel = "Durante os 7 dias seguintes, esta nota pode voltar.",
+                icon = R.drawable.ic_calendar_span,
+                selected = (policy as? ReturnPolicy.InPeriod)?.days == 365,
+                testTag = "fio-time-option-365d",
+            ) { onSelectPolicy(ReturnPolicy.InPeriod(365)) }
+            TimeOption(
+                label = "Escolher uma data",
+                sublabel = "Durante os 7 dias a partir da data, esta nota pode voltar.",
+                icon = R.drawable.ic_calendar_date,
+                selected = policy is ReturnPolicy.OnDate,
+                testTag = "fio-time-option-custom-date",
+            ) { onOpenDatePicker() }
+            TimeOption(
+                label = "Nunca",
+                icon = R.drawable.ic_never,
+                selected = policy is ReturnPolicy.Never,
+                testTag = "fio-time-option-never",
+            ) {
+                onSelectPolicy(ReturnPolicy.Never)
+            }
+            Spacer(Modifier.height(FioSpace.s2))
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun HomeDatePickerDialog(
+    initialDate: LocalDate,
+    onDismiss: () -> Unit,
+    onConfirm: (LocalDate) -> Unit,
+) {
+    val datePickerState = rememberDatePickerState(
+        initialSelectedDateMillis = datePickerMillis(initialDate),
+    )
+    DatePickerDialog(
+        modifier = Modifier.testTag("fio-date-picker-dialog"),
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    datePickerState.selectedDateMillis?.let { millis ->
+                        onConfirm(datePickerDate(millis))
                     }
-                    Text(
-                        selected?.format(Formatter.ptDate) ?: "Escolha um dia",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier
-                            .padding(top = FioSpace.s1)
-                            .testTag("fio-date-picker-headline"),
-                    )
+                },
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag("fio-date-picker-confirm")
+                    .semantics { contentDescription = "Confirmar data escolhida" },
+            ) { Text("Escolher") }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag("fio-date-picker-cancel")
+                    .semantics { contentDescription = "Cancelar escolha de data" },
+            ) { Text("Cancelar") }
+        },
+    ) {
+        Column {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    .padding(horizontal = FioSpace.s5, vertical = FioSpace.s4),
+            ) {
+                Text(
+                    "Escolher uma data",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.semantics { heading() },
+                )
+                val selected = datePickerState.selectedDateMillis?.let { millis ->
+                    datePickerDate(millis)
                 }
-                DatePicker(
-                    state = datePickerState,
-                    showModeToggle = false,
-                    title = null,
-                    headline = null,
-                    colors = DatePickerDefaults.colors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        titleContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        headlineContentColor = MaterialTheme.colorScheme.onSurface,
-                        selectedDayContainerColor = MaterialTheme.colorScheme.primary,
-                        selectedDayContentColor = MaterialTheme.colorScheme.onPrimary,
-                        todayContentColor = MaterialTheme.colorScheme.primary,
-                        todayDateBorderColor = MaterialTheme.colorScheme.primary,
-                    ),
+                Text(
+                    selected?.format(Formatter.ptDate) ?: "Escolha um dia",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier
+                        .padding(top = FioSpace.s1)
+                        .testTag("fio-date-picker-headline"),
                 )
             }
+            DatePicker(
+                state = datePickerState,
+                showModeToggle = false,
+                title = null,
+                headline = null,
+                colors = DatePickerDefaults.colors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    titleContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    headlineContentColor = MaterialTheme.colorScheme.onSurface,
+                    selectedDayContainerColor = MaterialTheme.colorScheme.primary,
+                    selectedDayContentColor = MaterialTheme.colorScheme.onPrimary,
+                    todayContentColor = MaterialTheme.colorScheme.primary,
+                    todayDateBorderColor = MaterialTheme.colorScheme.primary,
+                ),
+            )
         }
     }
 }
