@@ -450,5 +450,37 @@ class AccessibilityContractTest {
         composeRule.onNodeWithTag("fio-time-option-never").assertIsSelected()
         composeRule.onNodeWithTag("fio-time-option-someday").performClick()
     }
+
+    @Test
+    fun profileScreenAndOnboardingDialogRespectContract() {
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText("Fio").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("fio-nav-voce").performClick()
+        composeRule.onNodeWithContentDescription("Tela Você").assertIsDisplayed()
+
+        // Verify elements on ProfileScreen
+        composeRule.onNodeWithTag("fio-profile-title").assertIsDisplayed()
+        composeRule.onNodeWithTag("fio-profile-avatar").assertIsDisplayed()
+        composeRule.onNodeWithTag("fio-profile-metric-total").assertIsDisplayed()
+
+        // Verify edit button touch target and click
+        composeRule.onNodeWithTag("fio-profile-edit-button")
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+
+        // Verify Onboarding dialog elements and touch targets
+        composeRule.onNodeWithTag("fio-onboarding-dialog").assertIsDisplayed()
+        composeRule.onNodeWithTag("fio-onboarding-firstname").assertIsDisplayed()
+        composeRule.onNodeWithTag("fio-onboarding-lastname").assertIsDisplayed()
+        composeRule.onNodeWithTag("fio-onboarding-email").assertIsDisplayed()
+        composeRule.onNodeWithTag("fio-onboarding-submit-button").assertHeightIsAtLeast(48.dp)
+        composeRule.onNodeWithTag("fio-onboarding-dismiss-button")
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+
+        // Return to ProfileScreen
+        composeRule.onNodeWithTag("fio-profile-title").assertIsDisplayed()
+    }
 }
 
