@@ -149,6 +149,20 @@ class FioServiceTest {
     }
 
     @Test
+    fun editEntryFailsClosedIfEntryDeletedOrExpired() = runBlocking {
+        val entry = service.saveEntry("Nota a ser excluída")
+        service.moveToRecentlyDeleted(entry.id)
+        val failureDeleted = runCatching { service.editEntry(entry.id, "Tentativa de alteração em lixeira") }
+        assertTrue(failureDeleted.isFailure)
+        assertTrue(failureDeleted.exceptionOrNull() is IllegalStateException)
+
+        val expiredEntry = service.saveEntry("Nota efêmera expirada", expiresAt = now.minusSeconds(3600))
+        val failureExpired = runCatching { service.editEntry(expiredEntry.id, "Tentativa de alteração em expirada") }
+        assertTrue(failureExpired.isFailure)
+        assertTrue(failureExpired.exceptionOrNull() is IllegalStateException)
+    }
+
+    @Test
     fun addObservationPersistsValidContentAndReturnsEntity() = runBlocking {
         val entry = service.saveEntry("Entrada para receber observação")
         val obs = service.addObservation(entry.id, "Reflexão posterior sobre as palavras")
