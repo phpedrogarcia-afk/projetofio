@@ -49,4 +49,70 @@ class FioThemeTokenTest {
         assertEquals(Color(0xFF6E4427), SerenoTobaccoBrown)
         assertEquals(Color(0xFF606B6B), SerenoSmokeGrey)
     }
+
+    @Test
+    fun sereneLightContrastPairsExceedWcagAaThreshold() {
+        val bgRatio = ColorContrast.contrastRatio(LightOnBackground, LightBackground)
+        val surfaceRatio = ColorContrast.contrastRatio(LightOnSurface, LightSurface)
+        val primaryRatio = ColorContrast.contrastRatio(LightOnPrimary, LightPrimary)
+        val containerRatio = ColorContrast.contrastRatio(LightOnPrimaryContainer, LightPrimaryContainer)
+
+        org.junit.Assert.assertTrue("LightOnBackground contrast ratio $bgRatio must be >= 4.5", bgRatio >= 4.5)
+        org.junit.Assert.assertTrue("LightOnSurface contrast ratio $surfaceRatio must be >= 4.5", surfaceRatio >= 4.5)
+        org.junit.Assert.assertTrue("LightOnPrimary contrast ratio $primaryRatio must be >= 4.5", primaryRatio >= 4.5)
+        org.junit.Assert.assertTrue("LightOnPrimaryContainer contrast ratio $containerRatio must be >= 4.5", containerRatio >= 4.5)
+    }
+
+    @Test
+    fun sereneDarkContrastPairsExceedWcagAaThreshold() {
+        val bgRatio = ColorContrast.contrastRatio(DarkOnBackground, DarkBackground)
+        val surfaceRatio = ColorContrast.contrastRatio(DarkOnSurface, DarkSurface)
+        val primaryRatio = ColorContrast.contrastRatio(DarkOnPrimary, DarkPrimary)
+        val containerRatio = ColorContrast.contrastRatio(DarkOnPrimaryContainer, DarkPrimaryContainer)
+
+        org.junit.Assert.assertTrue("DarkOnBackground contrast ratio $bgRatio must be >= 4.5", bgRatio >= 4.5)
+        org.junit.Assert.assertTrue("DarkOnSurface contrast ratio $surfaceRatio must be >= 4.5", surfaceRatio >= 4.5)
+        org.junit.Assert.assertTrue("DarkOnPrimary contrast ratio $primaryRatio must be >= 4.5", primaryRatio >= 4.5)
+        org.junit.Assert.assertTrue("DarkOnPrimaryContainer contrast ratio $containerRatio must be >= 4.5", containerRatio >= 4.5)
+    }
+
+    @Test
+    fun cosmicContrastPairsExceedWcagAaThreshold() {
+        val bgRatio = ColorContrast.contrastRatio(CosmicOnBackground, CosmicBackground)
+        val primaryRatio = ColorContrast.contrastRatio(CosmicOnPrimary, CosmicPrimary)
+        val secondaryUiRatio = ColorContrast.contrastRatio(CosmicOnSurfaceVariant, CosmicBackground)
+
+        org.junit.Assert.assertTrue("CosmicOnBackground contrast ratio $bgRatio must be >= 4.5", bgRatio >= 4.5)
+        org.junit.Assert.assertTrue("CosmicOnPrimary contrast ratio $primaryRatio must be >= 4.5", primaryRatio >= 4.5)
+        org.junit.Assert.assertTrue("CosmicOnSurfaceVariant contrast ratio $secondaryUiRatio must be >= 3.0", secondaryUiRatio >= 3.0)
+    }
+
+    @Test
+    fun serenoCanonicalContrastPairsExceedWcagAaThreshold() {
+        val oliveRatio = ColorContrast.contrastRatio(SerenoPaperCream, SerenoOliveDark)
+        val deepOliveRatio = ColorContrast.contrastRatio(SerenoPaperCream, SerenoOliveDarkDeep)
+        val espressoRatio = ColorContrast.contrastRatio(SerenoPaperCream, SerenoEspressoDeep)
+        val amberRatio = ColorContrast.contrastRatio(SerenoEspressoDeep, SerenoAmberDim)
+        val goldRatio = ColorContrast.contrastRatio(SerenoEspressoDeep, SerenoOxidizedGold)
+
+        org.junit.Assert.assertTrue("SerenoPaperCream on Olive contrast ratio $oliveRatio must be >= 4.5", oliveRatio >= 4.5)
+        org.junit.Assert.assertTrue("SerenoPaperCream on Deep Olive contrast ratio $deepOliveRatio must be >= 4.5", deepOliveRatio >= 4.5)
+        org.junit.Assert.assertTrue("SerenoPaperCream on Espresso contrast ratio $espressoRatio must be >= 4.5", espressoRatio >= 4.5)
+        org.junit.Assert.assertTrue("SerenoEspressoDeep on Amber contrast ratio $amberRatio must be >= 4.5", amberRatio >= 4.5)
+        org.junit.Assert.assertTrue("SerenoEspressoDeep on Gold contrast ratio $goldRatio must be >= 4.5", goldRatio >= 4.5)
+    }
+
+    @Test
+    fun colorContrastCalculationsFollowMathematicalStandards() {
+        val black = Color(0xFF000000)
+        val white = Color(0xFFFFFFFF)
+
+        val blackWhiteRatio = ColorContrast.contrastRatio(black, white)
+        val whiteBlackRatio = ColorContrast.contrastRatio(white, black)
+        val selfRatio = ColorContrast.contrastRatio(SerenoOliveDark, SerenoOliveDark)
+
+        assertEquals(21.0, blackWhiteRatio, 0.05)
+        assertEquals(blackWhiteRatio, whiteBlackRatio, 0.001)
+        assertEquals(1.0, selfRatio, 0.001)
+    }
 }
