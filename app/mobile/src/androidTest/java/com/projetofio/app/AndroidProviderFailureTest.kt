@@ -14,6 +14,7 @@ import com.projetofio.app.application.ExportOutcome
 import java.io.FileNotFoundException
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -54,5 +55,40 @@ class AndroidProviderFailureTest {
         )
 
         assertEquals(ExportOutcome.FAILED, outcome)
+    }
+
+    @Test
+    fun realContentResolverFailureOnMarkdownExportReturnsClosedFailure() = runBlocking {
+        val resolver = InstrumentationRegistry.getInstrumentation().context.contentResolver
+        val writer = AndroidDocumentWriter(resolver)
+        val outcome = ExportCoordinator().export(
+            destination = Uri.parse("content://com.projetofio.app.test.failing-export/markdown-document"),
+            format = ExportFormat.MARKDOWN,
+            buildDocument = { "# Exportação Markdown Privada\n\nConteúdo" },
+            writeDocument = writer::write,
+        )
+
+        assertEquals(ExportOutcome.FAILED, outcome)
+    }
+
+    @Test
+    fun cancelledDestinationReturnsCancelledOutcomeWithoutInvokingBuildOrWrite() = runBlocking {
+        var buildCalled = false
+        var writeCalled = false
+        val outcome = ExportCoordinator().export<Uri>(
+            destination = null,
+            format = ExportFormat.MARKDOWN,
+            buildDocument = {
+                buildCalled = true
+                "documento não deve ser construído"
+            },
+            writeDocument = { _, _ ->
+                writeCalled = true
+            },
+        )
+
+        assertEquals(ExportOutcome.CANCELLED, outcome)
+        assertFalse(buildCalled)
+        assertFalse(writeCalled)
     }
 }

@@ -9,6 +9,7 @@ import com.projetofio.app.crypto.ContentKeyProvider
 import com.projetofio.app.domain.AgeBucket
 import com.projetofio.app.domain.Entry
 import com.projetofio.app.domain.EntrySource
+import com.projetofio.app.domain.AppSettings
 import com.projetofio.app.domain.Draft
 import com.projetofio.app.domain.EntryObservation
 import com.projetofio.app.domain.ImportBatch
@@ -203,6 +204,120 @@ class M3RepositoryContractTest {
         assertEquals(0, repository.loadObservations(entry.id).size)
         assertEquals(0, database.fioDao().loadReturnsForEntry(entry.id).size)
         assertEquals(0, database.fioDao().encryptedRecordCount())
+    }
+
+    @Test
+    fun favoriteAndPinnedTogglesPersistAndReflectInFlow() = runBlocking {
+        val entry = Entry(
+            id = "toggle-fav-pin-entry",
+            createdAt = committedAt,
+            originalCreatedAt = committedAt,
+            originalTimeZone = "Z",
+            updatedAt = committedAt,
+            content = "Nota para teste de favorito e pin",
+            isFavorite = false,
+            isPinned = false,
+        )
+        repository.insertEntryAndClearDraft(entry)
+
+        // Verify initial state
+        var active = repository.observeActiveEntries().first().single()
+        assertFalse(active.isFavorite)
+        assertFalse(active.isPinned)
+
+        // Toggle favorite
+        repository.setFavorite(entry.id, true)
+        active = repository.observeActiveEntries().first().single()
+        assertTrue(active.isFavorite)
+        assertFalse(active.isPinned)
+
+        // Toggle pinned
+        repository.setPinned(entry.id, true)
+        active = repository.observeActiveEntries().first().single()
+        assertTrue(active.isFavorite)
+        assertTrue(active.isPinned)
+
+        // Content ciphertext integrity preserved
+        assertEquals("Nota para teste de favorito e pin", active.content)
+    }
+
+    @Test
+    fun temporalLacreLockEntryStoresLockedUntilTimestamp() = runBlocking {
+        val entry = Entry(
+            id = "locked-entry-1",
+            createdAt = committedAt,
+            originalCreatedAt = committedAt,
+            originalTimeZone = "Z",
+            updatedAt = committedAt,
+            content = "Palavras guardadas sob lacre temporal",
+        )
+        repository.insertEntryAndClearDraft(entry)
+
+        val lockUntil = committedAt.plusSeconds(7 * 86400)
+        repository.lockEntry(entry.id, lockUntil.toEpochMilli())
+
+        val retrieved = repository.findEntry(entry.id)
+        checkNotNull(retrieved)
+        assertEquals(lockUntil, retrieved.lockedUntil)
+        assertEquals("Palavras guardadas sob lacre temporal", retrieved.content)
+    }
+
+    @Test
+    fun observeObservationsFlowEmitsUpdatedObservationList() = runBlocking {
+        val entry = Entry(
+            id = "obs-flow-entry",
+            createdAt = committedAt,
+            originalCreatedAt = committedAt,
+            originalTimeZone = "Z",
+            updatedAt = committedAt,
+            content = "Entrada com observações observadas em flow",
+        )
+        repository.insertEntryAndClearDraft(entry)
+
+        val obs1 = EntryObservation(
+            id = "obs-flow-1",
+            entryId = entry.id,
+            createdAt = committedAt.plusSeconds(30),
+            content = "Primeira anotação de reencontro",
+        )
+        val obs2 = EntryObservation(
+            id = "obs-flow-2",
+            entryId = entry.id,
+            createdAt = committedAt.plusSeconds(60),
+            content = "Segunda anotação de reflexão",
+        )
+
+        repository.addObservation(obs1)
+        var observations = repository.observeObservations(entry.id).first()
+        assertEquals(1, observations.size)
+        assertEquals("Primeira anotação de reencontro", observations[0].content)
+
+        repository.addObservation(obs2)
+        observations = repository.observeObservations(entry.id).first()
+        assertEquals(2, observations.size)
+        assertEquals(listOf("obs-flow-1", "obs-flow-2"), observations.map { it.id })
+    }
+
+    @Test
+    fun appSettingsDomainAndDatabaseEnforceAnalyticsFalseInvariant() = runBlocking {
+        // 1. Domain invariant: AppSettings constructor rejects analyticsEnabled = true
+        try {
+            AppSettings(analyticsEnabled = true)
+            fail("Expected IllegalArgumentException when constructing AppSettings with analyticsEnabled = true")
+        } catch (e: IllegalArgumentException) {
+            assertTrue(e.message?.contains("analytics") == true)
+        }
+
+        // 2. Default settings loaded into database has analytics_enabled = 0
+        val loaded = repository.loadSettings()
+        assertFalse(loaded.analyticsEnabled)
+
+        // 3. Raw SQLite verification
+        val sql = database.openHelper.readableDatabase
+        sql.query("SELECT analytics_enabled FROM app_settings WHERE id = 1").use {
+            it.moveToFirst()
+            assertEquals(0, it.getInt(0))
+        }
     }
 
     private fun imported(id: String, content: String, fingerprint: String) = Entry(
