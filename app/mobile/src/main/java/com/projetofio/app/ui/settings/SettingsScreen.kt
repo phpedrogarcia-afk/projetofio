@@ -91,9 +91,64 @@ internal fun SettingsScreen(
     visualTheme: FioVisualTheme,
     onVisualThemeSelected: (FioVisualTheme) -> Unit,
 ) {
-    var page by remember { mutableStateOf(SettingsPage.OVERVIEW) }
-    BackHandler {
-        if (page == SettingsPage.OVERVIEW) onBack() else page = SettingsPage.OVERVIEW
+    SettingsScreenContent(
+        state = state,
+        padding = padding,
+        authenticationAvailable = authenticationAvailable,
+        exportMessage = exportMessage,
+        authorizeFresh = authorizeFresh,
+        onExportMarkdown = onExportMarkdown,
+        onExportText = onExportText,
+        onBack = onBack,
+        onEnableReturns = onEnableReturns,
+        onPauseReturns = viewModel::pauseReturns,
+        onResumeReturns = viewModel::resumeReturns,
+        onSetQuietHours = viewModel::setQuietHours,
+        onOpenPendingReturn = onOpenPendingReturn,
+        onSelectImport = onSelectImport,
+        onCommitImport = viewModel::commitImport,
+        onCancelImportPreview = viewModel::cancelImportPreview,
+        onRollbackImport = viewModel::rollbackImport,
+        onSetAppLockMode = viewModel::setAppLockMode,
+        onRecoverEntry = viewModel::recoverEntry,
+        onPermanentDelete = viewModel::permanentlyDelete,
+        visualTheme = visualTheme,
+        onVisualThemeSelected = onVisualThemeSelected,
+    )
+}
+
+@Composable
+internal fun SettingsScreenContent(
+    state: FioUiState,
+    padding: PaddingValues,
+    authenticationAvailable: Boolean,
+    exportMessage: String?,
+    authorizeFresh: (() -> Unit) -> Unit,
+    onExportMarkdown: () -> Unit,
+    onExportText: () -> Unit,
+    onBack: () -> Unit,
+    onEnableReturns: () -> Unit,
+    onPauseReturns: () -> Unit = {},
+    onResumeReturns: () -> Unit = {},
+    onSetQuietHours: (Int, Int) -> Unit = { _, _ -> },
+    onOpenPendingReturn: (String) -> Unit = {},
+    onSelectImport: () -> Unit = {},
+    onCommitImport: () -> Unit = {},
+    onCancelImportPreview: () -> Unit = {},
+    onRollbackImport: (String) -> Unit = {},
+    onSetAppLockMode: (AppLockMode) -> Unit = {},
+    onRecoverEntry: (String) -> Unit = {},
+    onPermanentDelete: (String) -> Unit = {},
+    visualTheme: FioVisualTheme = FioVisualTheme.SERENO,
+    onVisualThemeSelected: (FioVisualTheme) -> Unit = {},
+    initialPage: SettingsPage = SettingsPage.OVERVIEW,
+    enableBackHandler: Boolean = true,
+) {
+    var page by remember { mutableStateOf(initialPage) }
+    if (enableBackHandler) {
+        BackHandler {
+            if (page == SettingsPage.OVERVIEW) onBack() else page = SettingsPage.OVERVIEW
+        }
     }
     var permanentDelete by remember { mutableStateOf<Entry?>(null) }
     var confirmReturnConsent by remember { mutableStateOf(false) }
@@ -110,7 +165,7 @@ internal fun SettingsScreen(
     permanentDelete?.let { entry ->
         PermanentDeleteDialog(
             onConfirm = {
-                authorizeFresh { viewModel.permanentlyDelete(entry.id) }
+                authorizeFresh { onPermanentDelete(entry.id) }
                 permanentDelete = null
             },
             onDismiss = { permanentDelete = null },
@@ -121,7 +176,7 @@ internal fun SettingsScreen(
         RollbackImportDialog(
             isImporting = state.importing,
             onConfirm = {
-                viewModel.rollbackImport(batch.id)
+                onRollbackImport(batch.id)
                 rollbackBatch = null
             },
             onDismiss = { rollbackBatch = null },
@@ -142,16 +197,16 @@ internal fun SettingsScreen(
             padding = padding,
             authenticationAvailable = authenticationAvailable,
             authorizeFresh = authorizeFresh,
-            onChoose = viewModel::setAppLockMode,
+            onChoose = onSetAppLockMode,
             onBack = { page = SettingsPage.OVERVIEW },
         )
         SettingsPage.RETURNS -> ReturnsSettingsPage(
             state = state,
             padding = padding,
             onAskEnable = { confirmReturnConsent = true },
-            onPause = viewModel::pauseReturns,
-            onResume = viewModel::resumeReturns,
-            onQuietHours = viewModel::setQuietHours,
+            onPause = onPauseReturns,
+            onResume = onResumeReturns,
+            onQuietHours = onSetQuietHours,
             onOpenPendingReturn = onOpenPendingReturn,
             onBack = { page = SettingsPage.OVERVIEW },
         )
@@ -159,8 +214,8 @@ internal fun SettingsScreen(
             state = state,
             padding = padding,
             onSelectImport = onSelectImport,
-            onCommitImport = viewModel::commitImport,
-            onCancelImportPreview = viewModel::cancelImportPreview,
+            onCommitImport = onCommitImport,
+            onCancelImportPreview = onCancelImportPreview,
             onRollback = { rollbackBatch = it },
             onBack = { page = SettingsPage.OVERVIEW },
         )
@@ -174,7 +229,7 @@ internal fun SettingsScreen(
         SettingsPage.DELETED -> DeletedSettingsPage(
             entries = state.deletedEntries,
             padding = padding,
-            onRecover = viewModel::recoverEntry,
+            onRecover = onRecoverEntry,
             onPurge = { permanentDelete = it },
             onBack = { page = SettingsPage.OVERVIEW },
         )

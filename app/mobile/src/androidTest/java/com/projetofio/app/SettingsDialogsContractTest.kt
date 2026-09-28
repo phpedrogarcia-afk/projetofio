@@ -33,6 +33,7 @@ import com.projetofio.app.ui.ReturnsSettingsPage
 import com.projetofio.app.ui.RollbackImportDialog
 import com.projetofio.app.ui.SettingsOverview
 import com.projetofio.app.ui.SettingsPage
+import com.projetofio.app.ui.SettingsScreenContent
 import com.projetofio.app.ui.theme.FioTheme
 import com.projetofio.app.ui.theme.FioVisualTheme
 import java.time.Instant
@@ -586,5 +587,124 @@ class SettingsDialogsContractTest {
             .performClick()
 
         assertEquals(SettingsPage.DELETED, openedPage)
+    }
+
+    @Test
+    fun settingsScreenContentNavigationBetweenOverviewAndSubPages() {
+        var backCalled = false
+
+        composeRule.setContent {
+            FioTheme(darkTheme = false) {
+                SettingsScreenContent(
+                    state = FioUiState(),
+                    padding = PaddingValues(0.dp),
+                    authenticationAvailable = true,
+                    exportMessage = null,
+                    authorizeFresh = { it() },
+                    onExportMarkdown = {},
+                    onExportText = {},
+                    onBack = { backCalled = true },
+                    onEnableReturns = {},
+                    initialPage = SettingsPage.OVERVIEW,
+                    enableBackHandler = false,
+                )
+            }
+        }
+
+        // Navigate to Privacy sub-page
+        composeRule.onNodeWithTag("fio-settings-nav-privacy").performClick()
+        composeRule.onNodeWithTag("fio-app-lock-off").assertIsDisplayed()
+
+        // Back button returns to Overview
+        composeRule.onNodeWithTag("fio-settings-back-button").performClick()
+        composeRule.onNodeWithTag("fio-settings-nav-returns").assertIsDisplayed()
+
+        // Navigate to Export sub-page
+        composeRule.onNodeWithTag("fio-settings-nav-export").performClick()
+        composeRule.onNodeWithTag("fio-export-md").assertIsDisplayed()
+
+        // Back button returns to Overview
+        composeRule.onNodeWithTag("fio-settings-back-button").performClick()
+        composeRule.onNodeWithTag("fio-settings-nav-deleted").assertIsDisplayed()
+    }
+
+    @Test
+    fun settingsScreenContentReturnsConsentDialogFlow() {
+        var enabledReturns = false
+
+        composeRule.setContent {
+            FioTheme(darkTheme = false) {
+                SettingsScreenContent(
+                    state = FioUiState(
+                        settings = com.projetofio.app.domain.AppSettings(returnConsentState = ReturnConsentState.NOT_CONFIGURED),
+                    ),
+                    padding = PaddingValues(0.dp),
+                    authenticationAvailable = true,
+                    exportMessage = null,
+                    authorizeFresh = { it() },
+                    onExportMarkdown = {},
+                    onExportText = {},
+                    onBack = {},
+                    onEnableReturns = { enabledReturns = true },
+                    initialPage = SettingsPage.RETURNS,
+                    enableBackHandler = false,
+                )
+            }
+        }
+
+        // Click enable returns button to trigger dialog
+        composeRule.onNodeWithTag("fio-returns-enable-button").performClick()
+        composeRule.onNodeWithTag("fio-confirm-returns-dialog").assertIsDisplayed()
+
+        // Dismiss dialog
+        composeRule.onNodeWithTag("fio-confirm-returns-dismiss").performClick()
+        composeRule.onNodeWithTag("fio-confirm-returns-dialog").assertDoesNotExist()
+        assertFalse(enabledReturns)
+
+        // Trigger again and confirm
+        composeRule.onNodeWithTag("fio-returns-enable-button").performClick()
+        composeRule.onNodeWithTag("fio-confirm-returns-confirm").performClick()
+        assertTrue(enabledReturns)
+    }
+
+    @Test
+    fun settingsScreenContentPermanentDeleteDialogFlow() {
+        val deletedEntry = Entry(
+            id = "del-full-flow",
+            createdAt = Instant.parse("2026-06-01T10:00:00Z"),
+            originalCreatedAt = Instant.parse("2026-06-01T10:00:00Z"),
+            originalTimeZone = "UTC",
+            updatedAt = Instant.parse("2026-06-01T10:00:00Z"),
+            content = "Nota para exclusão definitiva",
+            deletedAt = Instant.parse("2026-06-01T10:00:00Z"),
+        )
+        var purgedId: String? = null
+
+        composeRule.setContent {
+            FioTheme(darkTheme = false) {
+                SettingsScreenContent(
+                    state = FioUiState(deletedEntries = listOf(deletedEntry)),
+                    padding = PaddingValues(0.dp),
+                    authenticationAvailable = true,
+                    exportMessage = null,
+                    authorizeFresh = { it() },
+                    onExportMarkdown = {},
+                    onExportText = {},
+                    onBack = {},
+                    onEnableReturns = {},
+                    onPermanentDelete = { purgedId = it },
+                    initialPage = SettingsPage.DELETED,
+                    enableBackHandler = false,
+                )
+            }
+        }
+
+        // Click Purge button to trigger dialog
+        composeRule.onNodeWithText("Excluir para sempre").performClick()
+        composeRule.onNodeWithTag("fio-permanent-delete-dialog").assertIsDisplayed()
+
+        // Confirm permanent deletion
+        composeRule.onNodeWithTag("fio-permanent-delete-confirm").performClick()
+        assertEquals("del-full-flow", purgedId)
     }
 }
