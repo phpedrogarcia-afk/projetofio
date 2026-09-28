@@ -149,7 +149,7 @@ internal fun SettingsScreen(
 
     rollbackBatch?.let { batch ->
         AlertDialog(
-            onDismissRequest = { rollbackBatch = null },
+            onDismissRequest = { if (!state.importing) rollbackBatch = null },
             title = { Text("Desfazer esta importação?") },
             text = { Text("Entradas importadas e não editadas irão para Excluídos recentemente. Entradas editadas depois da importação serão preservadas.") },
             confirmButton = {
@@ -158,12 +158,14 @@ internal fun SettingsScreen(
                         viewModel.rollbackImport(batch.id)
                         rollbackBatch = null
                     },
+                    enabled = !state.importing,
                     modifier = Modifier.heightIn(min = 48.dp),
-                ) { Text("Desfazer importação") }
+                ) { Text(if (state.importing) "Desfazendo…" else "Desfazer importação") }
             },
             dismissButton = {
                 TextButton(
                     onClick = { rollbackBatch = null },
+                    enabled = !state.importing,
                     modifier = Modifier.heightIn(min = 48.dp),
                 ) { Text("Cancelar") }
             },
@@ -631,8 +633,9 @@ private fun ImportSettingsPage(
                         Text(batch.sourceFileName ?: "O nome do arquivo não foi guardado")
                         TextButton(
                             onClick = { onRollback(batch) },
+                            enabled = !state.importing,
                             modifier = Modifier.heightIn(min = 48.dp),
-                        ) { Text("Desfazer esta importação") }
+                        ) { Text(if (state.importing) "Desfazendo…" else "Desfazer esta importação") }
                     }
                 }
             }
