@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -13,6 +14,14 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.projetofio.app.domain.Entry
 import com.projetofio.app.ui.NeverReturnConfirmDialog
 import com.projetofio.app.ui.ReturnScreen
+import com.projetofio.app.ui.displayDate
+import com.projetofio.app.ui.neverReturnButtonDescription
+import com.projetofio.app.ui.neverReturnConfirmDescription
+import com.projetofio.app.ui.neverReturnDialogTitleDescription
+import com.projetofio.app.ui.neverReturnDismissDescription
+import com.projetofio.app.ui.returnCloseButtonDescription
+import com.projetofio.app.ui.returnDateDescription
+import com.projetofio.app.ui.returnScreenTitleDescription
 import com.projetofio.app.ui.theme.FioTheme
 import com.projetofio.app.ui.theme.FioVisualTheme
 import java.time.Instant
@@ -194,4 +203,102 @@ class ReturnScreenContractTest {
             .assertHeightIsAtLeast(48.dp)
             .assertIsEnabled()
     }
+
+    @Test
+    fun returnScreenTalkBackSemanticsUnderSerenoTheme() {
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                ReturnScreen(
+                    entry = sampleEntry,
+                    onClose = {},
+                    onNeverReturn = {},
+                )
+            }
+        }
+
+        // Title and date TalkBack descriptions
+        composeRule.onNodeWithContentDescription(returnScreenTitleDescription())
+            .assertIsDisplayed()
+        val expectedDateDesc = returnDateDescription(displayDate(sampleEntry))
+        composeRule.onNodeWithContentDescription(expectedDateDesc)
+            .assertIsDisplayed()
+
+        // Close button TalkBack and touch target >= 48dp
+        composeRule.onNodeWithContentDescription(returnCloseButtonDescription())
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .assertWidthIsAtLeast(48.dp)
+
+        // Never return button TalkBack and touch target >= 48dp
+        composeRule.onNodeWithContentDescription(neverReturnButtonDescription())
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .assertWidthIsAtLeast(48.dp)
+    }
+
+    @Test
+    fun returnScreenTalkBackSemanticsUnderCosmicTheme() {
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.CEU_NOTURNO) {
+                ReturnScreen(
+                    entry = sampleEntry,
+                    onClose = {},
+                    onNeverReturn = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithContentDescription(returnScreenTitleDescription())
+            .assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(returnDateDescription(displayDate(sampleEntry)))
+            .assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(returnCloseButtonDescription())
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+        composeRule.onNodeWithContentDescription(neverReturnButtonDescription())
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+    }
+
+    @Test
+    fun neverReturnConfirmDialogTalkBackSemanticsUnderBothThemes() {
+        // 1. Sereno theme
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                NeverReturnConfirmDialog(
+                    onConfirm = {},
+                    onDismiss = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithContentDescription(neverReturnDialogTitleDescription())
+            .assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(neverReturnConfirmDescription())
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+        composeRule.onNodeWithContentDescription(neverReturnDismissDescription())
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+
+        // 2. Cosmic theme
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.CEU_NOTURNO) {
+                NeverReturnConfirmDialog(
+                    onConfirm = {},
+                    onDismiss = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithContentDescription(neverReturnDialogTitleDescription())
+            .assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(neverReturnConfirmDescription())
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+        composeRule.onNodeWithContentDescription(neverReturnDismissDescription())
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+    }
 }
+
