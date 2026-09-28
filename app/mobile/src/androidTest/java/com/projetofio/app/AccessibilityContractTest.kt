@@ -6,13 +6,20 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -21,6 +28,24 @@ import org.junit.runner.RunWith
 class AccessibilityContractTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<MainActivity>()
+
+    private val createdContents = mutableSetOf<String>()
+
+    @After
+    fun removeSyntheticEntries() = runBlocking {
+        val application = ApplicationProvider.getApplicationContext<FioApplication>()
+        val service = application.graph.service
+        service.observeActiveEntries().first()
+            .filter { it.content in createdContents }
+            .forEach { entry ->
+                service.moveToRecentlyDeleted(entry.id)
+                service.permanentlyDelete(entry.id)
+            }
+        service.observeDeletedEntries().first()
+            .filter { it.content in createdContents }
+            .forEach { service.permanentlyDelete(it.id) }
+        service.autosaveDraft(" ")
+    }
 
     @Test
     fun primaryNavigationAndSaveRespectMinimumTouchTarget() {
@@ -299,6 +324,73 @@ class AccessibilityContractTest {
 
         // Dismiss Ephemeral dialog
         composeRule.onNodeWithTag("fio-ephemeral-cancel-button").performClick()
+    }
+
+    @Test
+    fun noteDetailScreenActionsAndObservationsRespectContract() {
+        val testNote = "Nota de teste para contrato de acessibilidade ${System.nanoTime()}"
+        createdContents += testNote
+
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText("Fio").fetchSemanticsNodes().isNotEmpty()
+        }
+
+        // Enter note on HomeScreen and save
+        composeRule.onNodeWithTag("fio-home-input").performTextInput(testNote)
+        composeRule.onNodeWithTag("fio-home-save-button").performClick()
+
+        // Open Archive
+        composeRule.onNodeWithTag("fio-nav-arquivo").performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithContentDescription(testNote, substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
+
+        // Open NoteDetailScreen
+        composeRule.onNodeWithContentDescription(testNote, substring = true)
+            .performScrollTo()
+            .performClick()
+
+        composeRule.onNodeWithTag("fio-note-screen").assertIsDisplayed()
+
+        // Verify touch targets of top bar controls
+        composeRule.onNodeWithTag("fio-note-back-button")
+            .assertHeightIsAtLeast(48.dp)
+            .assertWidthIsAtLeast(48.dp)
+        composeRule.onNodeWithTag("fio-note-favorite-button")
+            .assertHeightIsAtLeast(48.dp)
+            .assertWidthIsAtLeast(48.dp)
+        composeRule.onNodeWithTag("fio-note-pin-button")
+            .assertHeightIsAtLeast(48.dp)
+            .assertWidthIsAtLeast(48.dp)
+        composeRule.onNodeWithTag("fio-note-copy-button").assertHeightIsAtLeast(48.dp)
+        composeRule.onNodeWithTag("fio-note-edit-button").assertHeightIsAtLeast(48.dp)
+
+        // Verify observation field and save touch target
+        composeRule.onNodeWithTag("fio-note-observation-field").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("fio-note-observation-field").performTextInput("Observação de acessibilidade")
+        composeRule.onNodeWithTag("fio-note-observation-save-button")
+            .performScrollTo()
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+
+        // Verify footer action touch targets
+        composeRule.onNodeWithTag("fio-note-lock-button")
+            .performScrollTo()
+            .assertHeightIsAtLeast(48.dp)
+        composeRule.onNodeWithTag("fio-note-delete-button")
+            .performScrollTo()
+            .assertHeightIsAtLeast(48.dp)
+
+        // Verify Edit dialog
+        composeRule.onNodeWithTag("fio-note-edit-button").performClick()
+        composeRule.onNodeWithTag("fio-edit-entry-dialog").assertIsDisplayed()
+        composeRule.onNodeWithTag("fio-edit-entry-cancel").assertHeightIsAtLeast(48.dp)
+        composeRule.onNodeWithTag("fio-edit-entry-save").assertHeightIsAtLeast(48.dp)
+        composeRule.onNodeWithTag("fio-edit-entry-cancel").performClick()
+
+        // Return to Archive
+        composeRule.onNodeWithTag("fio-note-back-button").performClick()
+        composeRule.onNodeWithContentDescription("Tela Arquivo").assertIsDisplayed()
     }
 }
 

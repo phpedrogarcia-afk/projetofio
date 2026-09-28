@@ -300,6 +300,7 @@ internal fun HomeScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(FioSpace.s4)
+                        .testTag("fio-home-input")
                         .semantics(mergeDescendants = true) {
                             contentDescription = "Área de escrita"
                         },
@@ -592,6 +593,7 @@ internal fun HomeScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 52.dp)
+                    .testTag("fio-home-save-button")
                     .semantics { contentDescription = "Guardar lembrança" },
             ) {
                 Text(
