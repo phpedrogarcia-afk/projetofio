@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -185,6 +186,67 @@ class FioServiceTest {
         val failureExpired = runCatching { service.addObservation(expiredEntry.id, "Tentativa em nota expirada") }
         assertTrue(failureExpired.isFailure)
         assertTrue(failureExpired.exceptionOrNull() is IllegalStateException)
+    }
+
+    @Test
+    fun saveEntryRejectsExpiresAtBeforeOrEqualToLockedUntil() = runBlocking {
+        val lockDate = now.plusSeconds(86_400 * 30) // 30 days
+        val expireBeforeLock = now.plusSeconds(86_400 * 7) // 7 days
+
+        val failureBefore = runCatching {
+            service.saveEntry("Nota com conflito temporal", lockedUntil = lockDate, expiresAt = expireBeforeLock)
+        }
+        assertTrue(failureBefore.isFailure)
+        assertTrue(failureBefore.exceptionOrNull() is IllegalArgumentException)
+
+        val failureEqual = runCatching {
+            service.saveEntry("Nota com expiração no destrancamento", lockedUntil = lockDate, expiresAt = lockDate)
+        }
+        assertTrue(failureEqual.isFailure)
+        assertTrue(failureEqual.exceptionOrNull() is IllegalArgumentException)
+    }
+
+    @Test
+    fun saveEntryAllowsExpiresAtAfterLockedUntil() = runBlocking {
+        val lockDate = now.plusSeconds(86_400 * 7) // 7 days
+        val expireAfterLock = now.plusSeconds(86_400 * 30) // 30 days
+
+        val entry = service.saveEntry("Nota efêmera com lacre inicial", lockedUntil = lockDate, expiresAt = expireAfterLock)
+        assertEquals(lockDate, entry.lockedUntil)
+        assertEquals(expireAfterLock, entry.expiresAt)
+        assertTrue(entry.isLocked(now))
+        assertFalse(entry.isExpired(now))
+    }
+
+    @Test
+    fun lockEntryRejectsLockEqualOrAfterEphemeralExpiration() = runBlocking {
+        val expireDate = now.plusSeconds(86_400 * 7) // 7 days
+        val entry = service.saveEntry("Nota efêmera de 7 dias", expiresAt = expireDate)
+
+        val failureEqual = runCatching { service.lockEntry(entry.id, expireDate) }
+        assertTrue(failureEqual.isFailure)
+        assertTrue(failureEqual.exceptionOrNull() is IllegalArgumentException)
+
+        val failureAfter = runCatching { service.lockEntry(entry.id, expireDate.plusSeconds(86_400)) }
+        assertTrue(failureAfter.isFailure)
+        assertTrue(failureAfter.exceptionOrNull() is IllegalArgumentException)
+
+        // Lock strictly before expiration succeeds
+        val validLock = expireDate.minusSeconds(86_400 * 3)
+        service.lockEntry(entry.id, validLock)
+        val updated = repository.active.value.find { it.id == entry.id }
+        assertNotNull(updated)
+        assertEquals(validLock, updated!!.lockedUntil)
+    }
+
+    @Test
+    fun lockEntryFailsClosedOnDeletedEntry() = runBlocking {
+        val entry = service.saveEntry("Nota para excluir e tentar lacrar")
+        service.moveToRecentlyDeleted(entry.id)
+
+        val failure = runCatching { service.lockEntry(entry.id, now.plusSeconds(86_400)) }
+        assertTrue(failure.isFailure)
+        assertTrue(failure.exceptionOrNull() is IllegalStateException)
     }
 
     private class MemoryRepository : FioRepository {

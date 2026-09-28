@@ -38,6 +38,7 @@ import java.util.Locale
 @Composable
 internal fun TemporalLockDialog(
     current: Instant? = null,
+    expiresAt: Instant? = null,
     onDismiss: () -> Unit,
     onSelect: (Instant?) -> Unit,
 ) {
@@ -48,7 +49,9 @@ internal fun TemporalLockDialog(
     val today = LocalDate.now()
     val chosenDate = customDate ?: today.plusDays(selectedDaysAhead ?: 30L)
     val formatter = DateTimeFormatter.ofPattern("d 'de' MMMM 'de' yyyy", Locale.forLanguageTag("pt-BR"))
-    val isFuture = chosenDate.isAfter(today)
+    val chosenInstant = chosenDate.atStartOfDay(ZoneId.systemDefault()).toInstant()
+    val isBeforeExpiration = expiresAt == null || chosenInstant.isBefore(expiresAt)
+    val isFuture = chosenDate.isAfter(today) && isBeforeExpiration
 
     if (showDatePicker) {
         val initialDate = customDate ?: today.plusDays(30L)
@@ -56,7 +59,9 @@ internal fun TemporalLockDialog(
             initialSelectedDateMillis = datePickerMillis(initialDate),
         )
         val selectedPickerDate = datePickerState.selectedDateMillis?.let(::datePickerDate)
-        val isPickerDateFuture = selectedPickerDate?.isAfter(today) == true
+        val selectedPickerInstant = selectedPickerDate?.atStartOfDay(ZoneId.systemDefault())?.toInstant()
+        val isPickerBeforeExpiration = expiresAt == null || (selectedPickerInstant != null && selectedPickerInstant.isBefore(expiresAt))
+        val isPickerDateFuture = selectedPickerDate?.isAfter(today) == true && isPickerBeforeExpiration
 
         DatePickerDialog(
             onDismissRequest = { showDatePicker = false },
@@ -106,9 +111,16 @@ internal fun TemporalLockDialog(
                             .padding(top = FioSpace.s1)
                             .testTag("fio-lock-date-picker-headline"),
                     )
-                    if (selectedPickerDate != null && !isPickerDateFuture) {
+                    if (selectedPickerDate != null && selectedPickerDate?.isAfter(today) == false) {
                         Text(
                             "O lacre exige uma data futura.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.padding(top = FioSpace.s1),
+                        )
+                    } else if (selectedPickerDate != null && !isPickerBeforeExpiration) {
+                        Text(
+                            "O lacre não pode ultrapassar ou igualar a validade da nota.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error,
                             modifier = Modifier.padding(top = FioSpace.s1),
@@ -172,6 +184,14 @@ internal fun TemporalLockDialog(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.tertiary,
                 )
+                if (expiresAt != null && !isBeforeExpiration) {
+                    Spacer(Modifier.height(FioSpace.s2))
+                    Text(
+                        text = "O lacre deve terminar antes da expiração da nota efêmera.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
             }
         },
         confirmButton = {

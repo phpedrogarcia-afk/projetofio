@@ -55,6 +55,11 @@ class FioService(
         expiresAt: Instant? = null,
     ): Entry {
         require(content.isNotBlank()) { "Blank entries are not persisted" }
+        if (lockedUntil != null && expiresAt != null) {
+            require(expiresAt > lockedUntil) {
+                "expiresAt must be after lockedUntil to ensure locked entries can be read once unlocked"
+            }
+        }
         // Close the debounce gap: the exact editor state becomes a recoverable,
         // encrypted Draft before the Entry transaction is attempted.
         autosaveDraft(content)
@@ -85,7 +90,18 @@ class FioService(
 
     suspend fun setPinned(id: String, isPinned: Boolean) = repository.setPinned(id, isPinned)
 
-    suspend fun lockEntry(id: String, lockedUntil: Instant) = repository.lockEntry(id, lockedUntil.toEpochMilli())
+    suspend fun lockEntry(id: String, lockedUntil: Instant) {
+        val current = repository.findEntry(id)
+        if (current != null) {
+            check(current.deletedAt == null) { "Cannot lock a deleted entry" }
+            if (current.expiresAt != null) {
+                require(current.expiresAt > lockedUntil) {
+                    "expiresAt must be after lockedUntil to ensure locked entries can be read once unlocked"
+                }
+            }
+        }
+        repository.lockEntry(id, lockedUntil.toEpochMilli())
+    }
 
     suspend fun addObservation(entryId: String, content: String): com.projetofio.app.domain.EntryObservation {
         require(content.isNotBlank()) { "Blank observations are not persisted" }

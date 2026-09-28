@@ -600,6 +600,7 @@ internal fun HomeScreen(
         if (showLockSheet) {
             HomeLockDialog(
                 current = lockedUntil,
+                expiresAt = expiresAt,
                 onDismiss = { showLockSheet = false },
                 onSelect = { instant ->
                     lockedUntil = instant
@@ -611,6 +612,7 @@ internal fun HomeScreen(
         if (showEphemeralSheet) {
             HomeEphemeralDialog(
                 current = expiresAt,
+                lockedUntil = lockedUntil,
                 onDismiss = { showEphemeralSheet = false },
                 onSelect = { instant ->
                     expiresAt = instant
@@ -917,11 +919,13 @@ internal fun datePickerDate(millis: Long): LocalDate =
 @Composable
 internal fun HomeLockDialog(
     current: Instant?,
+    expiresAt: Instant? = null,
     onDismiss: () -> Unit,
     onSelect: (Instant?) -> Unit,
 ) {
     TemporalLockDialog(
         current = current,
+        expiresAt = expiresAt,
         onDismiss = onDismiss,
         onSelect = onSelect,
     )
@@ -931,12 +935,15 @@ internal fun HomeLockDialog(
 @Composable
 internal fun HomeEphemeralDialog(
     current: Instant?,
+    lockedUntil: Instant? = null,
     onDismiss: () -> Unit,
     onSelect: (Instant?) -> Unit,
 ) {
     var daysAhead by remember { mutableStateOf(7L) }
     val chosenDate = LocalDate.now().plusDays(daysAhead)
     val formatter = java.time.format.DateTimeFormatter.ofPattern("d 'de' MMMM 'de' yyyy", java.util.Locale.forLanguageTag("pt-BR"))
+    val instant = chosenDate.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant()
+    val isAfterLock = lockedUntil == null || instant.isAfter(lockedUntil)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -972,14 +979,22 @@ internal fun HomeEphemeralDialog(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.tertiary,
                 )
+                if (!isAfterLock) {
+                    Spacer(Modifier.height(FioSpace.s2))
+                    Text(
+                        text = "A validade da nota deve ser posterior ao término do lacre temporal.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
             }
         },
         confirmButton = {
             TextButton(
                 onClick = {
-                    val instant = chosenDate.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant()
                     onSelect(instant)
                 },
+                enabled = isAfterLock,
                 modifier = Modifier.heightIn(min = 48.dp),
             ) {
                 Text("Confirmar validade")

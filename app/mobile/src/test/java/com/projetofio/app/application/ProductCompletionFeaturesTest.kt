@@ -33,8 +33,8 @@ class ProductCompletionFeaturesTest {
         val repo = MemoryFioRepository()
         val service = FioService(repo, clock, ids)
 
-        val lockUntil = clock.instant().plus(30, ChronoUnit.DAYS)
-        val expireAt = clock.instant().plus(7, ChronoUnit.DAYS)
+        val lockUntil = clock.instant().plus(7, ChronoUnit.DAYS)
+        val expireAt = clock.instant().plus(30, ChronoUnit.DAYS)
 
         val entry = service.saveEntry(
             content = "Nota com lacre e efêmera",
@@ -47,7 +47,27 @@ class ProductCompletionFeaturesTest {
         assertEquals(lockUntil, entry.lockedUntil)
         assertEquals(expireAt, entry.expiresAt)
         assertTrue(entry.isLocked(clock.instant()))
-        assertFalse(entry.isLocked(clock.instant().plus(31, ChronoUnit.DAYS)))
+        assertFalse(entry.isLocked(clock.instant().plus(8, ChronoUnit.DAYS)))
+        assertTrue(entry.isExpired(clock.instant().plus(31, ChronoUnit.DAYS)))
+    }
+
+    @Test
+    fun `saveEntry rejects paradoxical expiration before or at temporal unlock`() = runBlocking {
+        val repo = MemoryFioRepository()
+        val service = FioService(repo, clock, ids)
+
+        val lockUntil = clock.instant().plus(30, ChronoUnit.DAYS)
+        val expireAt = clock.instant().plus(7, ChronoUnit.DAYS)
+
+        val failure = runCatching {
+            service.saveEntry(
+                content = "Nota com paradoxo temporal",
+                lockedUntil = lockUntil,
+                expiresAt = expireAt,
+            )
+        }
+        assertTrue(failure.isFailure)
+        assertTrue(failure.exceptionOrNull() is IllegalArgumentException)
     }
 
     @Test

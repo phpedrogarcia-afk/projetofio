@@ -340,6 +340,7 @@ internal fun NoteScreen(
 
     if (showLockDialog && onLock != null) {
         LockEntryDialog(
+            expiresAt = entry.expiresAt,
             onDismiss = { showLockDialog = false },
             onConfirm = { instant ->
                 showLockDialog = false
@@ -351,11 +352,13 @@ internal fun NoteScreen(
 
 @Composable
 private fun LockEntryDialog(
+    expiresAt: java.time.Instant? = null,
     onDismiss: () -> Unit,
     onConfirm: (java.time.Instant) -> Unit,
 ) {
     TemporalLockDialog(
         current = null,
+        expiresAt = expiresAt,
         onDismiss = onDismiss,
         onSelect = { instant ->
             if (instant != null) onConfirm(instant)

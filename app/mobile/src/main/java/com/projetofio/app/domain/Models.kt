@@ -95,6 +95,11 @@ data class Entry(
                 "requestedWindowStart must be before requestedWindowEnd"
             }
         }
+        if (lockedUntil != null && expiresAt != null) {
+            require(expiresAt > lockedUntil) {
+                "expiresAt must be after lockedUntil to ensure locked entries can be read once unlocked"
+            }
+        }
     }
 
     fun isLocked(now: Instant = Instant.now()): Boolean = lockedUntil != null && now.isBefore(lockedUntil)
