@@ -81,6 +81,65 @@ class AesGcmContentCipherTest {
         }
     }
 
+    @Test
+    fun crossKindAadIsolationStopsConfusedRecordSubstitution() {
+        val plaintext = "Texto estritamente confidencial de entrada"
+        val entryEnvelope = cipher.seal(plaintext, RecordKind.ENTRY, "shared-id-1", 5)
+
+        // Attempting to open an ENTRY ciphertext as an OBSERVATION, DRAFT or IMPORT_FINGERPRINT must fail
+        for (wrongKind in listOf(RecordKind.OBSERVATION, RecordKind.DRAFT, RecordKind.IMPORT_FINGERPRINT, RecordKind.IMPORT_SOURCE_FILE)) {
+            assertThrows(CryptoFailure.AuthenticationFailed::class.java) {
+                cipher.open(entryEnvelope, wrongKind, "shared-id-1", 5)
+            }
+        }
+    }
+
+    @Test
+    fun schemaVersionMismatchAadIsolationStopsVersionDowngrade() {
+        val plaintext = "Nota migrada para schema 5"
+        val envelopeV5 = cipher.seal(plaintext, RecordKind.ENTRY, "entry-v5", 5)
+
+        // Attempting to open a schema 5 envelope claiming schema 4 must fail authentication
+        assertThrows(CryptoFailure.AuthenticationFailed::class.java) {
+            cipher.open(envelopeV5, RecordKind.ENTRY, "entry-v5", 4)
+        }
+        // And vice-versa
+        val envelopeV4 = cipher.seal(plaintext, RecordKind.ENTRY, "entry-v4", 4)
+        assertThrows(CryptoFailure.AuthenticationFailed::class.java) {
+            cipher.open(envelopeV4, RecordKind.ENTRY, "entry-v4", 5)
+        }
+    }
+
+    @Test
+    fun observationAndImportKindRoundTrip() {
+        val observationText = "Reflexão posterior anexada à nota: o tempo amadurece as palavras."
+        val obsEnvelope = cipher.seal(observationText, RecordKind.OBSERVATION, "obs-101", 5)
+        assertEquals(observationText, cipher.open(obsEnvelope, RecordKind.OBSERVATION, "obs-101", 5))
+
+        val fingerprint = "sha256-abc123def456-synthetic-fp"
+        val fpEnvelope = cipher.seal(fingerprint, RecordKind.IMPORT_FINGERPRINT, "fp-101", 5)
+        assertEquals(fingerprint, cipher.open(fpEnvelope, RecordKind.IMPORT_FINGERPRINT, "fp-101", 5))
+
+        val sourceFileName = "diario_2026_pessoal.md"
+        val fileEnvelope = cipher.seal(sourceFileName, RecordKind.IMPORT_SOURCE_FILE, "batch-101", 5)
+        assertEquals(sourceFileName, cipher.open(fileEnvelope, RecordKind.IMPORT_SOURCE_FILE, "batch-101", 5))
+    }
+
+    @Test
+    fun unpairedSurrogatesRejectedInPlaintextBeforeEncryption() {
+        // High surrogate without low surrogate
+        val malformedHigh = "Texto com surrogate órfão \uD800 no meio"
+        assertThrows(CryptoFailure.InvalidPlaintext::class.java) {
+            cipher.seal(malformedHigh, RecordKind.ENTRY, "entry-bad", 5)
+        }
+
+        // Low surrogate without high surrogate
+        val malformedLow = "Texto com surrogate órfão \uDC00 no final"
+        assertThrows(CryptoFailure.InvalidPlaintext::class.java) {
+            cipher.seal(malformedLow, RecordKind.ENTRY, "entry-bad", 5)
+        }
+    }
+
     private class FixedProvider(private val key: SecretKey) : ContentKeyProvider {
         override fun keyForEncryption(): SecretKey = key
         override fun keyForDecryption(): SecretKey = key

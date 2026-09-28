@@ -7,7 +7,7 @@
 | # | Invariante | Evidência |
 |---|---|---|
 | I-01 | Entry plaintext nunca persiste (disco, DB, índice, arquivo interno) | I-01: código (`contentEnvelope`), `SEARCH-PRIVACY-ARCHITECTURE.md` |
-| I-02 | Envelope cruza disco sempre AES-256-GCM com AAD `associatedData(kind, recordId, schemaVersion)` | I-02: `AesGcmContentCipherTest` |
+| I-02 | Envelope cruza disco sempre AES-256-GCM com AAD `associatedData(kind, recordId, schemaVersion)`; cross-kind e version downgrade rejeitados | I-02: `AesGcmContentCipherTest` (crossKind, schemaVersionMismatch, observationRoundTrip) |
 | I-03 | Keystore é a única fonte de chaves; chave nunca sai do dispositivo | I-03: `AndroidKeystoreKeyProvider` + ADR-035 |
 | I-04 | backup Android desligado (`allowBackup="false"`); dataExtractionRules e fullBackupContent presentes | I-04: manifest |
 | I-05 | Export plaintext só por escolha explícita (SAF), nunca cópia automática | I-05: `ExportCoordinator` + ADR-018 |
