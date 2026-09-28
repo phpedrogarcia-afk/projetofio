@@ -354,16 +354,12 @@ class MainActivity : FragmentActivity() {
     private fun applySystemBars(theme: FioVisualTheme) {
         val isSerenoDark = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
             Configuration.UI_MODE_NIGHT_YES
-        val background = when (theme) {
-            FioVisualTheme.CEU_NOTURNO -> CosmicBackground
-            FioVisualTheme.SERENO -> if (isSerenoDark) DarkBackground else LightBackground
-        }
-        window.statusBarColor = background.toArgb()
-        window.navigationBarColor = background.toArgb()
-        val useLightIcons = theme == FioVisualTheme.CEU_NOTURNO || isSerenoDark
+        val config = com.projetofio.app.ui.theme.resolveSystemBarsConfiguration(theme, isSerenoDark)
+        window.statusBarColor = config.backgroundColor.toArgb()
+        window.navigationBarColor = config.backgroundColor.toArgb()
         WindowCompat.getInsetsController(window, window.decorView).apply {
-            isAppearanceLightStatusBars = !useLightIcons
-            isAppearanceLightNavigationBars = !useLightIcons
+            isAppearanceLightStatusBars = !config.useLightIcons
+            isAppearanceLightNavigationBars = !config.useLightIcons
         }
     }
 

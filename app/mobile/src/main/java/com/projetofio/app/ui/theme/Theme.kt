@@ -159,13 +159,36 @@ object FioThemeContext {
         get() = LocalFioThemeProfile.current
 }
 
+data class SystemBarsConfig(
+    val backgroundColor: Color,
+    val useLightIcons: Boolean,
+)
+
+internal fun resolveFioThemeProfile(theme: FioVisualTheme): FioThemeProfile =
+    if (theme == FioVisualTheme.CEU_NOTURNO) CosmicProfile else SerenoProfile
+
+internal fun resolveSystemBarsConfiguration(
+    theme: FioVisualTheme,
+    isNightMode: Boolean,
+): SystemBarsConfig {
+    val background = when (theme) {
+        FioVisualTheme.CEU_NOTURNO -> CosmicBackground
+        FioVisualTheme.SERENO -> if (isNightMode) DarkBackground else LightBackground
+    }
+    val useLightIcons = theme == FioVisualTheme.CEU_NOTURNO || isNightMode
+    return SystemBarsConfig(
+        backgroundColor = background,
+        useLightIcons = useLightIcons,
+    )
+}
+
 @Composable
 fun FioTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     visualTheme: FioVisualTheme = FioVisualTheme.SERENO,
     content: @Composable () -> Unit,
 ) {
-    val profile = if (visualTheme == FioVisualTheme.CEU_NOTURNO) CosmicProfile else SerenoProfile
+    val profile = resolveFioThemeProfile(visualTheme)
     val colorScheme = when (visualTheme) {
         FioVisualTheme.CEU_NOTURNO -> CosmicColors
         FioVisualTheme.SERENO -> SerenoColors
