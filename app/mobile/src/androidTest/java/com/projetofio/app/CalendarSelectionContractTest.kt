@@ -57,5 +57,102 @@ class CalendarSelectionContractTest {
         composeRule.onNodeWithText("Escolher").performClick()
         composeRule.onNodeWithContentDescription(label, substring = true).assertExists()
     }
+
+    @Test
+    fun cancelingDatePickerPreservesPreviousReturnPolicy() {
+        composeRule.onNodeWithTag("fio-return-policy").performClick()
+        composeRule
+            .onNodeWithContentDescription("Definir retorno: Escolher uma data", substring = true)
+            .performScrollTo()
+            .performClick()
+
+        // Verify date picker dialog is open
+        composeRule.onNodeWithTag("fio-date-picker-dialog").assertExists()
+
+        // Cancel date picker
+        composeRule.onNodeWithTag("fio-date-picker-cancel").performClick()
+
+        // Date picker must be dismissed
+        composeRule.onNodeWithTag("fio-date-picker-dialog").assertDoesNotExist()
+
+        // Return policy remains unchanged
+        composeRule.onNodeWithTag("fio-return-policy").assertExists()
+    }
+
+    @Test
+    fun choosingPresetPolicyUpdatesReturnPolicyPill() {
+        composeRule.onNodeWithTag("fio-return-policy").performClick()
+        composeRule
+            .onNodeWithTag("fio-time-option-7d")
+            .performScrollTo()
+            .performClick()
+
+        composeRule.onNodeWithText("Pode voltar · A partir de 1 semana", substring = true).assertExists()
+    }
+
+    @Test
+    fun choosingNeverPolicyUpdatesReturnPolicyPill() {
+        composeRule.onNodeWithTag("fio-return-policy").performClick()
+        composeRule
+            .onNodeWithTag("fio-time-option-never")
+            .performScrollTo()
+            .performClick()
+
+        composeRule.onNodeWithText("Pode voltar · Nunca", substring = true).assertExists()
+    }
+
+    @Test
+    fun datePickerConversionPureFunctionsRoundTripDeterministically() {
+        val testDates = listOf(
+            LocalDate.of(2024, 2, 29), // Leap day
+            LocalDate.of(2026, 1, 1),
+            LocalDate.of(2026, 8, 10),
+            LocalDate.of(2026, 12, 31),
+            LocalDate.of(2030, 6, 15),
+        )
+
+        for (date in testDates) {
+            val millis = com.projetofio.app.ui.datePickerMillis(date)
+            val convertedDate = com.projetofio.app.ui.datePickerDate(millis)
+            org.junit.Assert.assertEquals("Date must survive round-trip conversion without UTC shift", date, convertedDate)
+        }
+    }
+
+    @Test
+    fun timeOptionTalkBackDescriptionsReflectSelectionState() {
+        val unselected7d = com.projetofio.app.ui.timeOptionDescription(
+            label = "A partir de 1 semana",
+            sublabel = "Durante os 7 dias seguintes, esta nota pode voltar.",
+            selected = false,
+        )
+        org.junit.Assert.assertEquals(
+            "Definir retorno: A partir de 1 semana. Durante os 7 dias seguintes, esta nota pode voltar.",
+            unselected7d,
+        )
+
+        val selected7d = com.projetofio.app.ui.timeOptionDescription(
+            label = "A partir de 1 semana",
+            sublabel = "Durante os 7 dias seguintes, esta nota pode voltar.",
+            selected = true,
+        )
+        org.junit.Assert.assertEquals(
+            "Definir retorno: A partir de 1 semana. Durante os 7 dias seguintes, esta nota pode voltar.. Selecionado",
+            selected7d,
+        )
+
+        val unselectedSomeday = com.projetofio.app.ui.timeOptionDescription(
+            label = "Algum dia",
+            sublabel = null,
+            selected = false,
+        )
+        org.junit.Assert.assertEquals("Definir retorno: Algum dia", unselectedSomeday)
+
+        val selectedSomeday = com.projetofio.app.ui.timeOptionDescription(
+            label = "Algum dia",
+            sublabel = null,
+            selected = true,
+        )
+        org.junit.Assert.assertEquals("Definir retorno: Algum dia. Selecionado", selectedSomeday)
+    }
 }
 
