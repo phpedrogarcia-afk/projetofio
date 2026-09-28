@@ -186,6 +186,158 @@ class RoomSchemaTest {
         migrated.close()
     }
 
+    @Test
+    fun singleStepMigrationOneToTwoAddsReturnsTableAndQuietHours() {
+        val dbName = "fio-migration-1-2-test"
+        helper.createDatabase(dbName, 1).apply {
+            execSQL(
+                "INSERT INTO entries (id, created_at, original_created_at, original_time_zone, updated_at, source, content_envelope, content_format, return_mode, deleted_at, purge_after, schema_version) " +
+                    "VALUES ('v1-isolated-entry', 1000, 1000, 'UTC', 1000, 'NATIVE', X'0102', 'PLAIN_TEXT', 'ELIGIBLE', NULL, NULL, 1)",
+            )
+            execSQL(
+                "INSERT INTO app_settings (id, return_consent_state, returns_paused_at, app_lock_mode, privacy_cover_enabled, analytics_enabled, schema_version) " +
+                    "VALUES (1, 'NOT_CONFIGURED', NULL, 'OFF', 1, 0, 1)",
+            )
+            close()
+        }
+
+        val migrated = helper.runMigrationsAndValidate(dbName, 2, true, MIGRATION_1_2)
+        migrated.query("SELECT last_returned_at, return_count FROM entries WHERE id = 'v1-isolated-entry'").use {
+            assertEquals(true, it.moveToFirst())
+            assertEquals(true, it.isNull(0))
+            assertEquals(0, it.getInt(1))
+        }
+        migrated.query("SELECT quiet_hours_start_minute, quiet_hours_end_minute, notification_permission_observed FROM app_settings WHERE id = 1").use {
+            assertEquals(true, it.moveToFirst())
+            assertEquals(1260, it.getInt(0))
+            assertEquals(480, it.getInt(1))
+            assertEquals("UNKNOWN", it.getString(2))
+        }
+        migrated.query("SELECT COUNT(*) FROM returns").use {
+            assertEquals(true, it.moveToFirst())
+            assertEquals(0, it.getInt(0))
+        }
+        migrated.close()
+    }
+
+    @Test
+    fun singleStepMigrationTwoToThreeAddsImportTablesAndIndexes() {
+        val dbName = "fio-migration-2-3-test"
+        helper.createDatabase(dbName, 2).apply {
+            execSQL(
+                "INSERT INTO entries (id, created_at, original_created_at, original_time_zone, updated_at, source, content_envelope, content_format, return_mode, last_returned_at, return_count, deleted_at, purge_after, schema_version) " +
+                    "VALUES ('v2-isolated-entry', 1000, 900, 'UTC', 1100, 'NATIVE', X'AABB', 'PLAIN_TEXT', 'ELIGIBLE', NULL, 0, NULL, NULL, 2)",
+            )
+            close()
+        }
+
+        val migrated = helper.runMigrationsAndValidate(dbName, 3, true, MIGRATION_2_3)
+        migrated.query("SELECT import_batch_id, import_fingerprint_envelope FROM entries WHERE id = 'v2-isolated-entry'").use {
+            assertEquals(true, it.moveToFirst())
+            assertEquals(true, it.isNull(0))
+            assertEquals(true, it.isNull(1))
+        }
+        migrated.query("SELECT COUNT(*) FROM import_batches").use {
+            assertEquals(true, it.moveToFirst())
+            assertEquals(0, it.getInt(0))
+        }
+        migrated.query("SELECT COUNT(*) FROM import_batch_items").use {
+            assertEquals(true, it.moveToFirst())
+            assertEquals(0, it.getInt(0))
+        }
+        migrated.close()
+    }
+
+    @Test
+    fun singleStepMigrationThreeToFourAddsDeliveryWindows() {
+        val dbName = "fio-migration-3-4-test"
+        helper.createDatabase(dbName, 3).apply {
+            execSQL(
+                "INSERT INTO entries (id, created_at, original_created_at, original_time_zone, updated_at, source, content_envelope, content_format, return_mode, last_returned_at, return_count, import_batch_id, import_fingerprint_envelope, deleted_at, purge_after, schema_version) " +
+                    "VALUES ('v3-isolated-entry', 1000, 900, 'UTC', 1100, 'NATIVE', X'CCDD', 'PLAIN_TEXT', 'ELIGIBLE', NULL, 0, NULL, NULL, NULL, NULL, 3)",
+            )
+            close()
+        }
+
+        val migrated = helper.runMigrationsAndValidate(dbName, 4, true, MIGRATION_3_4)
+        migrated.query("SELECT requested_window_start, requested_window_end FROM entries WHERE id = 'v3-isolated-entry'").use {
+            assertEquals(true, it.moveToFirst())
+            assertEquals(true, it.isNull(0))
+            assertEquals(true, it.isNull(1))
+        }
+        migrated.close()
+    }
+
+    @Test
+    fun singleStepMigrationFourToFiveAddsFavoritePinnedLockAndObservations() {
+        val dbName = "fio-migration-4-5-test"
+        helper.createDatabase(dbName, 4).apply {
+            execSQL(
+                "INSERT INTO entries (id, created_at, original_created_at, original_time_zone, updated_at, source, content_envelope, content_format, return_mode, last_returned_at, return_count, import_batch_id, import_fingerprint_envelope, deleted_at, purge_after, requested_window_start, requested_window_end, schema_version) " +
+                    "VALUES ('v4-isolated-entry', 2000, 1900, 'UTC', 2100, 'NATIVE', X'EEFF', 'PLAIN_TEXT', 'ELIGIBLE', NULL, 0, NULL, NULL, NULL, NULL, NULL, NULL, 4)",
+            )
+            close()
+        }
+
+        val migrated = helper.runMigrationsAndValidate(dbName, 5, true, MIGRATION_4_5)
+        migrated.query("SELECT is_favorite, is_pinned, locked_until, expires_at FROM entries WHERE id = 'v4-isolated-entry'").use {
+            assertEquals(true, it.moveToFirst())
+            assertEquals(0, it.getInt(0))
+            assertEquals(0, it.getInt(1))
+            assertEquals(true, it.isNull(2))
+            assertEquals(true, it.isNull(3))
+        }
+        migrated.query("SELECT COUNT(*) FROM entry_observations").use {
+            assertEquals(true, it.moveToFirst())
+            assertEquals(0, it.getInt(0))
+        }
+        migrated.close()
+    }
+
+    @Test
+    fun foreignKeyCascadeDeletesAssociatedObservationsWhenEntryPurged() {
+        val dbName = "fio-fk-cascade-test"
+        val db = helper.createDatabase(dbName, 5).apply {
+            execSQL("PRAGMA foreign_keys = ON")
+            execSQL(
+                "INSERT INTO entries (id, created_at, original_created_at, original_time_zone, updated_at, source, content_envelope, content_format, return_mode, last_returned_at, return_count, import_batch_id, import_fingerprint_envelope, deleted_at, purge_after, requested_window_start, requested_window_end, is_favorite, is_pinned, locked_until, expires_at, schema_version) " +
+                    "VALUES ('parent-entry', 1000, 1000, 'UTC', 1000, 'NATIVE', X'0102', 'PLAIN_TEXT', 'ELIGIBLE', NULL, 0, NULL, NULL, NULL, NULL, NULL, NULL, 0, 0, NULL, NULL, 5)",
+            )
+            execSQL(
+                "INSERT INTO entry_observations (id, entry_id, created_at, content_envelope, schema_version) " +
+                    "VALUES ('obs-1', 'parent-entry', 1500, X'0304', 5)",
+            )
+            execSQL(
+                "INSERT INTO returns (id, entry_id, algorithm, algorithm_version, state, created_at, window_start, window_end, scheduled_at, notified_at, opened_at, dismissed_at, expired_at, cancelled_at, cancel_reason, age_bucket, schema_version) " +
+                    "VALUES ('ret-1', 'parent-entry', 'EXPONENTIAL', '1.0', 'SCHEDULED', 1000, 2000, 3000, 2500, NULL, NULL, NULL, NULL, NULL, NULL, 'SEVEN_DAYS', 5)",
+            )
+        }
+
+        // Verify initial linked child rows exist
+        db.query("SELECT COUNT(*) FROM entry_observations WHERE entry_id = 'parent-entry'").use {
+            assertEquals(true, it.moveToFirst())
+            assertEquals(1, it.getInt(0))
+        }
+        db.query("SELECT COUNT(*) FROM returns WHERE entry_id = 'parent-entry'").use {
+            assertEquals(true, it.moveToFirst())
+            assertEquals(1, it.getInt(0))
+        }
+
+        // Delete parent entry under foreign_keys = ON
+        db.execSQL("DELETE FROM entries WHERE id = 'parent-entry'")
+
+        // Observations and Returns must be cleanly cascaded to 0 rows (Invariant I-06)
+        db.query("SELECT COUNT(*) FROM entry_observations WHERE entry_id = 'parent-entry'").use {
+            assertEquals(true, it.moveToFirst())
+            assertEquals(0, it.getInt(0))
+        }
+        db.query("SELECT COUNT(*) FROM returns WHERE entry_id = 'parent-entry'").use {
+            assertEquals(true, it.moveToFirst())
+            assertEquals(0, it.getInt(0))
+        }
+        db.close()
+    }
+
     private companion object {
         const val TEST_DATABASE = "fio-synthetic-migration-test"
         const val SECOND_DATABASE = "fio-synthetic-migration-two-test"
