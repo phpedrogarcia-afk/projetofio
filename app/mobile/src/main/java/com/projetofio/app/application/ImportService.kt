@@ -19,6 +19,7 @@ import com.projetofio.app.domain.ImportSource
 import com.projetofio.app.domain.LocalImportParser
 import com.projetofio.app.domain.RECENTLY_DELETED_RETENTION_DAYS
 import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import java.time.Clock
 import java.time.Instant
 import java.time.temporal.ChronoUnit
@@ -150,16 +151,23 @@ interface ImportReturnCoordinator {
 class AndroidImportDocumentReader(private val resolver: ContentResolver) {
     fun read(uri: Uri): ByteArray = resolver.openInputStream(uri).use { input ->
         requireNotNull(input) { "Selected document cannot be opened" }
-        val output = ByteArrayOutputStream()
-        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-        var total = 0
-        while (true) {
-            val read = input.read(buffer)
-            if (read < 0) break
-            total += read
-            output.write(buffer, 0, read)
-            if (total > LocalImportParser.MAX_FILE_BYTES) break
-        }
-        output.toByteArray()
+        readStreamSafely(input)
     }
+}
+
+internal fun readStreamSafely(
+    input: InputStream,
+    maxBytes: Int = LocalImportParser.MAX_FILE_BYTES,
+): ByteArray {
+    val output = ByteArrayOutputStream()
+    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+    var total = 0
+    while (true) {
+        val read = input.read(buffer)
+        if (read < 0) break
+        total += read
+        output.write(buffer, 0, read)
+        if (total > maxBytes) break
+    }
+    return output.toByteArray()
 }
