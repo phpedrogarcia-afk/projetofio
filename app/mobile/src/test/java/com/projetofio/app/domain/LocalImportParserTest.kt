@@ -172,5 +172,97 @@ class LocalImportParserTest {
         assertEquals(200, result.candidates.size)
         assertTrue(result.canCommit)
     }
+
+    @Test
+    fun parsesDocumentWithWindowsCrlfAndTabCharacters() {
+        val content = "\tpalavras com tab\r\ne quebra windows\r\n"
+        val bytes = content.toByteArray(StandardCharsets.UTF_8).size
+        val doc = "FIO — EXPORTAÇÃO LOCAL\r\n" +
+            "Formato: fio-export-v1\r\n" +
+            "Exportado em: 2026-08-13T12:00:00Z\r\n\r\n" +
+            "========== FIO: INÍCIO DA ENTRADA ==========\r\n" +
+            "ID: opaque\r\n" +
+            "Data original: 2020-03-08T01:30:00-03:00\r\n" +
+            "Fuso original: America/Sao_Paulo\r\n" +
+            "Tamanho UTF-8: $bytes bytes\r\n" +
+            "Conteúdo:\r\n" +
+            content +
+            "========== FIO: FIM DA ENTRADA =============\r\n"
+
+        val result = parser.parse(doc.toByteArray(StandardCharsets.UTF_8), ImportSource.TEXT)
+        assertTrue(result.issues.isEmpty())
+        assertEquals(content, result.candidates.single().content)
+        assertEquals("America/Sao_Paulo", result.candidates.single().originalTimeZone)
+    }
+
+    @Test
+    fun rejectsNegativeByteLengthAndTruncatedMultibyteUtf8() {
+        val negativeSize = """
+            --- FIO ENTRY ---
+            Date: 2020-01-01T10:00:00Z
+            Bytes: -5
+
+            conteúdo
+            --- FIO END ---
+        """.trimIndent().toByteArray(StandardCharsets.UTF_8)
+        assertEquals(ImportIssueCode.INVALID_SIZE, parser.parse(negativeSize, ImportSource.TEXT).issues.single().code)
+
+        // Split 4-byte emoji 🌌 (F0 9F 8C 8C) after 2 bytes -> malformed UTF-8 prefix
+        val emojiContent = "🌌"
+        val truncatedEmoji = """
+            --- FIO ENTRY ---
+            Date: 2020-01-01T10:00:00Z
+            Bytes: 2
+
+            $emojiContent
+            --- FIO END ---
+        """.trimIndent().toByteArray(StandardCharsets.UTF_8)
+        assertEquals(ImportIssueCode.INVALID_SIZE, parser.parse(truncatedEmoji, ImportSource.TEXT).issues.single().code)
+    }
+
+    @Test
+    fun rejectsUnbalancedDelimitersAndMismatchedTimezoneRules() {
+        val unbalanced = """
+            ========== FIO: INÍCIO DA ENTRADA ==========
+            ID: 1
+            Data original: 2020-01-01T10:00:00Z
+            Tamanho UTF-8: 4 bytes
+            Conteúdo:
+            nota
+            ========== FIO: INÍCIO DA ENTRADA ==========
+            ID: 2
+            Data original: 2020-01-01T10:00:00Z
+            Tamanho UTF-8: 4 bytes
+            Conteúdo:
+            nota
+            ========== FIO: FIM DA ENTRADA =============
+        """.trimIndent().toByteArray(StandardCharsets.UTF_8)
+        assertEquals(ImportIssueCode.UNSUPPORTED_STRUCTURE, parser.parse(unbalanced, ImportSource.TEXT).issues.single().code)
+
+        // America/Sao_Paulo in Jan 2020 was UTC-03:00, claiming +05:00 violates timezone rules
+        val mismatchedZone = """
+            --- FIO ENTRY ---
+            Date: 2020-01-01T10:00:00+05:00
+            Timezone: America/Sao_Paulo
+            Bytes: 4
+
+            nota
+            --- FIO END ---
+        """.trimIndent().toByteArray(StandardCharsets.UTF_8)
+        assertEquals(ImportIssueCode.INVALID_DATE, parser.parse(mismatchedZone, ImportSource.TEXT).issues.single().code)
+    }
+
+    @Test
+    fun rejectsActiveContentVariants() {
+        val iframe = "<iframe src='evil.com'></iframe>".toByteArray(StandardCharsets.UTF_8)
+        val embed = "<embed src='evil.swf'>".toByteArray(StandardCharsets.UTF_8)
+        val doctype = "<!DOCTYPE html><html><body>x</body></html>".toByteArray(StandardCharsets.UTF_8)
+        val jsUri = "javascript:alert(1)".toByteArray(StandardCharsets.UTF_8)
+
+        assertEquals(ImportIssueCode.ACTIVE_CONTENT, parser.parse(iframe, ImportSource.MARKDOWN).issues.single().code)
+        assertEquals(ImportIssueCode.ACTIVE_CONTENT, parser.parse(embed, ImportSource.MARKDOWN).issues.single().code)
+        assertEquals(ImportIssueCode.ACTIVE_CONTENT, parser.parse(doctype, ImportSource.MARKDOWN).issues.single().code)
+        assertEquals(ImportIssueCode.ACTIVE_CONTENT, parser.parse(jsUri, ImportSource.MARKDOWN).issues.single().code)
+    }
 }
 
