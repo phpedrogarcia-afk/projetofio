@@ -127,9 +127,69 @@ class RoomSchemaTest {
         migrated.close()
     }
 
+    @Test
+    fun versionThreeMigratesToFiveAdditively() {
+        helper.createDatabase(THIRD_DATABASE, 3).apply {
+            execSQL(
+                "INSERT INTO entries (id, created_at, original_created_at, original_time_zone, updated_at, source, content_envelope, content_format, return_mode, last_returned_at, return_count, import_batch_id, import_fingerprint_envelope, deleted_at, purge_after, schema_version) " +
+                    "VALUES ('v3-entry', 1000, 900, 'UTC', 1100, 'NATIVE', X'01020304', 'PLAIN_TEXT', 'ELIGIBLE', NULL, 0, NULL, NULL, NULL, NULL, 3)",
+            )
+            execSQL(
+                "INSERT INTO app_settings (id, return_consent_state, returns_paused_at, app_lock_mode, privacy_cover_enabled, analytics_enabled, quiet_hours_start_minute, quiet_hours_end_minute, notification_permission_observed, schema_version) " +
+                    "VALUES (1, 'ENABLED', NULL, 'OFF', 1, 0, 1320, 540, 'GRANTED', 3)",
+            )
+            close()
+        }
+        val migrated = helper.runMigrationsAndValidate(THIRD_DATABASE, 5, true, MIGRATION_3_4, MIGRATION_4_5)
+        migrated.query("SELECT original_created_at, updated_at, hex(content_envelope), requested_window_start, requested_window_end, is_favorite, is_pinned, locked_until, expires_at FROM entries WHERE id = 'v3-entry'").use {
+            assertEquals(true, it.moveToFirst())
+            assertEquals(900L, it.getLong(0))
+            assertEquals(1100L, it.getLong(1))
+            assertEquals("01020304", it.getString(2))
+            assertEquals(true, it.isNull(3))
+            assertEquals(true, it.isNull(4))
+            assertEquals(0, it.getInt(5))
+            assertEquals(0, it.getInt(6))
+            assertEquals(true, it.isNull(7))
+            assertEquals(true, it.isNull(8))
+        }
+        migrated.query("SELECT COUNT(*) FROM entry_observations").use {
+            assertEquals(true, it.moveToFirst())
+            assertEquals(0, it.getInt(0))
+        }
+        migrated.close()
+    }
+
+    @Test
+    fun versionFourMigratesToFiveCreatingObservationsTable() {
+        helper.createDatabase(FOURTH_DATABASE, 4).apply {
+            execSQL(
+                "INSERT INTO entries (id, created_at, original_created_at, original_time_zone, updated_at, source, content_envelope, content_format, return_mode, last_returned_at, return_count, import_batch_id, import_fingerprint_envelope, deleted_at, purge_after, requested_window_start, requested_window_end, schema_version) " +
+                    "VALUES ('v4-entry', 2000, 1900, 'UTC', 2100, 'NATIVE', X'A1B2C3', 'PLAIN_TEXT', 'ELIGIBLE', NULL, 0, NULL, NULL, NULL, NULL, 2500, 3000, 4)",
+            )
+            close()
+        }
+        val migrated = helper.runMigrationsAndValidate(FOURTH_DATABASE, 5, true, MIGRATION_4_5)
+        migrated.query("SELECT requested_window_start, requested_window_end, is_favorite, is_pinned, locked_until, expires_at FROM entries WHERE id = 'v4-entry'").use {
+            assertEquals(true, it.moveToFirst())
+            assertEquals(2500L, it.getLong(0))
+            assertEquals(3000L, it.getLong(1))
+            assertEquals(0, it.getInt(2))
+            assertEquals(0, it.getInt(3))
+            assertEquals(true, it.isNull(4))
+            assertEquals(true, it.isNull(5))
+        }
+        migrated.query("SELECT COUNT(*) FROM entry_observations").use {
+            assertEquals(true, it.moveToFirst())
+            assertEquals(0, it.getInt(0))
+        }
+        migrated.close()
+    }
 
     private companion object {
         const val TEST_DATABASE = "fio-synthetic-migration-test"
         const val SECOND_DATABASE = "fio-synthetic-migration-two-test"
+        const val THIRD_DATABASE = "fio-synthetic-migration-three-test"
+        const val FOURTH_DATABASE = "fio-synthetic-migration-four-test"
     }
 }
