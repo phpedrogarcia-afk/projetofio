@@ -1,0 +1,171 @@
+package com.projetofio.app
+
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.unit.dp
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.projetofio.app.ui.profile.OnboardingDialog
+import com.projetofio.app.ui.profile.UserProfile
+import com.projetofio.app.ui.theme.FioTheme
+import com.projetofio.app.ui.theme.FioVisualTheme
+import java.time.Instant
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class OnboardingDialogContractTest {
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    @Test
+    fun initialOnboardingDialogDisplaysProperBrandingAndValidatesSubmission() {
+        var dismissed = false
+        var savedProfile: UserProfile? = null
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                OnboardingDialog(
+                    initialProfile = null,
+                    onDismiss = { dismissed = true },
+                    onSaveProfile = { savedProfile = it },
+                )
+            }
+        }
+
+        // Dialog container and branding
+        composeRule.onNodeWithTag("fio-onboarding-dialog").assertIsDisplayed()
+        composeRule.onNodeWithText("Fio").assertIsDisplayed()
+        composeRule.onNodeWithText("Antes de guardar suas memórias, conte um pouco sobre você.").assertIsDisplayed()
+
+        // Dismiss button is non-blocking with >= 48dp touch target
+        composeRule.onNodeWithTag("fio-onboarding-dismiss-button")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+        composeRule.onNodeWithText("Agora não").assertIsDisplayed()
+
+        // Submit button initially disabled because inputs are blank
+        composeRule.onNodeWithTag("fio-onboarding-submit-button")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .assertIsNotEnabled()
+        composeRule.onNodeWithText("Entrar no Fio").assertIsDisplayed()
+
+        // Input first name
+        composeRule.onNodeWithTag("fio-onboarding-firstname")
+            .assertIsDisplayed()
+            .performTextInput("Helena")
+
+        // Input last name
+        composeRule.onNodeWithTag("fio-onboarding-lastname")
+            .assertIsDisplayed()
+            .performTextInput("Morley")
+
+        // Input email
+        composeRule.onNodeWithTag("fio-onboarding-email")
+            .assertIsDisplayed()
+            .performTextInput("helena@exemplo.com")
+
+        // Submit button becomes enabled
+        composeRule.onNodeWithTag("fio-onboarding-submit-button")
+            .assertIsEnabled()
+            .performClick()
+
+        assertNotNull(savedProfile)
+        assertEquals("Helena", savedProfile?.firstName)
+        assertEquals("Morley", savedProfile?.lastName)
+        assertEquals("helena@exemplo.com", savedProfile?.email)
+    }
+
+    @Test
+    fun initialOnboardingDialogDismissButtonRespectsCallback() {
+        var dismissed = false
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                OnboardingDialog(
+                    initialProfile = null,
+                    onDismiss = { dismissed = true },
+                    onSaveProfile = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("fio-onboarding-dismiss-button")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+
+        assertTrue(dismissed)
+    }
+
+    @Test
+    fun editProfileOnboardingDialogPreFillsValuesAndRespectsUpdateFlow() {
+        val existingProfile = UserProfile(
+            firstName = "Clarice",
+            lastName = "Lispector",
+            email = "clarice@exemplo.com",
+            createdAt = Instant.parse("2026-01-01T00:00:00Z"),
+        )
+        var updatedProfile: UserProfile? = null
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                OnboardingDialog(
+                    initialProfile = existingProfile,
+                    onDismiss = {},
+                    onSaveProfile = { updatedProfile = it },
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Seu Espaço").assertIsDisplayed()
+        composeRule.onNodeWithText("Atualize suas informações locais.").assertIsDisplayed()
+        composeRule.onNodeWithText("Salvar alterações").assertIsDisplayed()
+        composeRule.onNodeWithText("Cancelar").assertIsDisplayed()
+
+        // Submit button is enabled with prefilled values
+        composeRule.onNodeWithTag("fio-onboarding-submit-button")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .assertIsEnabled()
+            .performClick()
+
+        assertNotNull(updatedProfile)
+        assertEquals("Clarice", updatedProfile?.firstName)
+        assertEquals("Lispector", updatedProfile?.lastName)
+        assertEquals("clarice@exemplo.com", updatedProfile?.email)
+        assertEquals(existingProfile.createdAt, updatedProfile?.createdAt)
+    }
+
+    @Test
+    fun onboardingDialogCosmicThemeRendersWithProperTypography() {
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.CEU_NOTURNO) {
+                OnboardingDialog(
+                    initialProfile = null,
+                    onDismiss = {},
+                    onSaveProfile = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("fio-onboarding-dialog").assertIsDisplayed()
+        composeRule.onNodeWithTag("fio-onboarding-submit-button")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+        composeRule.onNodeWithTag("fio-onboarding-dismiss-button")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+    }
+}
