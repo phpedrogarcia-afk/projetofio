@@ -198,4 +198,56 @@ class ProfileScreenContractTest {
             .assertIsDisplayed()
             .assertHeightIsAtLeast(48.dp)
     }
+
+    @Test
+    fun profileScreenSerenoThemeRendersOfficialQuoteCard() {
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                ProfileScreen(
+                    state = FioUiState(entries = emptyList()),
+                    profile = sampleProfile,
+                    padding = PaddingValues(0.dp),
+                    onEditProfile = {},
+                )
+            }
+        }
+
+        // Sereno quote card displays philosophical invariant copy
+        composeRule.onNodeWithText("O tempo não é inimigo.").assertIsDisplayed()
+        composeRule.onNodeWithText("É o guardião do que importa.").assertIsDisplayed()
+        composeRule.onNodeWithText("SEU OBSERVATÓRIO PESSOAL NO TEMPO").assertDoesNotExist()
+    }
+
+    @Test
+    fun profileScreenAvatarAndEditButtonSemanticsAnnounceAccurately() {
+        // 1. Configured state
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                ProfileScreen(
+                    state = FioUiState(entries = emptyList()),
+                    profile = sampleProfile,
+                    padding = PaddingValues(0.dp),
+                    onEditProfile = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("fio-profile-avatar").assertIsDisplayed()
+        composeRule.onNodeWithTag("fio-profile-edit-button").assertIsDisplayed()
+
+        // 2. Unconfigured state
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                ProfileScreen(
+                    state = FioUiState(entries = emptyList()),
+                    profile = null,
+                    padding = PaddingValues(0.dp),
+                    onEditProfile = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("fio-profile-avatar").assertIsDisplayed()
+        composeRule.onNodeWithTag("fio-profile-edit-button").assertIsDisplayed()
+    }
 }
