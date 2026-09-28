@@ -118,4 +118,44 @@ class DialogSemanticsAndTouchTargetTest {
         assertFalse(invalidEphemeralInstant.isAfter(lockInstant))
         assertFalse(sameDayEphemeralInstant.isAfter(lockInstant))
     }
+
+    @Test
+    fun returnsConsentDialogDescriptionsAreClearAndActionable() {
+        assertEquals(
+            "Ativar notificações de lembranças que voltam",
+            returnsConsentConfirmDescription(),
+        )
+        assertEquals(
+            "Agora não, manter lembranças desativadas",
+            returnsConsentDismissDescription(),
+        )
+    }
+
+    @Test
+    fun permanentDeleteDialogDescriptionsDistinctlySignalDestructivePurge() {
+        assertEquals(
+            "Confirmar exclusão permanente da nota",
+            permanentDeleteConfirmDescription(),
+        )
+        assertEquals(
+            "Cancelar exclusão permanente",
+            permanentDeleteDismissDescription(),
+        )
+    }
+
+    @Test
+    fun rollbackBatchDialogDescriptionsDistinguishActiveState() {
+        assertEquals(
+            "Desfazer esta importação e mover entradas não editadas para excluídos recentemente",
+            rollbackBatchConfirmDescription(isImporting = false),
+        )
+        assertEquals(
+            "Desfazendo importação do lote...",
+            rollbackBatchConfirmDescription(isImporting = true),
+        )
+        assertEquals(
+            "Cancelar e manter entradas importadas",
+            rollbackBatchDismissDescription(),
+        )
+    }
 }

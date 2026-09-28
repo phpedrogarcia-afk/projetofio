@@ -100,7 +100,12 @@ internal fun SettingsScreen(
     if (confirmReturnConsent) {
         AlertDialog(
             onDismissRequest = { confirmReturnConsent = false },
-            title = { Text("Ativar lembranças que voltam?") },
+            title = {
+                Text(
+                    "Ativar lembranças que voltam?",
+                    modifier = Modifier.semantics { heading() },
+                )
+            },
             text = {
                 Text(
                     "O Fio poderá, de vez em quando, mostrar uma notificação discreta quando uma entrada antiga estiver disponível. " +
@@ -113,13 +118,17 @@ internal fun SettingsScreen(
                         confirmReturnConsent = false
                         onEnableReturns()
                     },
-                    modifier = Modifier.heightIn(min = 48.dp),
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .semantics { contentDescription = returnsConsentConfirmDescription() },
                 ) { Text("Ativar") }
             },
             dismissButton = {
                 TextButton(
                     onClick = { confirmReturnConsent = false },
-                    modifier = Modifier.heightIn(min = 48.dp),
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .semantics { contentDescription = returnsConsentDismissDescription() },
                 ) { Text("Agora não") }
             },
         )
@@ -127,7 +136,12 @@ internal fun SettingsScreen(
     permanentDelete?.let { entry ->
         AlertDialog(
             onDismissRequest = { permanentDelete = null },
-            title = { Text("Excluir permanentemente?") },
+            title = {
+                Text(
+                    "Excluir permanentemente?",
+                    modifier = Modifier.semantics { heading() },
+                )
+            },
             text = {
                 Text(
                     "Esta ação não pode ser desfeita. A nota deixará de aparecer no Fio e não poderá ser recuperada pelo aplicativo. " +
@@ -137,14 +151,18 @@ internal fun SettingsScreen(
             confirmButton = {
                 TextButton(
                     onClick = { authorizeFresh { viewModel.permanentlyDelete(entry.id) }; permanentDelete = null },
-                    modifier = Modifier.heightIn(min = 48.dp),
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .semantics { contentDescription = permanentDeleteConfirmDescription() },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
                 ) { Text("Excluir permanentemente") }
             },
             dismissButton = {
                 TextButton(
                     onClick = { permanentDelete = null },
-                    modifier = Modifier.heightIn(min = 48.dp),
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .semantics { contentDescription = permanentDeleteDismissDescription() },
                 ) { Text("Cancelar") }
             },
         )
@@ -153,7 +171,12 @@ internal fun SettingsScreen(
     rollbackBatch?.let { batch ->
         AlertDialog(
             onDismissRequest = { if (!state.importing) rollbackBatch = null },
-            title = { Text("Desfazer esta importação?") },
+            title = {
+                Text(
+                    "Desfazer esta importação?",
+                    modifier = Modifier.semantics { heading() },
+                )
+            },
             text = { Text("Entradas importadas e não editadas irão para Excluídos recentemente. Entradas editadas depois da importação serão preservadas.") },
             confirmButton = {
                 TextButton(
@@ -162,14 +185,18 @@ internal fun SettingsScreen(
                         rollbackBatch = null
                     },
                     enabled = !state.importing,
-                    modifier = Modifier.heightIn(min = 48.dp),
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .semantics { contentDescription = rollbackBatchConfirmDescription(state.importing) },
                 ) { Text(if (state.importing) "Desfazendo…" else "Desfazer importação") }
             },
             dismissButton = {
                 TextButton(
                     onClick = { rollbackBatch = null },
                     enabled = !state.importing,
-                    modifier = Modifier.heightIn(min = 48.dp),
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .semantics { contentDescription = rollbackBatchDismissDescription() },
                 ) { Text("Cancelar") }
             },
         )

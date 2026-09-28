@@ -44,3 +44,16 @@ fun ephemeralConfirmDescription(formattedDate: String): String =
 fun ephemeralRemoveDescription(): String = "Remover validade efêmera e tornar nota permanente"
 
 fun ephemeralCancelDescription(): String = "Cancelar validade efêmera"
+
+fun returnsConsentConfirmDescription(): String = "Ativar notificações de lembranças que voltam"
+
+fun returnsConsentDismissDescription(): String = "Agora não, manter lembranças desativadas"
+
+fun permanentDeleteConfirmDescription(): String = "Confirmar exclusão permanente da nota"
+
+fun permanentDeleteDismissDescription(): String = "Cancelar exclusão permanente"
+
+fun rollbackBatchConfirmDescription(isImporting: Boolean): String =
+    if (isImporting) "Desfazendo importação do lote..." else "Desfazer esta importação e mover entradas não editadas para excluídos recentemente"
+
+fun rollbackBatchDismissDescription(): String = "Cancelar e manter entradas importadas"
