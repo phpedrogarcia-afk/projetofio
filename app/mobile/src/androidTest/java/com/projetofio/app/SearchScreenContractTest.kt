@@ -22,10 +22,13 @@ import com.projetofio.app.ui.SearchScreenContent
 import com.projetofio.app.ui.SuggestionChip
 import com.projetofio.app.ui.displayDay
 import com.projetofio.app.ui.searchEmptyStateText
+import com.projetofio.app.ui.searchFieldClearButtonDescription
 import com.projetofio.app.ui.searchHitRowDescription
 import com.projetofio.app.ui.searchHitsCountSummary
+import com.projetofio.app.ui.searchReturnedCountLabel
 import com.projetofio.app.ui.searchSealedCountSummary
 import com.projetofio.app.ui.searchSettingsButtonDescription
+import com.projetofio.app.ui.searchSuggestionClickLabel
 import com.projetofio.app.ui.theme.FioTheme
 import com.projetofio.app.ui.theme.FioVisualTheme
 import java.time.Instant
@@ -493,4 +496,178 @@ class SearchScreenContractTest {
         composeRule.onNodeWithText(searchEmptyStateText())
             .assertIsDisplayed()
     }
+
+    @Test
+    fun searchScreenContentMultipleHitsSerenoThemeTalkBackAndSelection() {
+        val entry1 = Entry(
+            id = "sereno-hit-1",
+            createdAt = Instant.parse("2026-04-10T08:00:00Z"),
+            originalCreatedAt = Instant.parse("2026-04-10T08:00:00Z"),
+            originalTimeZone = "UTC",
+            updatedAt = Instant.parse("2026-04-10T08:00:00Z"),
+            content = "Lembrança calma da primavera sem retornos.",
+        )
+        val hit1 = SearchHit(
+            entry = entry1,
+            matchedSnippet = "Lembrança calma da primavera sem retornos.",
+            matchedAtOriginalDate = entry1.createdAt,
+            returnedCount = 0,
+            lastReturnedAt = null,
+        )
+
+        val entry2 = Entry(
+            id = "sereno-hit-2",
+            createdAt = Instant.parse("2026-05-12T14:30:00Z"),
+            originalCreatedAt = Instant.parse("2026-05-12T14:30:00Z"),
+            originalTimeZone = "UTC",
+            updatedAt = Instant.parse("2026-05-12T14:30:00Z"),
+            content = "Lembrança devolvida uma única vez pelo tempo.",
+        )
+        val hit2 = SearchHit(
+            entry = entry2,
+            matchedSnippet = "Lembrança devolvida uma única vez pelo tempo.",
+            matchedAtOriginalDate = entry2.createdAt,
+            returnedCount = 1,
+            lastReturnedAt = Instant.parse("2026-07-01T10:00:00Z"),
+        )
+
+        val entry3 = Entry(
+            id = "sereno-hit-3",
+            createdAt = Instant.parse("2026-06-20T18:00:00Z"),
+            originalCreatedAt = Instant.parse("2026-06-20T18:00:00Z"),
+            originalTimeZone = "UTC",
+            updatedAt = Instant.parse("2026-06-20T18:00:00Z"),
+            content = "Lembrança devolvida múltiplas vezes com calma.",
+        )
+        val hit3 = SearchHit(
+            entry = entry3,
+            matchedSnippet = "Lembrança devolvida múltiplas vezes com calma.",
+            matchedAtOriginalDate = entry3.createdAt,
+            returnedCount = 3,
+            lastReturnedAt = Instant.parse("2026-08-15T10:00:00Z"),
+        )
+
+        val query = SearchQuery(terms = "lembrança")
+        val result = SearchResult(
+            query = query,
+            hits = listOf(hit1, hit2, hit3),
+            totalMatched = 3,
+            sealedCount = 0,
+            elapsedMillis = 6,
+        )
+        val state = FioUiState(
+            searchTerms = "lembrança",
+            searchLoading = false,
+            searchResult = result,
+        )
+
+        var openedEntryId = ""
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                SearchScreenContent(
+                    state = state,
+                    onSearchChanged = {},
+                    onOpenSettings = {},
+                    onOpenHit = { openedEntryId = it.id },
+                )
+            }
+        }
+
+        // Results count summary
+        composeRule.onNodeWithContentDescription(searchHitsCountSummary(3))
+            .assertIsDisplayed()
+
+        // Hit 1: 0 returns
+        val desc1 = searchHitRowDescription(displayDay(entry1), hit1.matchedSnippet, 0)
+        composeRule.onNodeWithContentDescription(desc1)
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+
+        // Hit 2: 1 return
+        val desc2 = searchHitRowDescription(displayDay(entry2), hit2.matchedSnippet, 1)
+        composeRule.onNodeWithContentDescription(desc2)
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+        composeRule.onNodeWithText(searchReturnedCountLabel(1)).assertIsDisplayed()
+
+        // Hit 3: 3 returns
+        val desc3 = searchHitRowDescription(displayDay(entry3), hit3.matchedSnippet, 3)
+        composeRule.onNodeWithContentDescription(desc3)
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+        composeRule.onNodeWithText(searchReturnedCountLabel(3)).assertIsDisplayed()
+
+        assertEquals("sereno-hit-3", openedEntryId)
+    }
+
+    @Test
+    fun searchScreenContentClearButtonTalkBackAndActionUnderSerenoTheme() {
+        var searchedTerms = "amanhecer"
+        val state = FioUiState(
+            searchTerms = "amanhecer",
+            searchLoading = false,
+        )
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                SearchScreenContent(
+                    state = state,
+                    onSearchChanged = { searchedTerms = it },
+                    onOpenSettings = {},
+                    onOpenHit = {},
+                )
+            }
+        }
+
+        // Search field is displayed
+        composeRule.onNodeWithTag("fio-search-field")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+
+        // Clear button has >= 48dp touch target and TalkBack description
+        composeRule.onNodeWithContentDescription(searchFieldClearButtonDescription())
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .assertWidthIsAtLeast(48.dp)
+            .performClick()
+
+        assertEquals("", searchedTerms)
+    }
+
+    @Test
+    fun searchScreenContentAllSuggestionChipsUnderCosmicTheme() {
+        val expectedSuggestions = listOf("sonhos", "gratidão", "planos", "medos", "memórias", "ideias")
+        var selectedTag = ""
+        val state = FioUiState(
+            searchTerms = "",
+            searchLoading = false,
+        )
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.CEU_NOTURNO) {
+                SearchScreenContent(
+                    state = state,
+                    onSearchChanged = { selectedTag = it },
+                    onOpenSettings = {},
+                    onOpenHit = {},
+                )
+            }
+        }
+
+        // All 6 chips are displayed with >= 48dp touch target
+        for (tag in expectedSuggestions) {
+            composeRule.onNodeWithTag("fio-search-suggestion-$tag")
+                .assertIsDisplayed()
+                .assertHeightIsAtLeast(48.dp)
+        }
+
+        // Clicking a chip invokes onSearchChanged with the tag
+        composeRule.onNodeWithTag("fio-search-suggestion-gratidão")
+            .performClick()
+
+        assertEquals("gratidão", selectedTag)
+    }
 }
+
