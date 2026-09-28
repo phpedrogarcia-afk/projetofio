@@ -194,4 +194,40 @@ class LocalSearchServiceTest {
         service.search(query)
         assertEquals("cafe", query.terms)
     }
+
+    @Test
+    fun lockedEntriesAreExcludedFromHitsAndReportedInSealedCount() = runBlocking {
+        val futureLock = Instant.now().plusSeconds(86_400)
+        fake.entries = listOf(
+            entry("e1", "Café matinal regular"),
+            entry("e2", "Café sob lacre temporal").copy(lockedUntil = futureLock),
+        )
+        // With default COUNT_ONLY behavior:
+        val resultCountOnly = service.search(SearchQuery(terms = "cafe"))
+        assertEquals(1, resultCountOnly.hits.size)
+        assertEquals("e1", resultCountOnly.hits[0].entry.id)
+        assertEquals(1, resultCountOnly.sealedCount)
+
+        // With HIDDEN behavior:
+        val resultHidden = service.search(
+            SearchQuery(terms = "cafe"),
+            SearchExecutionSettings(sealedBehavior = SealedSearchBehavior.HIDDEN),
+        )
+        assertEquals(1, resultHidden.hits.size)
+        assertEquals("e1", resultHidden.hits[0].entry.id)
+        assertEquals(0, resultHidden.sealedCount)
+    }
+
+    @Test
+    fun expiredEphemeralEntriesAreExcludedFromSearchAndNotCountedAsSealed() = runBlocking {
+        val pastExpiry = Instant.now().minusSeconds(3600)
+        fake.entries = listOf(
+            entry("e1", "Café permanente ativo"),
+            entry("e2", "Café em nota efêmera expirada").copy(expiresAt = pastExpiry),
+        )
+        val result = service.search(SearchQuery(terms = "cafe"))
+        assertEquals(1, result.hits.size)
+        assertEquals("e1", result.hits[0].entry.id)
+        assertEquals(0, result.sealedCount)
+    }
 }

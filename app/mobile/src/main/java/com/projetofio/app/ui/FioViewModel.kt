@@ -211,6 +211,10 @@ class FioViewModel(
 
     fun lockEntry(id: String, lockedUntil: java.time.Instant) = launchAction {
         service.lockEntry(id, lockedUntil)
+        if (m2EngineeringEnabled) {
+            timeReturns.reconcile()
+            refreshPendingReturn()
+        }
     }
 
     fun addObservation(entryId: String, content: String) = launchAction {

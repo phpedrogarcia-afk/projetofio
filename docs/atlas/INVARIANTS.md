@@ -31,8 +31,8 @@
 |---|---|---|
 | I-14 | Queries, tokens e scores nunca persistem, logam ou vão a analytics | I-14: red team M4 + `FioViewModel` flow-only |
 | I-15 | Busca retorna texto original + contexto factual; nunca texto gerado | I-15: `LexicalTokenizer` snippets originais |
-| I-16 | Seladas: conteúdo sempre invisível; contagem só sob COUNT_ONLY (default); HIDDEN esconde tudo | I-16: `LocalSearchService` |
-| I-17 | Soft-deleted invisível em AMBOS os braços (lexical e vetorial) | I-17: `HybridSearchServiceTest.softDeletedEntriesNeverSurfaceFromAnyArm` |
+| I-16 | Seladas e lacradas: conteúdo sempre invisível; contagem só sob COUNT_ONLY (default); HIDDEN esconde tudo | I-16: `LocalSearchService` + `LocalSearchServiceTest.lockedEntriesAreExcludedFromHitsAndReportedInSealedCount` |
+| I-17 | Soft-deleted e expiradas efêmeras invisíveis em AMBOS os braços (lexical e vetorial) | I-17: `HybridSearchServiceTest` + `LocalSearchServiceTest.expiredEphemeralEntriesAreExcludedFromSearchAndNotCountedAsSealed` |
 | I-18 | Braço vetorial herda todos os filtros do lexical (time, returned, sealed) — nunca reintroduz | I-18: teste indexReflects + bug-fix M4 |
 | I-19 | "Já voltou" é factual (OPENED count), nunca interpretativo | I-19: `loadReturnsForEntry` + red team |
 | I-20 | Busca nunca seleciona entradas para devolução; Returns nunca lê queries | I-20: `SEARCH-ARCHITECTURE.md` + DI |
@@ -45,8 +45,8 @@
 | I-22 | Uma devolução por vez (cap); 7 dias entre eventos | I-22: `EngineTortureTest` |
 | I-23 | Uma notificação, canal low, corpo genérico, sem lembrete | I-23: ADR-011 + código |
 | I-24 | "Nunca mais" é permanente e cancela o attempt | I-24: `neverReturn` + ReturnEntity |
-| I-25 | Pausa/delete/never cancelam external references (WorkManager) | I-25: `cancelExternalReferences` |
-| I-26 | Reboot não cria devolução espúria; reconcile cancela ineligíveis | I-26: reconcile path |
+| I-25 | Pausa/delete/lock/expire/never cancelam external references (WorkManager/Notification) | I-25: `cancelExternalReferences` + `TimeReturnsServiceTest.pendingReturnCancelledIfEntryLockedBeforeDelivery` |
+| I-26 | Reboot não cria devolução espúria; reconcile cancela ineligíveis (soft-deleted, never, locked, expired) | I-26: reconcile path + `TimeReturnsServiceTest` + `TimeReturnEngineTest.lockedOrExpiredEntriesAreNotEligibleForReturn` |
 
 ## 5. Produto e UX
 

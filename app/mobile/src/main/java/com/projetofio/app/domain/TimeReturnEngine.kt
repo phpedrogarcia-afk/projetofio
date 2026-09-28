@@ -40,7 +40,12 @@ class TimeReturnEngine(
         entries: List<Entry>,
         settings: AppSettings,
     ): Instant? {
-        val active = entries.filter { it.deletedAt == null && it.returnMode == ReturnMode.ELIGIBLE }
+        val active = entries.filter {
+            it.deletedAt == null &&
+                it.returnMode == ReturnMode.ELIGIBLE &&
+                !it.isLocked(now) &&
+                !it.isExpired(now)
+        }
         val oldest = active.minByOrNull { it.originalCreatedAt } ?: return null
         val (startDay, endDay) = when {
             active.size >= 4 -> 7L to 14L
@@ -71,7 +76,12 @@ class TimeReturnEngine(
             return TimeReturnDecision.Silent(SilenceReason.FREQUENCY_CAP)
         }
 
-        val active = entries.filter { it.deletedAt == null && it.returnMode == ReturnMode.ELIGIBLE }
+        val active = entries.filter {
+            it.deletedAt == null &&
+                it.returnMode == ReturnMode.ELIGIBLE &&
+                !it.isLocked(now) &&
+                !it.isExpired(now)
+        }
         val minimumAgeDays = bootstrapMinimumAgeDays(active.size)
         val oldestAge = active.maxOfOrNull { ageDays(it, now, zone) } ?: -1
         if (oldestAge < minimumAgeDays) {

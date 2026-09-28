@@ -56,6 +56,9 @@ class LocalSearchService(
         var sealedSkipped = 0
 
         for (entry in entries) {
+            // Expired entries are outside search scope (threat model / privacy).
+            if (entry.isExpired()) continue
+
             // Sealed/Locked entries are outside this search scope (threat model).
             if (isSealed(entry.id) || entry.isLocked()) {
                 if (settings.sealedBehavior == SealedSearchBehavior.COUNT_ONLY && matchesQuery(entry, queryTokens)) {

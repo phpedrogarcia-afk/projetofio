@@ -148,7 +148,8 @@ class TimeReturnsService(
             settings.returnConsentState != ReturnConsentState.ENABLED ||
             attempt.state !in PENDING_STATES ||
             attempt.windowEnd <= now ||
-            entry == null || entry.deletedAt != null || entry.returnMode != ReturnMode.ELIGIBLE
+            entry == null || entry.deletedAt != null || entry.returnMode != ReturnMode.ELIGIBLE ||
+            entry.isLocked(now) || entry.isExpired(now)
         ) {
             cancelIneligible(attempt, now)
             return null
@@ -191,7 +192,7 @@ class TimeReturnsService(
             return
         }
         val entry = entries.findEntry(attempt.entryId)
-        if (entry == null || entry.deletedAt != null || entry.returnMode != ReturnMode.ELIGIBLE) {
+        if (entry == null || entry.deletedAt != null || entry.returnMode != ReturnMode.ELIGIBLE || entry.isLocked(now) || entry.isExpired(now)) {
             cancelIneligible(attempt, now)
             reconcile()
             return

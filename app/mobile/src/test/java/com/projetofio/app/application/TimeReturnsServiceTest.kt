@@ -116,6 +116,65 @@ class TimeReturnsServiceTest {
         assertTrue(oldId in fixture.notifications.cancelled)
     }
 
+    @Test
+    fun pendingReturnCancelledIfEntryLockedBeforeDelivery() = runBlocking {
+        val fixture = fixture(canNotify = true)
+        val entry = oldEntry()
+        fixture.repository.active.value = listOf(entry)
+        fixture.service.enableReturns()
+        fixture.service.reconcile()
+        val pendingId = checkNotNull(fixture.service.pendingReturnId())
+
+        // Entry is locked after being scheduled
+        fixture.repository.active.value = listOf(entry.copy(lockedUntil = now.plusSeconds(86_400)))
+        fixture.service.reconcile()
+
+        val attempt = fixture.repository.history.first { it.id == pendingId }
+        assertEquals(ReturnState.CANCELLED, attempt.state)
+        assertEquals(ReturnCancelReason.INELIGIBLE, attempt.cancelReason)
+        assertTrue(pendingId in fixture.notifications.cancelled)
+        assertNull(fixture.service.pendingReturnId())
+    }
+
+    @Test
+    fun pendingReturnCancelledIfEntryExpiredBeforeDelivery() = runBlocking {
+        val fixture = fixture(canNotify = true)
+        val entry = oldEntry()
+        fixture.repository.active.value = listOf(entry)
+        fixture.service.enableReturns()
+        fixture.service.reconcile()
+        val pendingId = checkNotNull(fixture.service.pendingReturnId())
+
+        // Entry expires after being scheduled
+        fixture.repository.active.value = listOf(entry.copy(expiresAt = now.minusSeconds(3600)))
+        fixture.service.reconcile()
+
+        val attempt = fixture.repository.history.first { it.id == pendingId }
+        assertEquals(ReturnState.CANCELLED, attempt.state)
+        assertEquals(ReturnCancelReason.INELIGIBLE, attempt.cancelReason)
+        assertTrue(pendingId in fixture.notifications.cancelled)
+        assertNull(fixture.service.pendingReturnId())
+    }
+
+    @Test
+    fun openReturnFailsClosedAndCancelsIfEntryLockedOrExpired() = runBlocking {
+        val fixture = fixture(canNotify = false)
+        val entry = oldEntry()
+        fixture.repository.active.value = listOf(entry)
+        fixture.service.enableReturns()
+        fixture.service.reconcile()
+        val pendingId = checkNotNull(fixture.service.pendingReturnId())
+
+        // Entry is locked
+        fixture.repository.active.value = listOf(entry.copy(lockedUntil = now.plusSeconds(86_400)))
+        val opened = fixture.service.openReturn(pendingId)
+        assertNull(opened)
+
+        val attempt = fixture.repository.history.first { it.id == pendingId }
+        assertEquals(ReturnState.CANCELLED, attempt.state)
+        assertEquals(ReturnCancelReason.INELIGIBLE, attempt.cancelReason)
+    }
+
     private fun fixture(enabled: Boolean = true, canNotify: Boolean = true): Fixture {
         val repository = MemoryRepositories()
         val scheduler = RecordingScheduler()

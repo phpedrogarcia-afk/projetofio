@@ -132,6 +132,7 @@ class HybridSearchService(
         var sealedSkipped = 0
         // --- Lexical arm (identical filter contract as V1).
         for (entry in entries) {
+            if (entry.isExpired()) continue
             if (lexical.isSealed(entry.id) || entry.isLocked()) {
                 if (settings.sealedBehavior == SealedSearchBehavior.COUNT_ONLY &&
                     lexical.matchesQuery(entry, queryTokens)) {
@@ -164,6 +165,7 @@ class HybridSearchService(
                 e.id !in lexHits.keys &&
                     !lexical.isSealed(e.id) &&
                     !e.isLocked() &&
+                    !e.isExpired() &&
                     e.deletedAt == null &&
                     lexical.matchesFilters(e, query, returnsByEntry[e.id])
             }

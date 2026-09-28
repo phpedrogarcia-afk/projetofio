@@ -217,6 +217,23 @@ class TimeReturnEngineTest {
         assertEquals("expired", (decision as TimeReturnDecision.Selected).entryId)
     }
 
+    @Test
+    fun lockedOrExpiredEntriesAreNotEligibleForReturn() {
+        val enabled = AppSettings(returnConsentState = ReturnConsentState.ENABLED)
+        val lockedEntry = entry("locked", 40).copy(lockedUntil = now.plusSeconds(86_400))
+        val expiredEntry = entry("expired-ephemeral", 40).copy(expiresAt = now.minusSeconds(3600))
+        val normalEntry = entry("normal", 40)
+
+        // Only locked and expired entries present -> silenced (ineligible)
+        val decisionAllExcluded = engine().evaluate(now, zone, enabled, listOf(lockedEntry, expiredEntry), emptyList())
+        assertEquals(TimeReturnDecision.Silent(SilenceReason.BOOTSTRAP_WAIT), decisionAllExcluded)
+
+        // When a normal entry is added alongside locked/expired, only normal entry can be selected
+        val decisionWithNormal = engine().evaluate(now, zone, enabled, listOf(lockedEntry, expiredEntry, normalEntry), emptyList())
+        assertTrue(decisionWithNormal is TimeReturnDecision.Selected)
+        assertEquals("normal", (decisionWithNormal as TimeReturnDecision.Selected).entryId)
+    }
+
     private fun engine(value: Int = 0) = TimeReturnEngine(ReturnRandom { value })
 
     private fun entry(id: String, ageDays: Long) = entryAt(id, now.minusSeconds(ageDays * 86_400))
