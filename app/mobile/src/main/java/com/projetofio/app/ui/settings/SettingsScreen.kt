@@ -295,6 +295,7 @@ private fun SettingsOverview(
                     summary = returnsSummary(state.settings.returnConsentState),
                     icon = R.drawable.ic_time_return,
                     onClick = { onOpen(SettingsPage.RETURNS) },
+                    testTag = "fio-settings-nav-returns",
                 )
             }
         }
@@ -305,6 +306,7 @@ private fun SettingsOverview(
                 summary = appLockSummary(state.settings.appLockMode),
                 icon = R.drawable.ic_privacy,
                 onClick = { onOpen(SettingsPage.PRIVACY) },
+                testTag = "fio-settings-nav-privacy",
             )
         }
         item { SectionTitle("Aparência") }
@@ -322,6 +324,7 @@ private fun SettingsOverview(
                     summary = "Trazer textos e datas de um arquivo TXT ou Markdown.",
                     icon = R.drawable.ic_import,
                     onClick = { onOpen(SettingsPage.IMPORT) },
+                    testTag = "fio-settings-nav-import",
                 )
             }
         }
@@ -331,6 +334,7 @@ private fun SettingsOverview(
                 summary = "Guardar todas as suas notas em um arquivo legível.",
                 icon = R.drawable.ic_export,
                 onClick = { onOpen(SettingsPage.EXPORT) },
+                testTag = "fio-settings-nav-export",
             )
         }
         item {
@@ -343,6 +347,7 @@ private fun SettingsOverview(
                 },
                 icon = R.drawable.ic_deleted,
                 onClick = { onOpen(SettingsPage.DELETED) },
+                testTag = "fio-settings-nav-deleted",
             )
         }
         item {
@@ -413,6 +418,7 @@ private fun AppearanceThemeOption(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
+            .testTag(if (theme == FioVisualTheme.SERENO) "fio-theme-sereno" else "fio-theme-ceu-noturno")
             .clickable(
                 enabled = !selected,
                 role = Role.RadioButton,
@@ -652,6 +658,7 @@ private fun ImportSettingsPage(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
+                    .testTag("fio-import-select-file-button")
                     .semantics {
                         contentDescription = if (state.importing) "Preparando prévia da importação…" else "Escolher arquivo TXT ou Markdown para importar"
                     },
@@ -690,6 +697,7 @@ private fun ImportSettingsPage(
                         enabled = preview.canCommit && !state.importing,
                         modifier = Modifier
                             .heightIn(min = 48.dp)
+                            .testTag("fio-import-commit-button")
                             .semantics {
                                 contentDescription = "Confirmar importação de ${preview.importableCount} novas notas"
                             },
@@ -698,6 +706,7 @@ private fun ImportSettingsPage(
                         onClick = viewModel::cancelImportPreview,
                         modifier = Modifier
                             .heightIn(min = 48.dp)
+                            .testTag("fio-import-cancel-button")
                             .semantics {
                                 contentDescription = "Cancelar prévia da importação"
                             },
@@ -891,6 +900,7 @@ private fun SettingsHeader(title: String, onBack: () -> Unit, backDescription: S
                 .heightIn(min = 48.dp)
                 .widthIn(min = 48.dp)
                 .padding(12.dp)
+                .testTag("fio-settings-back-button")
                 .semantics { contentDescription = backDescription },
         )
         Text(
@@ -910,10 +920,12 @@ private fun SettingsNavigationRow(
     summary: String,
     @DrawableRes icon: Int,
     onClick: () -> Unit,
+    testTag: String? = null,
 ) {
     Surface(
         modifier = Modifier
             .fillMaxWidth()
+            .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
             .clickable(
                 role = Role.Button,
                 onClickLabel = "Abrir $title",
@@ -1081,6 +1093,7 @@ private fun AppLockChoices(selected: AppLockMode, enabled: Boolean, onChoose: (A
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .testTag("fio-app-lock-${mode.name.lowercase()}")
                     .clickable(
                         enabled = enabled && !isSelected,
                         role = Role.RadioButton,

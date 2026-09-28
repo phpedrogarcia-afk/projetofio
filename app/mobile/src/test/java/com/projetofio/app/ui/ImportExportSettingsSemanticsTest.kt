@@ -96,4 +96,13 @@ class ImportExportSettingsSemanticsTest {
         assertEquals("Desfazer esta importação e mover entradas não editadas para excluídos recentemente", ready)
         assertEquals("Cancelar e manter entradas importadas", dismiss)
     }
+
+    @Test
+    fun appLockChoiceContentDescriptionReflectsSelectedState() {
+        val selected = appLockChoiceContentDescription("Pedir sempre que abrir", isSelected = true)
+        val notSelected = appLockChoiceContentDescription("Pedir sempre que abrir", isSelected = false)
+
+        assertEquals("Pedir sempre que abrir. Selecionado atualmente.", selected)
+        assertEquals("Pedir sempre que abrir. Não selecionado.", notSelected)
+    }
 }

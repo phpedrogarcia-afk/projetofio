@@ -217,5 +217,46 @@ class AccessibilityContractTest {
         // Search field via testTag
         composeRule.onNodeWithTag("fio-archive-search-field").assertIsDisplayed()
     }
+
+    @Test
+    fun settingsNavigationAndThemeControlsRespectAccessibilityContract() {
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText("Fio").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("fio-nav-ajustes").performClick()
+        composeRule.onNodeWithContentDescription("Tela Ajustes").assertIsDisplayed()
+
+        // Theme selector touch targets
+        composeRule.onNodeWithTag("fio-theme-sereno").assertHeightIsAtLeast(48.dp)
+        composeRule.onNodeWithTag("fio-theme-ceu-noturno").assertHeightIsAtLeast(48.dp)
+
+        // Navigation rows touch targets
+        composeRule.onNodeWithTag("fio-settings-nav-privacy").assertHeightIsAtLeast(48.dp)
+        composeRule.onNodeWithTag("fio-settings-nav-export").assertHeightIsAtLeast(48.dp)
+        composeRule.onNodeWithTag("fio-settings-nav-deleted").assertHeightIsAtLeast(48.dp)
+
+        // Navigate into Export page
+        composeRule.onNodeWithTag("fio-settings-nav-export").performClick()
+        composeRule.onNodeWithTag("fio-settings-back-button")
+            .assertHeightIsAtLeast(48.dp)
+            .assertWidthIsAtLeast(48.dp)
+        composeRule.onNodeWithTag("fio-export-txt").assertHeightIsAtLeast(48.dp)
+        composeRule.onNodeWithTag("fio-export-md").assertHeightIsAtLeast(48.dp)
+
+        // Return to Settings overview
+        composeRule.onNodeWithTag("fio-settings-back-button").performClick()
+        composeRule.onNodeWithContentDescription("Tela Ajustes").assertIsDisplayed()
+
+        // Navigate into Privacy page
+        composeRule.onNodeWithTag("fio-settings-nav-privacy").performClick()
+        composeRule.onNodeWithTag("fio-settings-back-button")
+            .assertHeightIsAtLeast(48.dp)
+            .assertWidthIsAtLeast(48.dp)
+        composeRule.onNodeWithTag("fio-app-lock-off").assertHeightIsAtLeast(48.dp)
+
+        // Return to Settings overview
+        composeRule.onNodeWithTag("fio-settings-back-button").performClick()
+        composeRule.onNodeWithContentDescription("Tela Ajustes").assertIsDisplayed()
+    }
 }
 
