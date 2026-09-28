@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -562,6 +563,48 @@ class AccessibilityContractTest {
         composeRule.onNodeWithContentDescription(deletedNote, substring = true)
             .performScrollTo()
             .assertIsDisplayed()
+    }
+
+    @Test
+    fun homeScreenDraftPersistenceAndRestorationRespectContract() {
+        val application = ApplicationProvider.getApplicationContext<FioApplication>()
+        val service = application.graph.service
+        val draftText = "Pensamento rascunhado para persistência"
+        createdContents.add(draftText)
+
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("fio-home-input").fetchSemanticsNodes().isNotEmpty()
+        }
+
+        // Type draft
+        composeRule.onNodeWithTag("fio-home-input").performTextInput(draftText)
+
+        // Wait until service has persisted the draft asynchronously
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            runBlocking { service.loadDraft()?.content == draftText }
+        }
+
+        // Navigate to Archive
+        composeRule.onNodeWithTag("fio-nav-arquivo").performClick()
+        composeRule.onNodeWithContentDescription("Tela Arquivo").assertIsDisplayed()
+
+        // Navigate back to Home
+        composeRule.onNodeWithTag("fio-nav-inicio").performClick()
+        composeRule.onNodeWithTag("fio-home-input").assertIsDisplayed()
+
+        // Verify draft content is preserved and visible in input
+        composeRule.onNodeWithText(draftText).assertIsDisplayed()
+
+        // Save entry
+        composeRule.onNodeWithTag("fio-home-save-button")
+            .assertHeightIsAtLeast(48.dp)
+            .assertWidthIsAtLeast(48.dp)
+            .performClick()
+
+        // Verify draft in service is cleared after save
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            runBlocking { service.loadDraft() == null }
+        }
     }
 }
 
