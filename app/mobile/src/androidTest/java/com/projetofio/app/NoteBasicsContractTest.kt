@@ -5,6 +5,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -161,4 +162,74 @@ class NoteBasicsContractTest {
         composeRule.onNodeWithText("Editar").assertIsDisplayed()
         composeRule.onNodeWithText("Excluir").performScrollTo().assertIsDisplayed()
     }
+
+    @Test
+    fun userCanFavoriteAndPinNoteAndVerifySemanticsInArchive() {
+        val noteContent = "Memória especial para fixar e favoritar ${System.nanoTime()}"
+        createdContents += noteContent
+
+        // 1. Guardar nova lembrança na tela inicial
+        composeRule.onNode(hasSetTextAction()).performTextInput(noteContent)
+        composeRule.onNodeWithContentDescription("Guardar lembrança").performClick()
+
+        // 2. Navegar para o Arquivo
+        composeRule.onNodeWithContentDescription("Abrir Arquivo").performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule
+                .onAllNodesWithContentDescription(noteContent, substring = true)
+                .fetchSemanticsNodes()
+                .isNotEmpty()
+        }
+
+        // 3. Abrir a nota para leitura silenciosa
+        composeRule
+            .onNodeWithContentDescription(noteContent, substring = true)
+            .performClick()
+
+        // 4. Verificar visibilidade dos botões de ação e alternar Favorito
+        composeRule.onNodeWithTag("fio-note-favorite-button")
+            .assertIsDisplayed()
+            .performClick()
+
+        // 5. Alternar Fixado
+        composeRule.onNodeWithTag("fio-note-pin-button")
+            .assertIsDisplayed()
+            .performClick()
+
+        // 6. Voltar para o Arquivo
+        composeRule.onNodeWithTag("fio-note-back-button").performClick()
+
+        // 7. Verificar que o cartão no Arquivo reflete os novos estados de Favorito e Fixado
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule
+                .onAllNodesWithContentDescription("Marcada como favorita", substring = true)
+                .fetchSemanticsNodes()
+                .isNotEmpty()
+        }
+        composeRule
+            .onNodeWithContentDescription("Marcada como favorita", substring = true)
+            .assertIsDisplayed()
+        composeRule
+            .onNodeWithContentDescription("Fixada no topo", substring = true)
+            .assertIsDisplayed()
+
+        // 8. Testar filtro de Favoritas: a nota deve estar visível
+        composeRule.onNodeWithTag("fio-archive-filter-favorites").performClick()
+        composeRule
+            .onNodeWithContentDescription(noteContent, substring = true)
+            .assertIsDisplayed()
+
+        // 9. Testar filtro de Fixadas: a nota deve estar visível
+        composeRule.onNodeWithTag("fio-archive-filter-pinned").performClick()
+        composeRule
+            .onNodeWithContentDescription(noteContent, substring = true)
+            .assertIsDisplayed()
+
+        // 10. Restaurar filtro Todas
+        composeRule.onNodeWithTag("fio-archive-filter-all").performClick()
+        composeRule
+            .onNodeWithContentDescription(noteContent, substring = true)
+            .assertIsDisplayed()
+    }
 }
+
