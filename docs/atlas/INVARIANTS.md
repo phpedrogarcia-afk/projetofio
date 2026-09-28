@@ -12,7 +12,7 @@
 | I-04 | backup Android desligado (`allowBackup="false"`); dataExtractionRules e fullBackupContent presentes | I-04: manifest |
 | I-05 | Export plaintext só por escolha explícita (SAF), nunca cópia automática | I-05: `ExportCoordinator` + ADR-018 |
 | I-06 | Exclusão permanente remove entry + history associated (cancelled) + qualquer futuro índice/embedding | I-06: `permanentlyDelete` path + `cancelExternalReferences` |
-| I-07 | Edição sempre re-cifra (novo envelope); versão no envelope rastreável | I-07: `updateEntry` |
+| I-07 | Edição sempre re-cifra (novo envelope); preserva createdAt original e rejeita edição em nota lacrada | I-07: `updateEntry` + `FioServiceTest` (editEntry preserves createdAt, fails-closed if locked) |
 | I-08 | Nenhuma dependência de rede com conteúdo privado | I-08: grep de rede no código + AGENTS.md rules |
 
 ## 2. Guarda (write)

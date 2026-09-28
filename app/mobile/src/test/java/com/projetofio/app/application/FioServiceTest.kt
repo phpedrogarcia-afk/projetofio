@@ -113,6 +113,40 @@ class FioServiceTest {
         assertEquals(expectedEnd, entry.requestedWindowEnd)
     }
 
+    @Test
+    fun editEntryUpdatesContentAndUpdatedAtPreservingCreatedAtAndMetadata() = runBlocking {
+        val entry = service.saveEntry("Texto original autobiográfico")
+        val originalCreated = entry.createdAt
+        val originalUpdated = entry.updatedAt
+
+        // Advance service clock or test with new text
+        val editedText = "Texto autobiográfico refinado com novas lembranças"
+        service.editEntry(entry.id, editedText)
+
+        val updated = repository.findEntry(entry.id)
+        assertNotNull(updated)
+        assertEquals(editedText, updated!!.content)
+        assertEquals(originalCreated, updated.createdAt)
+        assertEquals(originalCreated, updated.originalCreatedAt)
+        assertEquals(now, updated.updatedAt)
+    }
+
+    @Test
+    fun editEntryRejectsBlankContent() = runBlocking {
+        val entry = service.saveEntry("Texto inicial válido")
+        val failure = runCatching { service.editEntry(entry.id, "   \n  ") }
+        assertTrue(failure.isFailure)
+        assertTrue(failure.exceptionOrNull() is IllegalArgumentException)
+    }
+
+    @Test
+    fun editEntryFailsClosedIfEntryLocked() = runBlocking {
+        val entry = service.saveEntry("Nota com lacre temporal", lockedUntil = now.plusSeconds(86_400))
+        val failure = runCatching { service.editEntry(entry.id, "Tentativa de alteração com lacre ativo") }
+        assertTrue(failure.isFailure)
+        assertTrue(failure.exceptionOrNull() is IllegalStateException)
+    }
+
     private class MemoryRepository : FioRepository {
         val active = MutableStateFlow<List<Entry>>(emptyList())
         val deleted = MutableStateFlow<List<Entry>>(emptyList())

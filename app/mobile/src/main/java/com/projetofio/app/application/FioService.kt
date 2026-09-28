@@ -138,6 +138,7 @@ class FioService(
     suspend fun editEntry(id: String, content: String) {
         require(content.isNotBlank()) { "Blank entries are not persisted" }
         val current = requireNotNull(repository.findEntry(id))
+        check(!current.isLocked(clock.instant())) { "Locked entries cannot be edited until the lock expires" }
         repository.updateEntry(current.copy(content = content, updatedAt = clock.instant()))
     }
 
