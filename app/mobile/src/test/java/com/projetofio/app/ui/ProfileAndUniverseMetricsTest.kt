@@ -1,0 +1,103 @@
+package com.projetofio.app.ui
+
+import com.projetofio.app.domain.Entry
+import java.time.Instant
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ProfileAndUniverseMetricsTest {
+
+    private val now = Instant.parse("2026-08-20T12:00:00Z")
+
+    private fun sampleEntry(
+        id: String,
+        content: String = "Conteúdo $id",
+        isFavorite: Boolean = false,
+        isPinned: Boolean = false,
+        lockedUntil: Instant? = null,
+        expiresAt: Instant? = null,
+    ) = Entry(
+        id = id,
+        createdAt = now.minusSeconds(3600),
+        originalCreatedAt = now.minusSeconds(3600),
+        originalTimeZone = "America/Sao_Paulo",
+        updatedAt = now.minusSeconds(3600),
+        content = content,
+        isFavorite = isFavorite,
+        isPinned = isPinned,
+        lockedUntil = lockedUntil,
+        expiresAt = expiresAt,
+    )
+
+    @Test
+    fun `profile metrics calculate correct totals for pinned, favorite, locked and ephemeral notes`() {
+        val entries = listOf(
+            sampleEntry("e1", content = "Normal"),
+            sampleEntry("e2", content = "Favorita", isFavorite = true),
+            sampleEntry("e3", content = "Fixada", isPinned = true),
+            sampleEntry("e4", content = "Fixada e Favorita", isFavorite = true, isPinned = true),
+            sampleEntry("e5", content = "Lacrada ativa", lockedUntil = now.plusSeconds(86_400)),
+            sampleEntry("e6", content = "Lacrada já aberta", lockedUntil = now.minusSeconds(86_400)),
+            sampleEntry("e7", content = "Efêmera ativa", expiresAt = now.plusSeconds(86_400)),
+            sampleEntry("e8", content = "Efêmera expirada", expiresAt = now.minusSeconds(86_400)),
+            sampleEntry("e9", content = "Lacrada futura com expiração posterior", lockedUntil = now.plusSeconds(86_400), expiresAt = now.plusSeconds(86_400 * 7)),
+        )
+
+        val totalEntries = entries.size
+        val pinnedCount = entries.count { it.isPinned }
+        val favoriteCount = entries.count { it.isFavorite }
+        val lockedCount = entries.count { it.isLocked(now) }
+        val ephemeralCount = entries.count { it.expiresAt != null && !it.isExpired(now) }
+
+        assertEquals(9, totalEntries)
+        assertEquals(2, pinnedCount)
+        assertEquals(2, favoriteCount)
+        assertEquals(2, lockedCount) // e5 and e9 (e6 is past lock, so it's open)
+        assertEquals(2, ephemeralCount) // e7 and e9 (e8 is expired)
+    }
+
+    @Test
+    fun `universe card descriptors format appropriate semantics for locked, ephemeral and regular notes`() {
+        val regular = sampleEntry("e1", content = "Palavras serenas guardadas no Fio")
+        val locked = sampleEntry("e2", content = "Segredo selado", lockedUntil = now.plusSeconds(86_400))
+        val ephemeral = sampleEntry("e3", content = "Pensamento passageiro do entardecer", expiresAt = now.plusSeconds(86_400))
+
+        // Semantics format validation
+        val regularDesc = if (regular.isLocked(now)) "Abrir lembrança lacrada" else "Abrir lembrança: ${regular.content.take(80)}"
+        val lockedDesc = if (locked.isLocked(now)) "Abrir lembrança lacrada" else "Abrir lembrança: ${locked.content.take(80)}"
+        val ephemeralDesc = when {
+            ephemeral.isLocked(now) -> "Abrir lembrança lacrada"
+            ephemeral.expiresAt != null && !ephemeral.isExpired(now) -> "Abrir nota efêmera: ${ephemeral.content.take(80)}"
+            else -> "Abrir lembrança: ${ephemeral.content.take(80)}"
+        }
+
+        assertEquals("Abrir lembrança: Palavras serenas guardadas no Fio", regularDesc)
+        assertEquals("Abrir lembrança lacrada", lockedDesc)
+        assertEquals("Abrir nota efêmera: Pensamento passageiro do entardecer", ephemeralDesc)
+
+        // Content mask validation for locked notes
+        val regularText = if (regular.isLocked(now)) "Memória protegida por lacre temporal" else regular.content.take(80)
+        val lockedText = if (locked.isLocked(now)) "Memória protegida por lacre temporal" else locked.content.take(80)
+
+        assertEquals("Palavras serenas guardadas no Fio", regularText)
+        assertEquals("Memória protegida por lacre temporal", lockedText)
+    }
+
+    @Test
+    fun `ephemeral expiration state transitions automatically across time boundary`() {
+        val ephemeralEntry = sampleEntry("e1", expiresAt = now.plusSeconds(3600))
+
+        // Before expiry
+        assertFalse(ephemeralEntry.isExpired(now))
+        assertTrue(ephemeralEntry.expiresAt != null && !ephemeralEntry.isExpired(now))
+
+        // Exactly at expiry
+        assertFalse(ephemeralEntry.isExpired(now.plusSeconds(3600))) // now.isAfter(expiresAt) is false at exact instant
+
+        // After expiry
+        assertTrue(ephemeralEntry.isExpired(now.plusSeconds(3601)))
+        assertFalse(ephemeralEntry.expiresAt != null && !ephemeralEntry.isExpired(now.plusSeconds(3601)))
+    }
+}

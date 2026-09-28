@@ -93,9 +93,12 @@ internal fun ProfileScreen(
         instant.atZone(ZoneId.systemDefault()).format(formatter)
     }
 
+    val now = remember { java.time.Instant.now() }
     val totalEntries = state.entries.size
+    val pinnedCount = state.entries.count { it.isPinned }
     val favoriteCount = state.entries.count { it.isFavorite }
-    val lockedCount = state.entries.count { it.lockedUntil != null && it.lockedUntil.isAfter(java.time.Instant.now()) }
+    val lockedCount = state.entries.count { it.isLocked(now) }
+    val ephemeralCount = state.entries.count { it.expiresAt != null && !it.isExpired(now) }
     val isConfigured = profile != null && profile.firstName.isNotBlank()
 
     Column(
@@ -309,7 +312,9 @@ internal fun ProfileScreen(
 
                 // Metric 1: Total memories
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().semantics {
+                        contentDescription = "Total de fios guardados: $totalEntries"
+                    },
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
@@ -325,10 +330,34 @@ internal fun ProfileScreen(
                     )
                 }
 
+                if (pinnedCount > 0) {
+                    Spacer(Modifier.height(FioSpace.s3))
+                    Row(
+                        modifier = Modifier.fillMaxWidth().semantics {
+                            contentDescription = "Memórias fixadas no topo: $pinnedCount"
+                        },
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            text = "Fixadas no topo",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (cosmic) CosmicOnBackground else SerenoPaperCream,
+                        )
+                        Text(
+                            text = "$pinnedCount",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            color = if (cosmic) CosmicGoldSoft else SerenoAmberDim,
+                        )
+                    }
+                }
+
                 if (favoriteCount > 0) {
                     Spacer(Modifier.height(FioSpace.s3))
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().semantics {
+                            contentDescription = "Memórias favoritas: $favoriteCount"
+                        },
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
@@ -348,7 +377,9 @@ internal fun ProfileScreen(
                 if (lockedCount > 0) {
                     Spacer(Modifier.height(FioSpace.s3))
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().semantics {
+                            contentDescription = "Memórias lacradas no tempo: $lockedCount"
+                        },
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
@@ -359,6 +390,28 @@ internal fun ProfileScreen(
                         )
                         Text(
                             text = "$lockedCount",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            color = if (cosmic) CosmicGoldSoft else SerenoAmberDim,
+                        )
+                    }
+                }
+
+                if (ephemeralCount > 0) {
+                    Spacer(Modifier.height(FioSpace.s3))
+                    Row(
+                        modifier = Modifier.fillMaxWidth().semantics {
+                            contentDescription = "Notas efêmeras ativas: $ephemeralCount"
+                        },
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            text = "Notas efêmeras ativas",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (cosmic) CosmicOnBackground else SerenoPaperCream,
+                        )
+                        Text(
+                            text = "$ephemeralCount",
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                             color = if (cosmic) CosmicGoldSoft else SerenoAmberDim,
                         )

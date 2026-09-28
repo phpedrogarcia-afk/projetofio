@@ -169,7 +169,8 @@ internal fun UniverseView(
                 val py = center.y + orbitRadius * sin(angle) * 0.78f // Perspective
                 val pCenter = Offset(px, py)
 
-                val isLocked = entry.lockedUntil != null && entry.lockedUntil.isAfter(now)
+                val isLocked = entry.isLocked(now)
+                val isEphemeral = entry.expiresAt != null && !entry.isExpired(now)
                 val isFavorite = entry.isFavorite
                 val isPinned = entry.isPinned
                 val baseRadius = if (isPinned) 14.dp.toPx() else 11.dp.toPx()
@@ -186,12 +187,14 @@ internal fun UniverseView(
                 // Planet Body
                 val planetColor1 = when {
                     isLocked -> if (cosmic) Color(0xFF5E4522) else Color(0xFF8B6B3E)
+                    isEphemeral -> if (cosmic) Color(0xFF584224) else Color(0xFF7A5F35)
                     isFavorite -> if (cosmic) Color(0xFF336B6F) else Color(0xFF427B7A)
                     isPinned -> if (cosmic) Color(0xFF285458) else Color(0xFF3B6E70)
                     else -> if (cosmic) Color(0xFF163C40) else Color(0xFF557778)
                 }
                 val planetColor2 = when {
                     isLocked -> if (cosmic) Color(0xFF30220E) else Color(0xFF523E1E)
+                    isEphemeral -> if (cosmic) Color(0xFF2D1F0E) else Color(0xFF48351B)
                     else -> if (cosmic) Color(0xFF091F22) else Color(0xFF284041)
                 }
 
@@ -233,7 +236,8 @@ internal fun UniverseView(
         // Bottom Selected Memory Card Banner (Tappable to Open Note)
         selectedPlanet?.let { entry ->
             val now = Instant.now()
-            val isLocked = entry.lockedUntil != null && entry.lockedUntil.isAfter(now)
+            val isLocked = entry.isLocked(now)
+            val isEphemeral = entry.expiresAt != null && !entry.isExpired(now)
             val dateStr = entry.createdAt.atZone(ZoneId.systemDefault()).format(formatter)
 
             Box(
@@ -270,10 +274,10 @@ internal fun UniverseView(
                         onClick = { onSelectEntry(entry) },
                     )
                     .semantics(mergeDescendants = true) {
-                        contentDescription = if (isLocked) {
-                            "Abrir lembrança lacrada de $dateStr"
-                        } else {
-                            "Abrir lembrança de $dateStr: ${entry.content.take(80)}"
+                        contentDescription = when {
+                            isLocked -> "Abrir lembrança lacrada de $dateStr"
+                            isEphemeral -> "Abrir nota efêmera de $dateStr: ${entry.content.take(80)}"
+                            else -> "Abrir lembrança de $dateStr: ${entry.content.take(80)}"
                         }
                     }
                     .padding(horizontal = FioSpace.s4, vertical = FioSpace.s3),
@@ -294,6 +298,9 @@ internal fun UniverseView(
                             if (isLocked) {
                                 Text("🔒 ", style = MaterialTheme.typography.bodySmall)
                             }
+                            if (isEphemeral) {
+                                Text("⏳ ", style = MaterialTheme.typography.bodySmall)
+                            }
                             Text(
                                 text = dateStr,
                                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
@@ -302,7 +309,11 @@ internal fun UniverseView(
                         }
                         Spacer(Modifier.height(2.dp))
                         Text(
-                            text = if (isLocked) "Memória protegida por lacre temporal" else entry.content.take(80).ifBlank { "Sem conteúdo" },
+                            text = when {
+                                isLocked -> "Memória protegida por lacre temporal"
+                                isEphemeral -> "Nota efêmera · ${entry.content.take(70).ifBlank { "Sem conteúdo" }}"
+                                else -> entry.content.take(80).ifBlank { "Sem conteúdo" }
+                            },
                             style = MaterialTheme.typography.bodyMedium,
                             color = if (cosmic) CosmicOnBackground else onSurfaceColor,
                             maxLines = 1,
