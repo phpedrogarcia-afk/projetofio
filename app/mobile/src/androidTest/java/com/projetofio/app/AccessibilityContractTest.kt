@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
@@ -62,15 +63,15 @@ class AccessibilityContractTest {
 
         // Return policy selector
         composeRule
-            .onNode(androidx.compose.ui.test.hasTestTag("fio-return-policy"))
+            .onNodeWithTag("fio-return-policy")
             .assertHeightIsAtLeast(48.dp)
 
         // Lock pill chip and Ephemeral pill chip
         composeRule
-            .onNodeWithText("🔒 Lacrar...")
+            .onNodeWithTag("fio-lock-trigger")
             .assertHeightIsAtLeast(48.dp)
         composeRule
-            .onNodeWithText("⏳ Validade...")
+            .onNodeWithTag("fio-ephemeral-trigger")
             .assertHeightIsAtLeast(48.dp)
     }
 
@@ -118,6 +119,31 @@ class AccessibilityContractTest {
         listOf("Todas", "📌 Fixadas", "★ Favoritas", "Retornadas").forEach { label ->
             composeRule
                 .onNodeWithText(label)
+                .assertHeightIsAtLeast(48.dp)
+        }
+    }
+
+    @Test
+    fun timeSheetOptionsRespectMinimumTouchTarget() {
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText("Fio").fetchSemanticsNodes().isNotEmpty()
+        }
+
+        // Open TimeSheet
+        composeRule.onNodeWithTag("fio-return-policy").performClick()
+        composeRule.onNodeWithTag("fio-time-sheet").assertIsDisplayed()
+
+        listOf(
+            "fio-time-option-someday",
+            "fio-time-option-7d",
+            "fio-time-option-30d",
+            "fio-time-option-90d",
+            "fio-time-option-365d",
+            "fio-time-option-custom-date",
+            "fio-time-option-never",
+        ).forEach { tag ->
+            composeRule
+                .onNodeWithTag(tag)
                 .assertHeightIsAtLeast(48.dp)
         }
     }
