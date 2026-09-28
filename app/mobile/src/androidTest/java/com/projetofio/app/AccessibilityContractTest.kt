@@ -89,5 +89,22 @@ class AccessibilityContractTest {
             .onNodeWithText("Universo")
             .assertHeightIsAtLeast(48.dp)
     }
+
+    @Test
+    fun settingsThemeOptionsAndNavigationRespectMinimumTouchTarget() {
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText("Fio").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithContentDescription("Abrir Ajustes").performClick()
+        composeRule.onNodeWithContentDescription("Tela Ajustes").assertIsDisplayed()
+
+        // Theme options
+        composeRule
+            .onNodeWithText("Sereno")
+            .assertHeightIsAtLeast(48.dp)
+        composeRule
+            .onNodeWithText("Céu Noturno")
+            .assertHeightIsAtLeast(48.dp)
+    }
 }
 

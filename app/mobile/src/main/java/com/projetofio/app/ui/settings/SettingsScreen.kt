@@ -105,12 +105,20 @@ internal fun SettingsScreen(
                 )
             },
             confirmButton = {
-                TextButton(onClick = {
-                    confirmReturnConsent = false
-                    onEnableReturns()
-                }) { Text("Ativar") }
+                TextButton(
+                    onClick = {
+                        confirmReturnConsent = false
+                        onEnableReturns()
+                    },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) { Text("Ativar") }
             },
-            dismissButton = { TextButton(onClick = { confirmReturnConsent = false }) { Text("Agora não") } },
+            dismissButton = {
+                TextButton(
+                    onClick = { confirmReturnConsent = false },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) { Text("Agora não") }
+            },
         )
     }
     permanentDelete?.let { entry ->
@@ -126,10 +134,16 @@ internal fun SettingsScreen(
             confirmButton = {
                 TextButton(
                     onClick = { authorizeFresh { viewModel.permanentlyDelete(entry.id) }; permanentDelete = null },
+                    modifier = Modifier.heightIn(min = 48.dp),
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
                 ) { Text("Excluir permanentemente") }
             },
-            dismissButton = { TextButton(onClick = { permanentDelete = null }) { Text("Cancelar") } },
+            dismissButton = {
+                TextButton(
+                    onClick = { permanentDelete = null },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) { Text("Cancelar") }
+            },
         )
     }
 
@@ -139,12 +153,20 @@ internal fun SettingsScreen(
             title = { Text("Desfazer esta importação?") },
             text = { Text("Entradas importadas e não editadas irão para Excluídos recentemente. Entradas editadas depois da importação serão preservadas.") },
             confirmButton = {
-                TextButton(onClick = {
-                    viewModel.rollbackImport(batch.id)
-                    rollbackBatch = null
-                }) { Text("Desfazer importação") }
+                TextButton(
+                    onClick = {
+                        viewModel.rollbackImport(batch.id)
+                        rollbackBatch = null
+                    },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) { Text("Desfazer importação") }
             },
-            dismissButton = { TextButton(onClick = { rollbackBatch = null }) { Text("Cancelar") } },
+            dismissButton = {
+                TextButton(
+                    onClick = { rollbackBatch = null },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) { Text("Cancelar") }
+            },
         )
     }
 
@@ -349,7 +371,11 @@ private fun AppearanceThemeOption(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(enabled = !selected) { onSelect(theme) }
+            .clickable(
+                enabled = !selected,
+                role = Role.RadioButton,
+                onClickLabel = "Selecionar tema $title",
+            ) { onSelect(theme) }
             .heightIn(min = 72.dp)
             .border(
                 width = if (selected) 1.dp else 0.5.dp,
@@ -357,6 +383,7 @@ private fun AppearanceThemeOption(
                 shape = RoundedCornerShape(FioRadius.md),
             )
             .semantics(mergeDescendants = true) {
+                this.selected = selected
                 contentDescription = "Tema $title. $summary $state"
             },
         color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
@@ -750,7 +777,11 @@ private fun SettingsNavigationRow(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable(
+                role = Role.Button,
+                onClickLabel = "Abrir $title",
+                onClick = onClick,
+            )
             .heightIn(min = 72.dp)
             .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(FioRadius.md))
             .semantics(mergeDescendants = true) { contentDescription = "$title. $summary" },
