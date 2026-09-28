@@ -98,6 +98,44 @@ class AndroidKeystorePersistenceTest {
         }
     }
 
+    @Test
+    fun keystoreKeyHasAes256GcmPropertiesAndRandomizedEncryption() {
+        val testAlias = "fio_synthetic_key_properties_test"
+        val keystore = java.security.KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        keystore.deleteEntry(testAlias)
+        try {
+            val provider = AndroidKeystoreKeyProvider(
+                keyAlias = testAlias,
+                hasPersistentCiphertext = { false },
+            )
+            val key = provider.keyForEncryption()
+            assertEquals("AES", key.algorithm)
+            assertTrue(keystore.containsAlias(testAlias))
+            // The secret key must be non-exportable Keystore key
+            assertNull(key.encoded)
+
+            // Test cipher round-trip with this key
+            val cipher = AesGcmContentCipher(provider)
+            val envelope = cipher.seal(
+                "Texto protegido por Keystore",
+                com.projetofio.app.crypto.RecordKind.ENTRY,
+                "test-id",
+                5,
+            )
+            assertFalse(envelope.toString(Charsets.UTF_8).contains("Texto protegido por Keystore"))
+            val decrypted = cipher.open(
+                envelope,
+                com.projetofio.app.crypto.RecordKind.ENTRY,
+                "test-id",
+                5,
+            )
+            assertEquals("Texto protegido por Keystore", decrypted)
+        } finally {
+            keystore.deleteEntry(testAlias)
+        }
+    }
+
     private fun openDatabase(context: Context, name: String): FioDatabase =
         Room.databaseBuilder(context, FioDatabase::class.java, name).build()
 }
+

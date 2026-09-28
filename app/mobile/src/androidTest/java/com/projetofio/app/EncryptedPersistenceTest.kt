@@ -57,6 +57,59 @@ class EncryptedPersistenceTest {
         assertEquals(source, service.observeActiveEntries().first().single().content)
     }
 
+    @Test
+    fun draftPersistenceIsCiphertextAndExactContentReopens() = runBlocking {
+        val draftText = "Rascunho secreto — çã ☕"
+        service.autosaveDraft(draftText)
+        val row = database.fioDao().loadDraft()!!
+        assertFalse(row.contentEnvelope.toString(Charsets.UTF_8).contains(draftText))
+        assertEquals(draftText, service.loadDraft()?.content)
+    }
+
+    @Test
+    fun observationPersistenceIsCiphertextAndExactContentReopens() = runBlocking {
+        val source = "Memória com observação"
+        val saved = service.saveEntry(source)
+        val obsText = "Observação confidencial posterior — ✦"
+        service.addObservation(saved.id, obsText)
+
+        val rawObservations = database.fioDao().loadObservations(saved.id)
+        assertEquals(1, rawObservations.size)
+        assertFalse(rawObservations.single().contentEnvelope.toString(Charsets.UTF_8).contains(obsText))
+
+        val decrypted = service.loadObservations(saved.id)
+        assertEquals(1, decrypted.size)
+        assertEquals(obsText, decrypted.single().content)
+    }
+
+    @Test
+    fun distinctEntriesUseUniqueRandomIvEvenWithIdenticalPlaintext() = runBlocking {
+        val identicalContent = "Mesmíssimo texto guardado duas vezes"
+        var counter = 0
+        val repo = RoomFioRepository(
+            database.fioDao(),
+            AesGcmContentCipher(FixedProvider(KeyGenerator.getInstance("AES").apply { init(256) }.generateKey())),
+            Clock.systemUTC(),
+        )
+        val serviceWithUniqueIds = FioService(
+            repo,
+            Clock.systemUTC(),
+            IdGenerator { "entry-${++counter}" },
+        )
+
+        val entry1 = serviceWithUniqueIds.saveEntry(identicalContent)
+        val entry2 = serviceWithUniqueIds.saveEntry(identicalContent)
+
+        val row1 = database.fioDao().findEntry(entry1.id)!!
+        val row2 = database.fioDao().findEntry(entry2.id)!!
+
+        // Ciphertexts must differ due to unique 12-byte random IVs per record (Invariant I-12)
+        assertFalse(row1.contentEnvelope.contentEquals(row2.contentEnvelope))
+        assertEquals(identicalContent, repo.findEntry(entry1.id)?.content)
+        assertEquals(identicalContent, repo.findEntry(entry2.id)?.content)
+        assertEquals(2, serviceWithUniqueIds.observeActiveEntries().first().size)
+    }
+
     private class FixedProvider(private val key: SecretKey) : ContentKeyProvider {
         override fun keyForEncryption(): SecretKey = key
         override fun keyForDecryption(): SecretKey = key
