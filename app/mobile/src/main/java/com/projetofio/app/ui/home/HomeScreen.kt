@@ -121,10 +121,11 @@ internal fun HomeScreen(
 
     // First-capsule copy (ADR-044): the single extended confirmation appears
     // only for the very first save of the life of this installation.
-    val isFirstSave =
-        state.settings.returnConsentState == ReturnConsentState.NOT_CONFIGURED &&
-            state.entries.isEmpty() && state.savedNotice
-    val saveCopy = if (isFirstSave) "Guardado. O tempo cuida do resto." else "Guardado."
+    val saveCopy = resolveSaveConfirmationCopy(
+        returnConsentState = state.settings.returnConsentState,
+        entryCount = state.entries.size,
+        savedNotice = state.savedNotice,
+    )
 
     val screenModifier = Modifier
             .fillMaxSize()
@@ -1016,3 +1017,18 @@ internal fun HomeEphemeralDialog(
 // FIND — deliberate retrieval has its own quiet surface. It never shares the
 // chronological Archive list and never affects Returns.
 // ===========================================================================
+
+/**
+ * Resolves save confirmation copy per ADR-044 (First Capsule onboarding):
+ * The very first save of the installation's life confirms with "Guardado. O tempo cuida do resto."
+ * Subsequent saves confirm only with the restrained "Guardado." (ADR-014).
+ */
+internal fun resolveSaveConfirmationCopy(
+    returnConsentState: ReturnConsentState,
+    entryCount: Int,
+    savedNotice: Boolean,
+): String {
+    val isFirstSave = returnConsentState == ReturnConsentState.NOT_CONFIGURED &&
+        entryCount <= 1 && savedNotice
+    return if (isFirstSave) "Guardado. O tempo cuida do resto." else "Guardado."
+}
