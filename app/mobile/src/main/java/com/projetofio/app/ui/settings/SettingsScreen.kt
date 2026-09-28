@@ -956,8 +956,9 @@ private fun AppLockChoices(selected: AppLockMode, enabled: Boolean, onChoose: (A
                         role = Role.RadioButton,
                         onClickLabel = "Selecionar $label",
                     ) { onChoose(mode) }
-                    .semantics {
+                    .semantics(mergeDescendants = true) {
                         this.selected = isSelected
+                        contentDescription = appLockChoiceContentDescription(label, isSelected)
                     }
                     .heightIn(min = 48.dp),
                 shape = RoundedCornerShape(FioRadius.md),
@@ -982,6 +983,10 @@ private fun AppLockChoices(selected: AppLockMode, enabled: Boolean, onChoose: (A
         }
     }
 }
+
+internal fun appLockChoiceContentDescription(label: String, isSelected: Boolean): String =
+    "$label. ${if (isSelected) "Selecionado atualmente." else "Não selecionado."}"
+
 
 @Composable
 private fun SectionTitle(text: String) {
