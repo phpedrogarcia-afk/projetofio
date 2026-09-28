@@ -156,5 +156,44 @@ class TemporalLockAndEphemeralValidationTest {
         // When today is leap day, leap day itself is not in the future -> invalid
         assertFalse(isLockDateValid(leapDay, leapDay, expiresAt = null, zoneId = zone))
     }
+
+    @Test
+    fun calculateEphemeralExpirationInstantCalculatesStartOfDayAcrossTimeZones() {
+        val today = LocalDate.of(2026, 9, 28)
+        val utcZone = ZoneOffset.UTC
+        val spZone = java.time.ZoneId.of("America/Sao_Paulo")
+        val tokyoZone = java.time.ZoneId.of("Asia/Tokyo")
+
+        val utcInstant = calculateEphemeralExpirationInstant(today, daysAhead = 7, zoneId = utcZone)
+        val spInstant = calculateEphemeralExpirationInstant(today, daysAhead = 7, zoneId = spZone)
+        val tokyoInstant = calculateEphemeralExpirationInstant(today, daysAhead = 7, zoneId = tokyoZone)
+
+        assertEquals(today.plusDays(7).atStartOfDay(utcZone).toInstant(), utcInstant)
+        assertEquals(today.plusDays(7).atStartOfDay(spZone).toInstant(), spInstant)
+        assertEquals(today.plusDays(7).atStartOfDay(tokyoZone).toInstant(), tokyoInstant)
+    }
+
+    @Test
+    fun calculateEphemeralExpirationInstantPresetsMatchExactDays() {
+        val today = LocalDate.of(2026, 9, 28)
+        val zone = ZoneOffset.UTC
+
+        val twoDaysInstant = calculateEphemeralExpirationInstant(today, daysAhead = 2, zoneId = zone)
+        val oneWeekInstant = calculateEphemeralExpirationInstant(today, daysAhead = 7, zoneId = zone)
+        val oneMonthInstant = calculateEphemeralExpirationInstant(today, daysAhead = 30, zoneId = zone)
+
+        assertEquals(LocalDate.of(2026, 9, 30).atStartOfDay(zone).toInstant(), twoDaysInstant)
+        assertEquals(LocalDate.of(2026, 10, 5).atStartOfDay(zone).toInstant(), oneWeekInstant)
+        assertEquals(LocalDate.of(2026, 10, 28).atStartOfDay(zone).toInstant(), oneMonthInstant)
+    }
+
+    @Test
+    fun validateEphemeralAgainstTemporalLockRejectsExactSameMillisecond() {
+        val lockInstant = baseInstant.plusSeconds(3600)
+        val expirationSame = Instant.ofEpochMilli(lockInstant.toEpochMilli())
+
+        // Same millisecond must fail closed
+        assertFalse(validateEphemeralAgainstTemporalLock(expirationSame, lockedUntil = lockInstant))
+    }
 }
 

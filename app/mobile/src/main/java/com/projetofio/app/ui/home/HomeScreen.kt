@@ -939,14 +939,17 @@ internal fun HomeEphemeralDialog(
     lockedUntil: Instant? = null,
     onDismiss: () -> Unit,
     onSelect: (Instant?) -> Unit,
+    zoneId: java.time.ZoneId = java.time.ZoneId.systemDefault(),
+    today: LocalDate = LocalDate.now(zoneId),
 ) {
     var daysAhead by remember { mutableStateOf(7L) }
-    val chosenDate = LocalDate.now().plusDays(daysAhead)
+    val chosenDate = today.plusDays(daysAhead)
     val formatter = java.time.format.DateTimeFormatter.ofPattern("d 'de' MMMM 'de' yyyy", java.util.Locale.forLanguageTag("pt-BR"))
-    val instant = chosenDate.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant()
-    val isAfterLock = lockedUntil == null || instant.isAfter(lockedUntil)
+    val instant = calculateEphemeralExpirationInstant(today, daysAhead, zoneId)
+    val isAfterLock = validateEphemeralAgainstTemporalLock(instant, lockedUntil)
 
     AlertDialog(
+        modifier = Modifier.testTag("fio-ephemeral-dialog"),
         onDismissRequest = onDismiss,
         title = {
             Text(
@@ -982,6 +985,7 @@ internal fun HomeEphemeralDialog(
                             label = { Text(label, style = MaterialTheme.typography.labelSmall) },
                             modifier = Modifier
                                 .heightIn(min = 48.dp)
+                                .testTag("fio-ephemeral-chip-$days")
                                 .semantics {
                                     contentDescription = description
                                 },
@@ -993,9 +997,11 @@ internal fun HomeEphemeralDialog(
                     text = "Expira em: ${chosenDate.format(formatter)}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.tertiary,
-                    modifier = Modifier.semantics {
-                        contentDescription = "Nota expirará em: ${chosenDate.format(formatter)}"
-                    },
+                    modifier = Modifier
+                        .testTag("fio-ephemeral-summary-text")
+                        .semantics {
+                            contentDescription = "Nota expirará em: ${chosenDate.format(formatter)}"
+                        },
                 )
                 if (!isAfterLock) {
                     Spacer(Modifier.height(FioSpace.s2))
@@ -1003,6 +1009,7 @@ internal fun HomeEphemeralDialog(
                         text = "A validade da nota deve ser posterior ao término do lacre temporal.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.testTag("fio-ephemeral-error-notice"),
                     )
                 }
             }
@@ -1015,6 +1022,7 @@ internal fun HomeEphemeralDialog(
                 enabled = isAfterLock,
                 modifier = Modifier
                     .heightIn(min = 48.dp)
+                    .testTag("fio-ephemeral-confirm-button")
                     .semantics {
                         contentDescription = ephemeralConfirmDescription(chosenDate.format(formatter))
                     },
@@ -1029,6 +1037,7 @@ internal fun HomeEphemeralDialog(
                         onClick = { onSelect(null) },
                         modifier = Modifier
                             .heightIn(min = 48.dp)
+                            .testTag("fio-ephemeral-remove-button")
                             .semantics { contentDescription = ephemeralRemoveDescription() },
                     ) { Text("Tornar permanente") }
                 }
@@ -1036,12 +1045,19 @@ internal fun HomeEphemeralDialog(
                     onClick = onDismiss,
                     modifier = Modifier
                         .heightIn(min = 48.dp)
+                        .testTag("fio-ephemeral-cancel-button")
                         .semantics { contentDescription = ephemeralCancelDescription() },
                 ) { Text("Cancelar") }
             }
         },
     )
 }
+
+internal fun calculateEphemeralExpirationInstant(
+    today: LocalDate,
+    daysAhead: Long,
+    zoneId: java.time.ZoneId = java.time.ZoneId.systemDefault(),
+): Instant = today.plusDays(daysAhead).atStartOfDay(zoneId).toInstant()
 
 /**
  * Validates cross-constraint: ephemeral expiration must occur AFTER the temporal unlock instant.
