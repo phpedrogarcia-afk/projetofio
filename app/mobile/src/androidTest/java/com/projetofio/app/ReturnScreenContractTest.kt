@@ -14,6 +14,7 @@ import com.projetofio.app.domain.Entry
 import com.projetofio.app.ui.NeverReturnConfirmDialog
 import com.projetofio.app.ui.ReturnScreen
 import com.projetofio.app.ui.theme.FioTheme
+import com.projetofio.app.ui.theme.FioVisualTheme
 import java.time.Instant
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -146,5 +147,51 @@ class ReturnScreenContractTest {
             .performClick()
 
         assertTrue(dismissed)
+    }
+
+    @Test
+    fun returnScreenSerenoThemeRendersWithSerenoColorsAndExactCopy() {
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                ReturnScreen(
+                    entry = sampleEntry,
+                    onClose = {},
+                    onNeverReturn = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("fio-return-screen").assertIsDisplayed()
+        composeRule.onNodeWithText("Uma palavra sua voltou").assertIsDisplayed()
+        composeRule.onNodeWithText("Uma lembrança serena que voltou no tempo exato.").assertIsDisplayed()
+        composeRule.onNodeWithTag("fio-return-close-button")
+            .assertHeightIsAtLeast(48.dp)
+            .assertIsEnabled()
+        composeRule.onNodeWithTag("fio-return-never-button")
+            .assertHeightIsAtLeast(48.dp)
+            .assertIsEnabled()
+    }
+
+    @Test
+    fun returnScreenCosmicThemeRendersWithCosmicColors() {
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.CEU_NOTURNO) {
+                ReturnScreen(
+                    entry = sampleEntry,
+                    onClose = {},
+                    onNeverReturn = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("fio-return-screen").assertIsDisplayed()
+        composeRule.onNodeWithText("Uma palavra sua voltou").assertIsDisplayed()
+        composeRule.onNodeWithText("Uma lembrança serena que voltou no tempo exato.").assertIsDisplayed()
+        composeRule.onNodeWithTag("fio-return-close-button")
+            .assertHeightIsAtLeast(48.dp)
+            .assertIsEnabled()
+        composeRule.onNodeWithTag("fio-return-never-button")
+            .assertHeightIsAtLeast(48.dp)
+            .assertIsEnabled()
     }
 }

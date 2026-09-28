@@ -168,4 +168,54 @@ class OnboardingDialogContractTest {
             .assertIsDisplayed()
             .assertHeightIsAtLeast(48.dp)
     }
+
+    @Test
+    fun onboardingDialogWhitespaceOnlyKeepsSubmitDisabled() {
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                OnboardingDialog(
+                    initialProfile = null,
+                    onDismiss = {},
+                    onSaveProfile = {},
+                )
+            }
+        }
+
+        // Entering whitespace in fields must not enable submission
+        composeRule.onNodeWithTag("fio-onboarding-firstname").performTextInput("   ")
+        composeRule.onNodeWithTag("fio-onboarding-lastname").performTextInput("   ")
+        composeRule.onNodeWithTag("fio-onboarding-email").performTextInput("   ")
+
+        composeRule.onNodeWithTag("fio-onboarding-submit-button")
+            .assertIsDisplayed()
+            .assertIsNotEnabled()
+    }
+
+    @Test
+    fun onboardingDialogTrimsWhitespaceOnSuccessfulSubmission() {
+        var submittedProfile: UserProfile? = null
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                OnboardingDialog(
+                    initialProfile = null,
+                    onDismiss = {},
+                    onSaveProfile = { submittedProfile = it },
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("fio-onboarding-firstname").performTextInput("  Guimarães  ")
+        composeRule.onNodeWithTag("fio-onboarding-lastname").performTextInput("  Rosa  ")
+        composeRule.onNodeWithTag("fio-onboarding-email").performTextInput("  rosa@sertao.br  ")
+
+        composeRule.onNodeWithTag("fio-onboarding-submit-button")
+            .assertIsEnabled()
+            .performClick()
+
+        assertNotNull(submittedProfile)
+        assertEquals("Guimarães", submittedProfile?.firstName)
+        assertEquals("Rosa", submittedProfile?.lastName)
+        assertEquals("rosa@sertao.br", submittedProfile?.email)
+    }
 }
