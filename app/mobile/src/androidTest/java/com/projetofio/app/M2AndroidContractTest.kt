@@ -88,6 +88,84 @@ class M2AndroidContractTest {
         assertFalse(BuildConfig.TIME_RETURNS_ENGINEERING_ENABLED)
     }
 
+    @Test
+    fun schedulerCancelRemovesEnqueuedUniqueWork() = runBlocking {
+        val clock = Clock.fixed(Instant.parse("2026-08-13T15:00:00Z"), ZoneOffset.UTC)
+        val scheduler = WorkManagerReturnScheduler(context, clock)
+        val workManager = WorkManager.getInstance(context)
+
+        scheduler.schedule(clock.instant().plusSeconds(3_600))
+        var work = workManager.getWorkInfosForUniqueWork(WorkManagerReturnScheduler.UNIQUE_WORK_NAME).get()
+        assertEquals(1, work.size)
+
+        scheduler.cancel()
+        work = workManager.getWorkInfosForUniqueWork(WorkManagerReturnScheduler.UNIQUE_WORK_NAME).get()
+        assertTrue(work.isEmpty() || work.single().state.isFinished)
+    }
+
+    @Test
+    fun notificationsCancelRemovesActiveNotification() {
+        grantNotificationPermissionIfNeeded()
+        val opaqueReturnId = "opaque-cancel-test-return"
+        notifications.post(opaqueReturnId)
+
+        val deadline = SystemClock.elapsedRealtime() + 5_000
+        var activeNotifications = manager.activeNotifications
+        while (activeNotifications.isEmpty() && SystemClock.elapsedRealtime() < deadline) {
+            SystemClock.sleep(50)
+            activeNotifications = manager.activeNotifications
+        }
+        assertEquals(1, activeNotifications.size)
+
+        notifications.cancel(opaqueReturnId)
+        val cancelDeadline = SystemClock.elapsedRealtime() + 5_000
+        activeNotifications = manager.activeNotifications
+        while (activeNotifications.isNotEmpty() && SystemClock.elapsedRealtime() < cancelDeadline) {
+            SystemClock.sleep(50)
+            activeNotifications = manager.activeNotifications
+        }
+        assertTrue(activeNotifications.isEmpty())
+    }
+
+    @Test
+    fun workerRetryPolicyLimitsRetriesToThreeAttempts() {
+        assertEquals(
+            androidx.work.ListenableWorker.Result.success(),
+            com.projetofio.app.returns.resolveWorkerResult(isSuccess = true, runAttemptCount = 0),
+        )
+        assertEquals(
+            androidx.work.ListenableWorker.Result.retry(),
+            com.projetofio.app.returns.resolveWorkerResult(isSuccess = false, runAttemptCount = 0),
+        )
+        assertEquals(
+            androidx.work.ListenableWorker.Result.retry(),
+            com.projetofio.app.returns.resolveWorkerResult(isSuccess = false, runAttemptCount = 1),
+        )
+        assertEquals(
+            androidx.work.ListenableWorker.Result.retry(),
+            com.projetofio.app.returns.resolveWorkerResult(isSuccess = false, runAttemptCount = 2),
+        )
+        assertEquals(
+            androidx.work.ListenableWorker.Result.failure(),
+            com.projetofio.app.returns.resolveWorkerResult(isSuccess = false, runAttemptCount = 3),
+        )
+        assertEquals(
+            androidx.work.ListenableWorker.Result.failure(),
+            com.projetofio.app.returns.resolveWorkerResult(isSuccess = false, runAttemptCount = 4),
+        )
+    }
+
+    @Test
+    fun calculateScheduleDelayMillisClampsPastInstantToZero() {
+        val now = Instant.parse("2026-08-13T15:00:00Z")
+        val past = now.minusSeconds(120)
+        val future = now.plusSeconds(300)
+
+        assertEquals(0L, com.projetofio.app.returns.calculateScheduleDelayMillis(past, now))
+        assertEquals(0L, com.projetofio.app.returns.calculateScheduleDelayMillis(now, now))
+        assertEquals(300_000L, com.projetofio.app.returns.calculateScheduleDelayMillis(future, now))
+    }
+
     private fun grantNotificationPermissionIfNeeded() {
         if (Build.VERSION.SDK_INT >= 33) {
             InstrumentationRegistry.getInstrumentation().uiAutomation.grantRuntimePermission(

@@ -116,9 +116,35 @@ class NavigationContractTest {
 
         composeRule.onNodeWithTag("fio-bottom-navigation").assertIsDisplayed()
 
-        // Selected item TalkBack description
-        composeRule.onNodeWithContentDescription("Aba Início, selecionada").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("Aba Arquivo").assertIsDisplayed()
+        // Destination TalkBack descriptions (Abrir $label)
+        composeRule.onNodeWithContentDescription("Abrir Início").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Abrir Arquivo").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Abrir Você").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Abrir Ajustes").assertIsDisplayed()
+
+        navTags.forEach { tag ->
+            composeRule.onNodeWithTag(tag)
+                .assertIsDisplayed()
+                .assertHeightIsAtLeast(48.dp)
+        }
+    }
+
+    @Test
+    fun floatingNavigationBarSerenoThemeRendersAllDestinationsWithAbrirContentDescriptions() {
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                FioFloatingNavigationBar(
+                    selectedPage = 0,
+                    onSelectPage = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("fio-bottom-navigation").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Abrir Início").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Abrir Arquivo").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Abrir Você").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Abrir Ajustes").assertIsDisplayed()
 
         navTags.forEach { tag ->
             composeRule.onNodeWithTag(tag)
