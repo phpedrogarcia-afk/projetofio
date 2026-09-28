@@ -1,0 +1,82 @@
+package com.projetofio.app.ui.search
+
+import com.projetofio.app.ui.searchEmptyStateText
+import com.projetofio.app.ui.searchFieldClearButtonDescription
+import com.projetofio.app.ui.searchHitRowDescription
+import com.projetofio.app.ui.searchHitsCountSummary
+import com.projetofio.app.ui.searchReturnedCountLabel
+import com.projetofio.app.ui.searchScreenTitleDescription
+import com.projetofio.app.ui.searchSealedCountSummary
+import com.projetofio.app.ui.searchSettingsButtonDescription
+import com.projetofio.app.ui.searchSuggestionClickLabel
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class SearchSemanticsTest {
+
+    @Test
+    fun searchScreenTitleAndSettingsDescriptionsAreClear() {
+        assertEquals("Encontrar", searchScreenTitleDescription())
+        assertEquals("Abrir Ajustes", searchSettingsButtonDescription())
+        assertEquals("Limpar busca", searchFieldClearButtonDescription())
+    }
+
+    @Test
+    fun searchHitsCountSummaryFormatsPluralizationCorrectly() {
+        assertEquals("Nenhum resultado", searchHitsCountSummary(0))
+        assertEquals("1 resultado", searchHitsCountSummary(1))
+        assertEquals("2 resultados", searchHitsCountSummary(2))
+        assertEquals("42 resultados", searchHitsCountSummary(42))
+    }
+
+    @Test
+    fun searchSealedCountSummaryFormatsSingularAndPlural() {
+        // Invariant I-18: Vector and lexical branches respect sealed entries
+        assertEquals("1 nota selada permaneceu oculta.", searchSealedCountSummary(1))
+        assertEquals("3 notas seladas permaneceram ocultas.", searchSealedCountSummary(3))
+    }
+
+    @Test
+    fun searchEmptyStateTextMatchesInvariants() {
+        // Invariant I-27: Retriever-not-interpreter
+        assertEquals("Nada no Arquivo contém essas palavras.", searchEmptyStateText())
+    }
+
+    @Test
+    fun searchReturnedCountLabelFormatsPluralizationCorrectly() {
+        // Invariant I-19: "Já voltou" is factual (OPENED count), never interpretive
+        assertEquals("Já voltou 1 vez", searchReturnedCountLabel(1))
+        assertEquals("Já voltou 2 vezes", searchReturnedCountLabel(2))
+        assertEquals("Já voltou 5 vezes", searchReturnedCountLabel(5))
+    }
+
+    @Test
+    fun searchHitRowDescriptionCombinesDaySnippetAndReturnedCount() {
+        val descriptionWithoutReturn = searchHitRowDescription(
+            day = "28 de set. de 2026",
+            snippet = "palavras guardadas em silêncio",
+            returnedCount = 0,
+        )
+        assertEquals("28 de set. de 2026. palavras guardadas em silêncio", descriptionWithoutReturn)
+
+        val descriptionWithSingleReturn = searchHitRowDescription(
+            day = "15 de ago. de 2026",
+            snippet = "olhando as estrelas",
+            returnedCount = 1,
+        )
+        assertEquals("15 de ago. de 2026. olhando as estrelas. Já voltou 1 vez", descriptionWithSingleReturn)
+
+        val descriptionWithMultipleReturns = searchHitRowDescription(
+            day = "01 de jan. de 2026",
+            snippet = "começo de ano",
+            returnedCount = 3,
+        )
+        assertEquals("01 de jan. de 2026. começo de ano. Já voltou 3 vezes", descriptionWithMultipleReturns)
+    }
+
+    @Test
+    fun searchSuggestionClickLabelFormatsProperly() {
+        assertEquals("Buscar por sonhos", searchSuggestionClickLabel("sonhos"))
+        assertEquals("Buscar por memórias", searchSuggestionClickLabel("memórias"))
+    }
+}

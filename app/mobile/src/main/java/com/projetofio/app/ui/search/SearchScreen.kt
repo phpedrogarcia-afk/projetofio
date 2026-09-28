@@ -39,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -105,12 +106,21 @@ internal fun SearchScreen(
     deleting?.let { entry ->
         AlertDialog(
             onDismissRequest = { deleting = null },
-            title = { Text("Mover para Excluídos recentemente?") },
+            title = {
+                Text(
+                    "Mover para Excluídos recentemente?",
+                    modifier = Modifier.semantics { heading() },
+                )
+            },
             text = { Text("Você poderá recuperar esta entrada por 30 dias.") },
             confirmButton = {
                 TextButton(
                     onClick = { viewModel.deleteEntry(entry.id); deleting = null },
-                    modifier = Modifier.heightIn(min = 48.dp),
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .semantics {
+                            contentDescription = archiveDeleteConfirmDescription()
+                        },
                 ) {
                     Text("Mover")
                 }
@@ -118,14 +128,21 @@ internal fun SearchScreen(
             dismissButton = {
                 TextButton(
                     onClick = { deleting = null },
-                    modifier = Modifier.heightIn(min = 48.dp),
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .semantics {
+                            contentDescription = archiveDeleteDismissDescription()
+                        },
                 ) { Text("Cancelar") }
             },
         )
     }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize().padding(padding),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(padding)
+            .testTag("fio-search-screen"),
         contentPadding = PaddingValues(horizontal = FioSpace.s4, vertical = FioSpace.s5),
         verticalArrangement = Arrangement.spacedBy(FioSpace.s1),
     ) {
@@ -137,15 +154,22 @@ internal fun SearchScreen(
                 Text(
                     "Encontrar",
                     style = MaterialTheme.typography.headlineMedium,
-                    modifier = Modifier.semantics {
-                        heading()
-                        contentDescription = "Tela Encontrar"
-                    },
+                    modifier = Modifier
+                        .testTag("fio-search-title")
+                        .semantics {
+                            heading()
+                            contentDescription = searchScreenTitleDescription()
+                        },
                 )
                 Spacer(Modifier.weight(1f))
                 TextButton(
                     onClick = onOpenSettings,
-                    modifier = Modifier.heightIn(min = 48.dp),
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("fio-search-settings-button")
+                        .semantics {
+                            contentDescription = searchSettingsButtonDescription()
+                        },
                 ) {
                     Text(
                         "Ajustes",
@@ -219,13 +243,19 @@ internal fun SearchScreen(
         } else {
             when {
                 state.searchLoading -> item {
-                    CircularProgressIndicator(modifier = Modifier.padding(vertical = FioSpace.s5))
+                    CircularProgressIndicator(
+                        modifier = Modifier
+                            .padding(vertical = FioSpace.s5)
+                            .testTag("fio-search-loading"),
+                    )
                 }
                 state.searchError != null -> item {
                     Text(
                         state.searchError,
                         color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.padding(vertical = FioSpace.s3),
+                        modifier = Modifier
+                            .padding(vertical = FioSpace.s3)
+                            .testTag("fio-search-error"),
                     )
                 }
                 state.searchResult == null -> Unit
@@ -233,35 +263,39 @@ internal fun SearchScreen(
                     val result = checkNotNull(state.searchResult)
                     item {
                         Text(
-                            text = when (result.hits.size) {
-                                0 -> "Nenhum resultado"
-                                1 -> "1 resultado"
-                                else -> "${result.hits.size} resultados"
-                            },
+                            text = searchHitsCountSummary(result.hits.size),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier
                                 .padding(vertical = FioSpace.s2)
-                                .semantics { liveRegion = LiveRegionMode.Polite },
+                                .testTag("fio-search-results-count")
+                                .semantics {
+                                    liveRegion = LiveRegionMode.Polite
+                                    contentDescription = searchHitsCountSummary(result.hits.size)
+                                },
                         )
                     }
                     if (result.sealedCount > 0) {
                         item {
                             Text(
-                                text = "${result.sealedCount} nota(s) selada(s) permaneceram ocultas.",
+                                text = searchSealedCountSummary(result.sealedCount),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(bottom = FioSpace.s2),
+                                modifier = Modifier
+                                    .padding(bottom = FioSpace.s2)
+                                    .testTag("fio-search-sealed-notice"),
                             )
                         }
                     }
                     if (result.hits.isEmpty()) {
                         item {
                             Text(
-                                text = "Nada no Arquivo contém essas palavras.",
+                                text = searchEmptyStateText(),
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(vertical = FioSpace.s3),
+                                modifier = Modifier
+                                    .padding(vertical = FioSpace.s3)
+                                    .testTag("fio-search-empty-notice"),
                             )
                         }
                     }
@@ -290,7 +324,7 @@ private fun SuggestionChip(tag: String, onClick: () -> Unit) {
             .border(0.6.dp, MaterialTheme.colorScheme.outlineVariant, shape)
             .clickable(
                 onClick = onClick,
-                onClickLabel = "Buscar por $tag",
+                onClickLabel = searchSuggestionClickLabel(tag),
                 role = Role.Button,
             )
             .defaultMinSize(minHeight = 48.dp)
@@ -315,6 +349,7 @@ private fun ArchiveSearchField(terms: String, onChanged: (String) -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
+            .testTag("fio-search-field")
             .semantics(mergeDescendants = true) {},
         placeholder = { Text("Buscar nos seus pensamentos…", style = MaterialTheme.typography.bodyLarge) },
         leadingIcon = {
@@ -342,7 +377,8 @@ private fun ArchiveSearchField(terms: String, onChanged: (String) -> Unit) {
                     },
                     modifier = Modifier
                         .heightIn(min = 48.dp)
-                        .semantics { contentDescription = "Limpar busca" },
+                        .testTag("fio-search-clear-button")
+                        .semantics { contentDescription = searchFieldClearButtonDescription() },
                 ) { Text("✕", fontSize = 13.sp) }
             }
         },
@@ -354,10 +390,13 @@ private fun ArchiveSearchField(terms: String, onChanged: (String) -> Unit) {
 private fun ArchiveSearchHitRow(hit: com.projetofio.app.domain.SearchHit, onOpen: () -> Unit) {
     val cosmic = FioThemeContext.current.isCosmic
     val shape = RoundedCornerShape(FioRadius.md)
+    val day = displayDay(hit.entry)
     SelectionContainer {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .defaultMinSize(minHeight = 48.dp)
+                .testTag("fio-search-hit-row-${hit.entry.id}")
                 .then(
                     if (cosmic) {
                         Modifier
@@ -377,30 +416,25 @@ private fun ArchiveSearchHitRow(hit: com.projetofio.app.domain.SearchHit, onOpen
                     vertical = FioSpace.s3,
                 )
                 .semantics(mergeDescendants = true) {
-                    contentDescription = buildString {
-                        append(displayDay(hit.entry))
-                        append(". ")
-                        append(hit.matchedSnippet)
-                        if (hit.returnedCount > 0) {
-                            append(". ")
-                            append("Já voltou ${hit.returnedCount} vez(es)")
-                        }
-                    }
-                    liveRegion = LiveRegionMode.Polite
+                    contentDescription = searchHitRowDescription(
+                        day = day,
+                        snippet = hit.matchedSnippet,
+                        returnedCount = hit.returnedCount,
+                    )
                 },
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        displayDay(hit.entry),
+                        day,
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     if (hit.returnedCount > 0) {
                         Spacer(Modifier.width(FioSpace.s2))
                         Text(
-                            text = "Já voltou ${hit.returnedCount} vez(es)",
+                            text = searchReturnedCountLabel(hit.returnedCount),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.tertiary,
                         )
