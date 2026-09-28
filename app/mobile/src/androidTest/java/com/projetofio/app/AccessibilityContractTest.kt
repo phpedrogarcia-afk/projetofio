@@ -106,5 +106,20 @@ class AccessibilityContractTest {
             .onNodeWithText("Céu Noturno")
             .assertHeightIsAtLeast(48.dp)
     }
+
+    @Test
+    fun archiveFiltersRespectMinimumTouchTarget() {
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText("Fio").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithContentDescription("Abrir Arquivo").performClick()
+        composeRule.onNodeWithContentDescription("Tela Arquivo").assertIsDisplayed()
+
+        listOf("Todas", "📌 Fixadas", "★ Favoritas", "Retornadas").forEach { label ->
+            composeRule
+                .onNodeWithText(label)
+                .assertHeightIsAtLeast(48.dp)
+        }
+    }
 }
 

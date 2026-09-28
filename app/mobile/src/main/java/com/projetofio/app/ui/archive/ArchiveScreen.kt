@@ -259,6 +259,7 @@ internal fun ArchiveScreen(
                         selected = selectedFilter == filter,
                         onClick = { selectedFilter = filter },
                         label = { Text(filter.label, style = MaterialTheme.typography.labelSmall) },
+                        modifier = Modifier.defaultMinSize(minHeight = 48.dp),
                     )
                 }
             }
@@ -440,6 +441,7 @@ internal fun ArchiveScreen(
                             selected = selectedFilter == filter,
                             onClick = { selectedFilter = filter },
                             label = { Text(filter.label, style = MaterialTheme.typography.labelSmall) },
+                            modifier = Modifier.defaultMinSize(minHeight = 48.dp),
                         )
                     }
                 }
