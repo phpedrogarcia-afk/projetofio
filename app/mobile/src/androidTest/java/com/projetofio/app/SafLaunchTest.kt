@@ -29,4 +29,32 @@ class SafLaunchTest {
             uiAutomation.rootInActiveWindow?.packageName?.toString()?.let { it != appPackageName } == true
         }
     }
+
+    @Test
+    fun markdownExportPickerLaunchesWithoutCrashing() {
+        composeRule.onNodeWithContentDescription("Abrir Ajustes").performClick()
+        composeRule.onNodeWithText("Exportar uma cópia").performClick()
+        composeRule.onNodeWithText("Exportar uma cópia").assertIsDisplayed()
+        val appPackageName = composeRule.activity.packageName
+        composeRule.onNodeWithText("Markdown (.md)").performClick()
+
+        val uiAutomation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        composeRule.waitUntil(timeoutMillis = 15_000) {
+            uiAutomation.rootInActiveWindow?.packageName?.toString()?.let { it != appPackageName } == true
+        }
+    }
+
+    @Test
+    fun importFilePickerLaunchesWithoutCrashing() {
+        composeRule.onNodeWithContentDescription("Abrir Ajustes").performClick()
+        composeRule.onNodeWithText("Importar notas").performClick()
+        composeRule.onNodeWithText("Importar notas").assertIsDisplayed()
+        val appPackageName = composeRule.activity.packageName
+        composeRule.onNodeWithText("Escolher arquivo").performClick()
+
+        val uiAutomation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        composeRule.waitUntil(timeoutMillis = 15_000) {
+            uiAutomation.rootInActiveWindow?.packageName?.toString()?.let { it != appPackageName } == true
+        }
+    }
 }

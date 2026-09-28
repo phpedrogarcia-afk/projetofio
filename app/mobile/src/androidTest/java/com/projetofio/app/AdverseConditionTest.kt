@@ -172,6 +172,41 @@ class AdverseConditionTest {
         }
     }
 
+    @Test
+    fun corruptedDraftEnvelopeFailsClosedAndPreservesDraftRecord() = runBlocking {
+        val database = inMemoryDatabase()
+        try {
+            val service = service(database)
+            service.autosaveDraft("rascunho que será corrompido")
+            database.openHelper.writableDatabase.execSQL(
+                "UPDATE drafts SET content_envelope = X'0001'",
+            )
+
+            val failure = runCatching { service.loadDraft() }.exceptionOrNull()
+
+            assertTrue(failure is CryptoFailure.InvalidEnvelope)
+            assertNotNull(database.fioDao().loadDraft())
+            assertEquals(1, database.fioDao().encryptedRecordCount())
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
+    fun preflightCheckSucceedsForValidDatabaseFile() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val databaseName = "fio-synthetic-valid-preflight.db"
+        context.deleteDatabase(databaseName)
+        val database = Room.databaseBuilder(context, FioDatabase::class.java, databaseName).build()
+        try {
+            database.openHelper.writableDatabase.execSQL("SELECT 1")
+            DatabasePreflight.verifyExistingDatabase(context, databaseName)
+        } finally {
+            database.close()
+            context.deleteDatabase(databaseName)
+        }
+    }
+
     private fun inMemoryDatabase(): FioDatabase {
         val context = ApplicationProvider.getApplicationContext<Context>()
         return Room.inMemoryDatabaseBuilder(context, FioDatabase::class.java)
