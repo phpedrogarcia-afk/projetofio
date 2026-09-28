@@ -392,5 +392,63 @@ class AccessibilityContractTest {
         composeRule.onNodeWithTag("fio-note-back-button").performClick()
         composeRule.onNodeWithContentDescription("Tela Arquivo").assertIsDisplayed()
     }
+
+    @Test
+    fun homeScreenTimeSheetAndDatePickerRespectContract() {
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText("Fio").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("fio-nav-inicio").performClick()
+        composeRule.onNodeWithContentDescription("Tela Início").assertIsDisplayed()
+
+        // Time policy trigger touch target
+        composeRule.onNodeWithTag("fio-return-policy")
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+
+        // Sheet displayed
+        composeRule.onNodeWithTag("fio-time-sheet").assertIsDisplayed()
+        composeRule.onNodeWithTag("fio-time-sheet-title").assertIsDisplayed()
+
+        // Options touch targets and initial selection
+        composeRule.onNodeWithTag("fio-time-option-someday")
+            .assertHeightIsAtLeast(48.dp)
+            .assertIsSelected()
+        composeRule.onNodeWithTag("fio-time-option-7d")
+            .assertHeightIsAtLeast(48.dp)
+            .assertIsNotSelected()
+        composeRule.onNodeWithTag("fio-time-option-30d")
+            .assertHeightIsAtLeast(48.dp)
+            .assertIsNotSelected()
+        composeRule.onNodeWithTag("fio-time-option-90d")
+            .assertHeightIsAtLeast(48.dp)
+            .assertIsNotSelected()
+        composeRule.onNodeWithTag("fio-time-option-365d")
+            .assertHeightIsAtLeast(48.dp)
+            .assertIsNotSelected()
+        composeRule.onNodeWithTag("fio-time-option-custom-date")
+            .assertHeightIsAtLeast(48.dp)
+        composeRule.onNodeWithTag("fio-time-option-never")
+            .assertHeightIsAtLeast(48.dp)
+            .assertIsNotSelected()
+
+        // Open DatePicker dialog from custom date option
+        composeRule.onNodeWithTag("fio-time-option-custom-date").performClick()
+        composeRule.onNodeWithTag("fio-date-picker-dialog").assertIsDisplayed()
+        composeRule.onNodeWithTag("fio-date-picker-headline").assertIsDisplayed()
+        composeRule.onNodeWithTag("fio-date-picker-confirm").assertHeightIsAtLeast(48.dp)
+        composeRule.onNodeWithTag("fio-date-picker-cancel")
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+
+        // Reopen time sheet and choose Never
+        composeRule.onNodeWithTag("fio-return-policy").performClick()
+        composeRule.onNodeWithTag("fio-time-option-never").performClick()
+
+        // Reopen time sheet and verify Never is selected, restore Someday
+        composeRule.onNodeWithTag("fio-return-policy").performClick()
+        composeRule.onNodeWithTag("fio-time-option-never").assertIsSelected()
+        composeRule.onNodeWithTag("fio-time-option-someday").performClick()
+    }
 }
 
