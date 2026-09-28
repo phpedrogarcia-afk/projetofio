@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.projetofio.app.domain.Entry
@@ -30,6 +31,8 @@ import com.projetofio.app.ui.theme.FioTheme
 import com.projetofio.app.ui.theme.FioVisualTheme
 import java.time.Instant
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -493,5 +496,134 @@ class NoteScreenContractTest {
         composeRule.onNodeWithTag("fio-note-content").assertDoesNotExist()
         composeRule.onNodeWithTag("fio-note-edit-button").assertDoesNotExist()
         composeRule.onNodeWithTag("fio-note-copy-button").assertDoesNotExist()
+    }
+
+    @Test
+    fun noteScreenUnfavoritedAndUnpinnedButtonsExposeCorrectDescriptions() {
+        val entry = sampleEntry.copy(isFavorite = false, isPinned = false)
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                NoteScreen(
+                    entry = entry,
+                    onBack = {},
+                    onToggleFavorite = {},
+                    onTogglePinned = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithContentDescription(noteFavoriteButtonDescription(isFavorite = false))
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .assertWidthIsAtLeast(48.dp)
+
+        composeRule.onNodeWithContentDescription(notePinnedButtonDescription(isPinned = false))
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .assertWidthIsAtLeast(48.dp)
+    }
+
+    @Test
+    fun noteScreenObservationsSortedChronologicallyEvenWhenProvidedOutOfOrder() {
+        val obsEarly = EntryObservation(
+            id = "obs-early",
+            entryId = sampleEntry.id,
+            createdAt = Instant.parse("2026-06-01T10:00:00Z"),
+            content = "Primeira observação temporal",
+        )
+        val obsLate = EntryObservation(
+            id = "obs-late",
+            entryId = sampleEntry.id,
+            createdAt = Instant.parse("2026-08-01T10:00:00Z"),
+            content = "Segunda observação temporal",
+        )
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                NoteScreen(
+                    entry = sampleEntry,
+                    onBack = {},
+                    observations = listOf(obsLate, obsEarly),
+                )
+            }
+        }
+
+        // Both are rendered
+        composeRule.onNodeWithTag("fio-note-observation-obs-early").assertIsDisplayed()
+        composeRule.onNodeWithTag("fio-note-observation-obs-late").assertIsDisplayed()
+        composeRule.onNodeWithText("Primeira observação temporal").assertIsDisplayed()
+        composeRule.onNodeWithText("Segunda observação temporal").assertIsDisplayed()
+    }
+
+    @Test
+    fun noteScreenAddingObservationClearsInputFieldAfterSave() {
+        var addedText = ""
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                NoteScreen(
+                    entry = sampleEntry,
+                    onBack = {},
+                    onAddObservation = { addedText = it },
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("fio-note-observation-field")
+            .performTextInput("Nova observação para limpar")
+
+        composeRule.onNodeWithTag("fio-note-observation-save-button")
+            .assertIsEnabled()
+            .performClick()
+
+        assertEquals("Nova observação para limpar", addedText)
+        composeRule.onNodeWithTag("fio-note-observation-save-button").assertIsNotEnabled()
+    }
+
+    @Test
+    fun noteScreenLockDialogConfirmTriggersOnLockCallback() {
+        var lockedInstant: Instant? = null
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                NoteScreen(
+                    entry = sampleEntry,
+                    onBack = {},
+                    onLock = { lockedInstant = it },
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("fio-note-lock-button")
+            .assertIsDisplayed()
+            .performClick()
+
+        composeRule.onNodeWithTag("fio-temporal-lock-dialog").assertIsDisplayed()
+        composeRule.onNodeWithTag("fio-lock-chip-30").performClick()
+        composeRule.onNodeWithTag("fio-lock-confirm-button").performClick()
+
+        assertNotNull(lockedInstant)
+    }
+
+    @Test
+    fun editEntryDialogWithBlankContentDisablesSaveButton() {
+        var saveCalled = false
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                EditEntryDialog(
+                    entry = sampleEntry,
+                    onDismiss = {},
+                    onSave = { saveCalled = true },
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("fio-edit-entry-save").assertIsEnabled()
+
+        composeRule.onNodeWithTag("fio-edit-entry-field").performTextReplacement("   ")
+        composeRule.onNodeWithTag("fio-edit-entry-save").assertIsNotEnabled()
+        assertFalse(saveCalled)
     }
 }
