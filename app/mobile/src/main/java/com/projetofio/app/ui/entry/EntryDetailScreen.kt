@@ -34,9 +34,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.projetofio.app.domain.Entry
+import com.projetofio.app.domain.EntryObservation
 import com.projetofio.app.ui.theme.FioSpace
 import com.projetofio.app.ui.theme.fioScreenContainerColor
 import com.projetofio.app.ui.theme.FioThemeContext
@@ -234,6 +236,7 @@ internal fun NoteScreen(
                     text = "Observações posteriores",
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.semantics { heading() },
                 )
                 Text(
                     text = "Pensamentos adicionados depois, sem reescrever o texto original.",
@@ -249,16 +252,22 @@ internal fun NoteScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                     )
                 } else {
-                    observations.forEach { obs ->
+                    sortObservationsChronologically(observations).forEach { obs ->
+                        val dateFormatted = formatInstant(obs.createdAt, entry.originalTimeZone)
                         Surface(
-                            modifier = Modifier.fillMaxWidth().padding(vertical = FioSpace.s2),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = FioSpace.s2)
+                                .semantics(mergeDescendants = true) {
+                                    contentDescription = observationTimelineItemDescription(dateFormatted, obs.content)
+                                },
                             shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
                             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
                             border = androidx.compose.foundation.BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant),
                         ) {
                             Column(modifier = Modifier.padding(FioSpace.s3)) {
                                 Text(
-                                    text = "Observado em ${formatInstant(obs.createdAt, entry.originalTimeZone)}",
+                                    text = "Observado em $dateFormatted",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.tertiary,
                                 )
@@ -280,7 +289,11 @@ internal fun NoteScreen(
                         value = observationText,
                         onValueChange = { observationText = it },
                         placeholder = { Text("Adicionar uma nova observação...", style = MaterialTheme.typography.bodySmall) },
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .semantics {
+                                contentDescription = "Campo para adicionar uma nova observação à memória"
+                            },
                         minLines = 2,
                     )
                     Row(
@@ -295,7 +308,11 @@ internal fun NoteScreen(
                                 }
                             },
                             enabled = observationText.isNotBlank(),
-                            modifier = Modifier.heightIn(min = 48.dp),
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .semantics {
+                                    contentDescription = "Guardar observação adicionada"
+                                },
                         ) {
                             Text("Guardar observação")
                         }
@@ -367,12 +384,18 @@ private fun LockEntryDialog(
 }
 
 
-private fun formatInstant(instant: java.time.Instant?, zoneName: String?): String {
+internal fun formatInstant(instant: java.time.Instant?, zoneName: String?): String {
     if (instant == null) return ""
     val zone = runCatching { ZoneId.of(zoneName ?: "UTC") }.getOrDefault(ZoneId.of("UTC"))
     val formatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(Locale.forLanguageTag("pt-BR"))
     return formatter.format(instant.atZone(zone).toLocalDate())
 }
+
+internal fun observationTimelineItemDescription(dateStr: String, content: String): String =
+    "Observação registrada em $dateStr: $content"
+
+internal fun sortObservationsChronologically(observations: List<EntryObservation>): List<EntryObservation> =
+    observations.sortedBy { it.createdAt }
 
 
 
