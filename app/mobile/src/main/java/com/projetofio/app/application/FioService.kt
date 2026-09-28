@@ -89,6 +89,12 @@ class FioService(
 
     suspend fun addObservation(entryId: String, content: String): com.projetofio.app.domain.EntryObservation {
         require(content.isNotBlank()) { "Blank observations are not persisted" }
+        val current = repository.findEntry(entryId)
+        if (current != null) {
+            check(current.deletedAt == null) { "Deleted entry cannot receive observations" }
+            check(!current.isLocked(clock.instant())) { "Locked entry cannot receive observations until lock expires" }
+            check(!current.isExpired(clock.instant())) { "Expired entry cannot receive observations" }
+        }
         val obs = com.projetofio.app.domain.EntryObservation(
             id = ids.newId(),
             entryId = entryId,

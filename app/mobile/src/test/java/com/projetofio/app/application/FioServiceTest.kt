@@ -147,6 +147,46 @@ class FioServiceTest {
         assertTrue(failure.exceptionOrNull() is IllegalStateException)
     }
 
+    @Test
+    fun addObservationPersistsValidContentAndReturnsEntity() = runBlocking {
+        val entry = service.saveEntry("Entrada para receber observação")
+        val obs = service.addObservation(entry.id, "Reflexão posterior sobre as palavras")
+        assertEquals(entry.id, obs.entryId)
+        assertEquals("Reflexão posterior sobre as palavras", obs.content)
+        assertEquals(now, obs.createdAt)
+        assertEquals(listOf(obs), service.loadObservations(entry.id))
+    }
+
+    @Test
+    fun addObservationRejectsBlankContent() = runBlocking {
+        val entry = service.saveEntry("Entrada base")
+        val failure = runCatching { service.addObservation(entry.id, "   \n\t  ") }
+        assertTrue(failure.isFailure)
+        assertTrue(failure.exceptionOrNull() is IllegalArgumentException)
+    }
+
+    @Test
+    fun addObservationFailsClosedIfEntryLocked() = runBlocking {
+        val entry = service.saveEntry("Entrada selada", lockedUntil = now.plusSeconds(86_400))
+        val failure = runCatching { service.addObservation(entry.id, "Tentativa de observação em nota lacrada") }
+        assertTrue(failure.isFailure)
+        assertTrue(failure.exceptionOrNull() is IllegalStateException)
+    }
+
+    @Test
+    fun addObservationFailsClosedIfEntryDeletedOrExpired() = runBlocking {
+        val entry = service.saveEntry("Entrada a ser excluída")
+        service.moveToRecentlyDeleted(entry.id)
+        val failureDeleted = runCatching { service.addObservation(entry.id, "Tentativa em nota excluída") }
+        assertTrue(failureDeleted.isFailure)
+        assertTrue(failureDeleted.exceptionOrNull() is IllegalStateException)
+
+        val expiredEntry = service.saveEntry("Entrada efêmera expirada", expiresAt = now.minusSeconds(3600))
+        val failureExpired = runCatching { service.addObservation(expiredEntry.id, "Tentativa em nota expirada") }
+        assertTrue(failureExpired.isFailure)
+        assertTrue(failureExpired.exceptionOrNull() is IllegalStateException)
+    }
+
     private class MemoryRepository : FioRepository {
         val active = MutableStateFlow<List<Entry>>(emptyList())
         val deleted = MutableStateFlow<List<Entry>>(emptyList())
