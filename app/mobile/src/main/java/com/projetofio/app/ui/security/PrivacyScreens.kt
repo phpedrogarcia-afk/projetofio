@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -36,6 +37,7 @@ fun PrivacyCover() {
     Surface(
         modifier = Modifier
             .fillMaxSize()
+            .testTag("fio-privacy-cover")
             .semantics(mergeDescendants = true) {
                 contentDescription = privacyCoverContentDescription()
             },
@@ -57,6 +59,7 @@ fun LockedScreen(
     if (confirmDisable) {
         AlertDialog(
             onDismissRequest = { confirmDisable = false },
+            modifier = Modifier.testTag("fio-locked-disable-dialog"),
             title = {
                 Text(
                     "Desativar o bloqueio do Fio?",
@@ -69,6 +72,7 @@ fun LockedScreen(
                     onClick = { confirmDisable = false; onDisableUnavailableLock() },
                     modifier = Modifier
                         .heightIn(min = 48.dp)
+                        .testTag("fio-locked-disable-confirm")
                         .semantics { contentDescription = "Desativar bloqueio adicional e continuar" },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
                 ) { Text("Desativar e continuar") }
@@ -78,12 +82,18 @@ fun LockedScreen(
                     onClick = { confirmDisable = false },
                     modifier = Modifier
                         .heightIn(min = 48.dp)
+                        .testTag("fio-locked-disable-dismiss")
                         .semantics { contentDescription = "Manter o Fio bloqueado" },
                 ) { Text("Manter bloqueado") }
             },
         )
     }
-    Surface(modifier = Modifier.fillMaxSize(), color = fioScreenContainerColor()) {
+    Surface(
+        modifier = Modifier
+            .fillMaxSize()
+            .testTag("fio-locked-screen"),
+        color = fioScreenContainerColor(),
+    ) {
         Column(
             modifier = Modifier.padding(FioSpace.s6),
             verticalArrangement = Arrangement.Center,
@@ -104,6 +114,7 @@ fun LockedScreen(
                     modifier = Modifier
                         .padding(top = FioSpace.s4)
                         .heightIn(min = 48.dp)
+                        .testTag("fio-locked-unlock-button")
                         .semantics { contentDescription = "Desbloquear o Fio com a autenticação do aparelho" },
                     shape = RoundedCornerShape(FioRadius.lg),
                 ) { Text("Abrir") }
@@ -113,6 +124,7 @@ fun LockedScreen(
                     modifier = Modifier
                         .padding(top = FioSpace.s4)
                         .heightIn(min = 48.dp)
+                        .testTag("fio-locked-review-button")
                         .semantics { contentDescription = "Rever bloqueio do Fio" },
                     shape = RoundedCornerShape(FioRadius.lg),
                 ) { Text("Rever bloqueio") }
@@ -123,7 +135,12 @@ fun LockedScreen(
 
 @Composable
 fun SafeOpenFailure() {
-    Surface(modifier = Modifier.fillMaxSize(), color = fioScreenContainerColor()) {
+    Surface(
+        modifier = Modifier
+            .fillMaxSize()
+            .testTag("fio-safe-open-failure"),
+        color = fioScreenContainerColor(),
+    ) {
         Column(
             modifier = Modifier
                 .padding(FioSpace.s6)
