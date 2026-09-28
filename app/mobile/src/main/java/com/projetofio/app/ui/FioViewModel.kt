@@ -253,10 +253,22 @@ class FioViewModel(
 
     fun recoverEntry(id: String) = launchAction {
         service.recoverEntry(id)
+        if (m2EngineeringEnabled) {
+            timeReturns.reconcile()
+            refreshPendingReturn()
+        }
     }
 
     fun permanentlyDelete(id: String) = launchAction {
         service.permanentlyDelete(id)
+        if (m2EngineeringEnabled) {
+            timeReturns.reconcile()
+            refreshPendingReturn()
+        }
+    }
+
+    fun dismissRecoverableError() {
+        mutableState.update { it.copy(recoverableError = null) }
     }
 
     fun setAppLockMode(mode: AppLockMode) = launchAction {
