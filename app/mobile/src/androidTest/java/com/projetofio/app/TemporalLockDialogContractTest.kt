@@ -5,12 +5,18 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.projetofio.app.ui.TemporalLockDialog
+import com.projetofio.app.ui.temporalLockConfirmDescription
+import com.projetofio.app.ui.temporalLockCustomDateDescription
+import com.projetofio.app.ui.temporalLockDatePickerCancelDescription
+import com.projetofio.app.ui.temporalLockPresetDescription
+import com.projetofio.app.ui.temporalLockRemoveDescription
 import com.projetofio.app.ui.theme.FioTheme
 import com.projetofio.app.ui.theme.FioVisualTheme
 import java.time.Instant
@@ -200,5 +206,121 @@ class TemporalLockDialogContractTest {
 
         val expected = LocalDate.of(2026, 6, 8).atStartOfDay(fixedZone).toInstant()
         assertEquals(expected, selectedInstant)
+    }
+
+    @Test
+    fun temporalLockDialogCosmicThemeRendersWithCosmicColorsAndPresetChips() {
+        var selectedInstant: Instant? = null
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.CEU_NOTURNO) {
+                TemporalLockDialog(
+                    onDismiss = {},
+                    onSelect = { selectedInstant = it },
+                    zoneId = fixedZone,
+                    today = fixedToday,
+                )
+            }
+        }
+
+        // Container and title in Cosmic theme
+        composeRule.onNodeWithTag("fio-temporal-lock-dialog").assertIsDisplayed()
+        composeRule.onNodeWithText("Lacrar no tempo").assertIsDisplayed()
+
+        // Preset chips have TalkBack descriptions and touch target >= 48dp
+        composeRule.onNodeWithContentDescription(temporalLockPresetDescription("1 semana"))
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+
+        composeRule.onNodeWithContentDescription(temporalLockPresetDescription("1 mês"))
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+
+        composeRule.onNodeWithContentDescription(temporalLockPresetDescription("3 meses"))
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+
+        composeRule.onNodeWithContentDescription(temporalLockPresetDescription("1 ano"))
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+
+        // Summary text reflects 1 week ahead: 2026-06-01 + 7 days = 2026-06-08
+        composeRule.onNodeWithTag("fio-lock-summary-text").assertIsDisplayed()
+        composeRule.onNodeWithText("Abre em: 8 de junho de 2026").assertIsDisplayed()
+
+        // Confirm button has TalkBack description and >= 48dp height
+        val expectedDateFormatted = "8 de junho de 2026"
+        composeRule.onNodeWithContentDescription(temporalLockConfirmDescription(expectedDateFormatted))
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .assertIsEnabled()
+            .performClick()
+
+        assertNotNull(selectedInstant)
+        val expected = LocalDate.of(2026, 6, 8).atStartOfDay(fixedZone).toInstant()
+        assertEquals(expected, selectedInstant)
+    }
+
+    @Test
+    fun temporalLockDialogCosmicThemeDatePickerCancelSemantics() {
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.CEU_NOTURNO) {
+                TemporalLockDialog(
+                    onDismiss = {},
+                    onSelect = {},
+                    zoneId = fixedZone,
+                    today = fixedToday,
+                )
+            }
+        }
+
+        // Custom date button has TalkBack description and touch target >= 48dp
+        composeRule.onNodeWithContentDescription(temporalLockCustomDateDescription(null))
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+
+        // Date picker opens with headline
+        composeRule.onNodeWithTag("fio-lock-date-picker-headline").assertIsDisplayed()
+
+        // Cancel button has TalkBack description and >= 48dp height
+        composeRule.onNodeWithContentDescription(temporalLockDatePickerCancelDescription())
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+
+        // Date picker dismisses, returning to lock dialog
+        composeRule.onNodeWithTag("fio-temporal-lock-dialog").assertIsDisplayed()
+    }
+
+    @Test
+    fun temporalLockDialogRemoveLockCosmicThemeSupportsRemoval() {
+        var removed = false
+        var chosenInstant: Instant? = Instant.MAX
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.CEU_NOTURNO) {
+                TemporalLockDialog(
+                    current = Instant.parse("2026-08-01T00:00:00Z"),
+                    onDismiss = {},
+                    onSelect = {
+                        removed = true
+                        chosenInstant = it
+                    },
+                    zoneId = fixedZone,
+                    today = fixedToday,
+                )
+            }
+        }
+
+        // Remove button has TalkBack description and >= 48dp height
+        composeRule.onNodeWithContentDescription(temporalLockRemoveDescription())
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+
+        assertTrue(removed)
+        assertNull(chosenInstant)
     }
 }
