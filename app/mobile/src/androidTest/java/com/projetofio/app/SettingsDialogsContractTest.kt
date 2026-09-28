@@ -9,23 +9,32 @@ import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.projetofio.app.application.ImportPreview
 import com.projetofio.app.application.ImportPreviewItem
+import com.projetofio.app.domain.AppLockMode
 import com.projetofio.app.domain.AppSettings
+import com.projetofio.app.domain.Entry
 import com.projetofio.app.domain.ImportBatch
 import com.projetofio.app.domain.ImportBatchStatus
 import com.projetofio.app.domain.ImportCandidate
 import com.projetofio.app.domain.ImportSource
 import com.projetofio.app.domain.ReturnConsentState
+import com.projetofio.app.ui.DeletedSettingsPage
+import com.projetofio.app.ui.ExportSettingsPage
 import com.projetofio.app.ui.FioUiState
 import com.projetofio.app.ui.ImportSettingsPage
 import com.projetofio.app.ui.PermanentDeleteDialog
+import com.projetofio.app.ui.PrivacySettingsPage
 import com.projetofio.app.ui.ReturnsConsentDialog
 import com.projetofio.app.ui.ReturnsSettingsPage
 import com.projetofio.app.ui.RollbackImportDialog
+import com.projetofio.app.ui.SettingsOverview
+import com.projetofio.app.ui.SettingsPage
 import com.projetofio.app.ui.theme.FioTheme
+import com.projetofio.app.ui.theme.FioVisualTheme
 import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -368,5 +377,214 @@ class SettingsDialogsContractTest {
             .performClick()
 
         assertEquals("batch-456", rolledBackBatch?.id)
+    }
+
+    @Test
+    fun privacySettingsPageRespectsContractWhenAuthenticationAvailableAndUnavailable() {
+        var chosenMode: AppLockMode? = null
+        var backCalled = false
+
+        // 1. Available
+        composeRule.setContent {
+            FioTheme(darkTheme = false) {
+                PrivacySettingsPage(
+                    state = FioUiState(settings = AppSettings(appLockMode = AppLockMode.OFF)),
+                    padding = PaddingValues(0.dp),
+                    authenticationAvailable = true,
+                    authorizeFresh = { it() },
+                    onChoose = { chosenMode = it },
+                    onBack = { backCalled = true },
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("fio-settings-back-button")
+            .assertHeightIsAtLeast(48.dp)
+            .assertWidthIsAtLeast(48.dp)
+            .performClick()
+
+        assertTrue(backCalled)
+
+        composeRule.onNodeWithTag("fio-app-lock-IMMEDIATE")
+            .assertHeightIsAtLeast(48.dp)
+            .assertIsEnabled()
+            .performClick()
+
+        assertEquals(AppLockMode.IMMEDIATE, chosenMode)
+
+        // 2. Unavailable
+        composeRule.setContent {
+            FioTheme(darkTheme = false) {
+                PrivacySettingsPage(
+                    state = FioUiState(settings = AppSettings(appLockMode = AppLockMode.OFF)),
+                    padding = PaddingValues(0.dp),
+                    authenticationAvailable = false,
+                    authorizeFresh = { it() },
+                    onChoose = {},
+                    onBack = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Para ativar esta proteção, primeiro configure um bloqueio de tela no Android.").assertIsDisplayed()
+        composeRule.onNodeWithTag("fio-app-lock-IMMEDIATE").assertIsNotEnabled()
+    }
+
+    @Test
+    fun exportSettingsPageRespectsContract() {
+        var exportTextCalled = false
+        var exportMarkdownCalled = false
+        var backCalled = false
+
+        composeRule.setContent {
+            FioTheme(darkTheme = false) {
+                ExportSettingsPage(
+                    padding = PaddingValues(0.dp),
+                    exportMessage = "Exportação salva com sucesso",
+                    onExportMarkdown = { exportMarkdownCalled = true },
+                    onExportText = { exportTextCalled = true },
+                    onBack = { backCalled = true },
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("fio-settings-back-button")
+            .assertHeightIsAtLeast(48.dp)
+            .assertWidthIsAtLeast(48.dp)
+            .performClick()
+
+        assertTrue(backCalled)
+
+        composeRule.onNodeWithTag("fio-export-txt")
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+
+        assertTrue(exportTextCalled)
+
+        composeRule.onNodeWithTag("fio-export-md")
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+
+        assertTrue(exportMarkdownCalled)
+
+        composeRule.onNodeWithText("Exportação salva com sucesso").assertIsDisplayed()
+    }
+
+    @Test
+    fun deletedSettingsPageRespectsContract() {
+        var recoveredId: String? = null
+        var purgedEntry: Entry? = null
+        var backCalled = false
+
+        val sampleEntry = Entry(
+            id = "del-123",
+            createdAt = Instant.parse("2026-09-28T10:00:00Z"),
+            originalCreatedAt = Instant.parse("2026-09-28T10:00:00Z"),
+            originalTimeZone = "UTC",
+            updatedAt = Instant.parse("2026-09-28T10:00:00Z"),
+            content = "Nota de teste para lixeira",
+            deletedAt = Instant.parse("2026-09-28T11:00:00Z"),
+        )
+
+        composeRule.setContent {
+            FioTheme(darkTheme = false) {
+                DeletedSettingsPage(
+                    entries = listOf(sampleEntry),
+                    padding = PaddingValues(0.dp),
+                    onRecover = { recoveredId = it },
+                    onPurge = { purgedEntry = it },
+                    onBack = { backCalled = true },
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("fio-settings-back-button")
+            .assertHeightIsAtLeast(48.dp)
+            .assertWidthIsAtLeast(48.dp)
+            .performClick()
+
+        assertTrue(backCalled)
+
+        composeRule.onNodeWithText("Nota de teste para lixeira", substring = true).assertIsDisplayed()
+
+        composeRule.onNodeWithText("Recuperar")
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+
+        assertEquals("del-123", recoveredId)
+
+        composeRule.onNodeWithText("Excluir para sempre")
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+
+        assertEquals("del-123", purgedEntry?.id)
+    }
+
+    @Test
+    fun settingsOverviewRespectsContract() {
+        var openedPage: SettingsPage? = null
+        var selectedTheme: FioVisualTheme? = null
+        var backCalled = false
+
+        composeRule.setContent {
+            FioTheme(darkTheme = false) {
+                SettingsOverview(
+                    state = FioUiState(
+                        m2EngineeringEnabled = true,
+                        m3EngineeringEnabled = true,
+                    ),
+                    padding = PaddingValues(0.dp),
+                    onBack = { backCalled = true },
+                    onOpen = { openedPage = it },
+                    visualTheme = FioVisualTheme.SERENO,
+                    onVisualThemeSelected = { selectedTheme = it },
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("fio-settings-back-button")
+            .assertHeightIsAtLeast(48.dp)
+            .assertWidthIsAtLeast(48.dp)
+            .performClick()
+
+        assertTrue(backCalled)
+
+        // Theme selection
+        composeRule.onNodeWithTag("fio-theme-ceu-noturno")
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+
+        assertEquals(FioVisualTheme.CEU_NOTURNO, selectedTheme)
+
+        // Navigation rows
+        composeRule.onNodeWithTag("fio-settings-nav-returns")
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+
+        assertEquals(SettingsPage.RETURNS, openedPage)
+
+        composeRule.onNodeWithTag("fio-settings-nav-privacy")
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+
+        assertEquals(SettingsPage.PRIVACY, openedPage)
+
+        composeRule.onNodeWithTag("fio-settings-nav-import")
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+
+        assertEquals(SettingsPage.IMPORT, openedPage)
+
+        composeRule.onNodeWithTag("fio-settings-nav-export")
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+
+        assertEquals(SettingsPage.EXPORT, openedPage)
+
+        composeRule.onNodeWithTag("fio-settings-nav-deleted")
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+
+        assertEquals(SettingsPage.DELETED, openedPage)
     }
 }

@@ -72,7 +72,7 @@ import java.time.temporal.ChronoUnit
 import java.time.ZoneId
 import java.util.Locale
 
-private enum class SettingsPage { OVERVIEW, PRIVACY, RETURNS, IMPORT, EXPORT, DELETED }
+internal enum class SettingsPage { OVERVIEW, PRIVACY, RETURNS, IMPORT, EXPORT, DELETED }
 
 @Composable
 internal fun SettingsScreen(
@@ -182,7 +182,7 @@ internal fun SettingsScreen(
 }
 
 @Composable
-private fun SettingsOverview(
+internal fun SettingsOverview(
     state: FioUiState,
     padding: PaddingValues,
     onBack: () -> Unit,
@@ -381,7 +381,7 @@ private fun AppearanceThemeOption(
 }
 
 @Composable
-private fun PrivacySettingsPage(
+internal fun PrivacySettingsPage(
     state: FioUiState,
     padding: PaddingValues,
     authenticationAvailable: Boolean,
@@ -672,7 +672,7 @@ internal fun ImportSettingsPage(
 }
 
 @Composable
-private fun ExportSettingsPage(
+internal fun ExportSettingsPage(
     padding: PaddingValues,
     exportMessage: String?,
     onExportMarkdown: () -> Unit,
@@ -769,7 +769,7 @@ internal fun deletedRowDescription(dateStr: String, countdown: String, contentSn
 
 
 @Composable
-private fun DeletedSettingsPage(
+internal fun DeletedSettingsPage(
     entries: List<Entry>,
     padding: PaddingValues,
     onRecover: (String) -> Unit,
