@@ -1,0 +1,329 @@
+package com.projetofio.app
+
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.projetofio.app.domain.Entry
+import com.projetofio.app.domain.SearchHit
+import com.projetofio.app.domain.SearchQuery
+import com.projetofio.app.domain.SearchResult
+import com.projetofio.app.ui.ArchiveSearchField
+import com.projetofio.app.ui.ArchiveSearchHitRow
+import com.projetofio.app.ui.FioUiState
+import com.projetofio.app.ui.SearchScreenContent
+import com.projetofio.app.ui.SuggestionChip
+import com.projetofio.app.ui.theme.FioTheme
+import com.projetofio.app.ui.theme.FioVisualTheme
+import java.time.Instant
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class SearchScreenContractTest {
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    @Test
+    fun archiveSearchFieldTypingAndClearButtonContract() {
+        var currentTerms = "pensamento"
+        composeRule.setContent {
+            FioTheme {
+                ArchiveSearchField(
+                    terms = currentTerms,
+                    onChanged = { currentTerms = it },
+                )
+            }
+        }
+
+        // Search field is displayed with minimum height 48dp
+        composeRule.onNodeWithTag("fio-search-field")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+
+        // Clear button is displayed with >= 48dp touch target
+        composeRule.onNodeWithTag("fio-search-clear-button")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .assertWidthIsAtLeast(48.dp)
+            .assertIsEnabled()
+            .performClick()
+
+        assertEquals("", currentTerms)
+    }
+
+    @Test
+    fun archiveSearchHitRowPreservesExactWordsAndRespectsTouchTarget() {
+        val entry = Entry(
+            id = "hit-entry-1",
+            createdAt = Instant.parse("2026-06-10T10:00:00Z"),
+            originalCreatedAt = Instant.parse("2026-06-10T10:00:00Z"),
+            originalTimeZone = "UTC",
+            updatedAt = Instant.parse("2026-06-10T10:00:00Z"),
+            content = "Palavras exatas nunca reescritas nem interpretadas.",
+        )
+        val hit = SearchHit(
+            entry = entry,
+            matchedSnippet = "Palavras exatas nunca reescritas nem interpretadas.",
+            matchedAtOriginalDate = entry.createdAt,
+            returnedCount = 2,
+            lastReturnedAt = Instant.parse("2026-08-01T12:00:00Z"),
+        )
+        var opened = false
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                ArchiveSearchHitRow(
+                    hit = hit,
+                    onOpen = { opened = true },
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("fio-search-hit-row-hit-entry-1")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+
+        assertTrue("Opening hit row must invoke onOpen callback", opened)
+        composeRule.onNodeWithText("Palavras exatas nunca reescritas nem interpretadas.").assertIsDisplayed()
+        composeRule.onNodeWithText("Já voltou 2 vezes").assertIsDisplayed()
+    }
+
+    @Test
+    fun archiveSearchHitRowCosmicThemeRendersOrnamentAndSnippet() {
+        val entry = Entry(
+            id = "hit-cosmic-1",
+            createdAt = Instant.parse("2026-07-20T18:00:00Z"),
+            originalCreatedAt = Instant.parse("2026-07-20T18:00:00Z"),
+            originalTimeZone = "UTC",
+            updatedAt = Instant.parse("2026-07-20T18:00:00Z"),
+            content = "Lembrança sob o céu noturno.",
+        )
+        val hit = SearchHit(
+            entry = entry,
+            matchedSnippet = "Lembrança sob o céu noturno.",
+            matchedAtOriginalDate = entry.createdAt,
+            returnedCount = 0,
+            lastReturnedAt = null,
+        )
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.CEU_NOTURNO) {
+                ArchiveSearchHitRow(
+                    hit = hit,
+                    onOpen = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("fio-search-hit-row-hit-cosmic-1")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+        composeRule.onNodeWithText("Lembrança sob o céu noturno.").assertIsDisplayed()
+        composeRule.onNodeWithText("✦").assertIsDisplayed()
+    }
+
+    @Test
+    fun suggestionChipRespectsContractInCosmicTheme() {
+        var clickedTag = ""
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.CEU_NOTURNO) {
+                SuggestionChip(
+                    tag = "gratidão",
+                    onClick = { clickedTag = "gratidão" },
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("fio-search-suggestion-gratidão")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .assertIsEnabled()
+            .performClick()
+
+        assertEquals("gratidão", clickedTag)
+    }
+
+    @Test
+    fun searchScreenContentLoadingStateRespectsContract() {
+        val state = FioUiState(
+            searchTerms = "buscando algo",
+            searchLoading = true,
+        )
+
+        composeRule.setContent {
+            FioTheme {
+                SearchScreenContent(
+                    state = state,
+                    onSearchChanged = {},
+                    onOpenSettings = {},
+                    onOpenHit = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("fio-search-screen").assertIsDisplayed()
+        composeRule.onNodeWithTag("fio-search-loading").assertIsDisplayed()
+        composeRule.onNodeWithTag("fio-search-error").assertDoesNotExist()
+    }
+
+    @Test
+    fun searchScreenContentErrorStateRespectsContract() {
+        val errorMessage = "A busca não pôde ser concluída com segurança. Nada foi apagado."
+        val state = FioUiState(
+            searchTerms = "falha",
+            searchLoading = false,
+            searchError = errorMessage,
+        )
+
+        composeRule.setContent {
+            FioTheme {
+                SearchScreenContent(
+                    state = state,
+                    onSearchChanged = {},
+                    onOpenSettings = {},
+                    onOpenHit = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("fio-search-error")
+            .assertIsDisplayed()
+        composeRule.onNodeWithText(errorMessage).assertIsDisplayed()
+    }
+
+    @Test
+    fun searchScreenContentEmptyAndSealedResultsRespectsContract() {
+        val query = SearchQuery(terms = "inexistente")
+        val result = SearchResult(
+            query = query,
+            hits = emptyList(),
+            totalMatched = 0,
+            sealedCount = 2,
+            elapsedMillis = 4,
+        )
+        val state = FioUiState(
+            searchTerms = "inexistente",
+            searchLoading = false,
+            searchResult = result,
+        )
+
+        composeRule.setContent {
+            FioTheme {
+                SearchScreenContent(
+                    state = state,
+                    onSearchChanged = {},
+                    onOpenSettings = {},
+                    onOpenHit = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("fio-search-results-count")
+            .assertIsDisplayed()
+        composeRule.onNodeWithText("Nenhum resultado").assertIsDisplayed()
+
+        composeRule.onNodeWithTag("fio-search-sealed-notice")
+            .assertIsDisplayed()
+        composeRule.onNodeWithText("2 notas seladas permaneceram ocultas.").assertIsDisplayed()
+
+        composeRule.onNodeWithTag("fio-search-empty-notice")
+            .assertIsDisplayed()
+        composeRule.onNodeWithText("Nada no Arquivo contém essas palavras.").assertIsDisplayed()
+    }
+
+    @Test
+    fun searchScreenContentHitsListRespectsContract() {
+        val entry1 = Entry(
+            id = "hit-1",
+            createdAt = Instant.parse("2026-05-01T10:00:00Z"),
+            originalCreatedAt = Instant.parse("2026-05-01T10:00:00Z"),
+            originalTimeZone = "UTC",
+            updatedAt = Instant.parse("2026-05-01T10:00:00Z"),
+            content = "Primeira frase sobre a manhã.",
+        )
+        val entry2 = Entry(
+            id = "hit-2",
+            createdAt = Instant.parse("2026-05-02T11:00:00Z"),
+            originalCreatedAt = Instant.parse("2026-05-02T11:00:00Z"),
+            originalTimeZone = "UTC",
+            updatedAt = Instant.parse("2026-05-02T11:00:00Z"),
+            content = "Segunda frase sobre a noite.",
+        )
+        val query = SearchQuery(terms = "frase")
+        val result = SearchResult(
+            query = query,
+            hits = listOf(
+                SearchHit(
+                    entry = entry1,
+                    matchedSnippet = "Primeira frase sobre a manhã.",
+                    matchedAtOriginalDate = entry1.createdAt,
+                    returnedCount = 0,
+                    lastReturnedAt = null,
+                ),
+                SearchHit(
+                    entry = entry2,
+                    matchedSnippet = "Segunda frase sobre a noite.",
+                    matchedAtOriginalDate = entry2.createdAt,
+                    returnedCount = 1,
+                    lastReturnedAt = Instant.parse("2026-06-01T10:00:00Z"),
+                ),
+            ),
+            totalMatched = 2,
+            sealedCount = 0,
+            elapsedMillis = 6,
+        )
+        val state = FioUiState(
+            searchTerms = "frase",
+            searchLoading = false,
+            searchResult = result,
+        )
+
+        var openedEntryId = ""
+        var settingsOpened = false
+
+        composeRule.setContent {
+            FioTheme {
+                SearchScreenContent(
+                    state = state,
+                    onSearchChanged = {},
+                    onOpenSettings = { settingsOpened = true },
+                    onOpenHit = { openedEntryId = it.id },
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("fio-search-title").assertIsDisplayed()
+        composeRule.onNodeWithTag("fio-search-settings-button")
+            .assertHeightIsAtLeast(48.dp)
+            .assertWidthIsAtLeast(48.dp)
+            .performClick()
+        assertTrue("Settings button must call onOpenSettings", settingsOpened)
+
+        composeRule.onNodeWithTag("fio-search-results-count")
+            .assertIsDisplayed()
+        composeRule.onNodeWithText("2 resultados").assertIsDisplayed()
+
+        composeRule.onNodeWithTag("fio-search-hit-row-hit-1")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+        composeRule.onNodeWithText("Primeira frase sobre a manhã.").assertIsDisplayed()
+
+        composeRule.onNodeWithTag("fio-search-hit-row-hit-2")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+        assertEquals("hit-2", openedEntryId)
+    }
+}

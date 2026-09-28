@@ -141,8 +141,26 @@ internal fun SearchScreen(
         )
     }
 
+    SearchScreenContent(
+        state = state,
+        onSearchChanged = viewModel::onSearchChanged,
+        onOpenSettings = onOpenSettings,
+        onOpenHit = { reading = it },
+        padding = padding,
+    )
+}
+
+@Composable
+internal fun SearchScreenContent(
+    state: FioUiState,
+    onSearchChanged: (String) -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenHit: (Entry) -> Unit,
+    modifier: Modifier = Modifier,
+    padding: PaddingValues = PaddingValues(),
+) {
     LazyColumn(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
             .padding(padding)
             .testTag("fio-search-screen"),
@@ -190,7 +208,7 @@ internal fun SearchScreen(
                 modifier = Modifier.padding(bottom = FioSpace.s3),
             )
         }
-        item { ArchiveSearchField(terms = state.searchTerms, onChanged = viewModel::onSearchChanged) }
+        item { ArchiveSearchField(terms = state.searchTerms, onChanged = onSearchChanged) }
 
         if (state.searchTerms.isBlank()) {
             item {
@@ -208,7 +226,7 @@ internal fun SearchScreen(
                             horizontalArrangement = Arrangement.spacedBy(FioSpace.s2),
                         ) {
                             suggestions.take(3).forEach { tag ->
-                                SuggestionChip(tag = tag, onClick = { viewModel.onSearchChanged(tag) })
+                                SuggestionChip(tag = tag, onClick = { onSearchChanged(tag) })
                             }
                         }
                         Spacer(Modifier.height(FioSpace.s2))
@@ -217,7 +235,7 @@ internal fun SearchScreen(
                             horizontalArrangement = Arrangement.spacedBy(FioSpace.s2),
                         ) {
                             suggestions.drop(3).forEach { tag ->
-                                SuggestionChip(tag = tag, onClick = { viewModel.onSearchChanged(tag) })
+                                SuggestionChip(tag = tag, onClick = { onSearchChanged(tag) })
                             }
                         }
                         Spacer(Modifier.height(FioSpace.s5))
@@ -303,7 +321,7 @@ internal fun SearchScreen(
                         }
                     }
                     items(result.hits, key = { it.entry.id }) { hit ->
-                        ArchiveSearchHitRow(hit = hit, onOpen = { reading = hit.entry })
+                        ArchiveSearchHitRow(hit = hit, onOpen = { onOpenHit(hit.entry) })
                         if (!FioThemeContext.current.isCosmic) {
                             HorizontalDivider(
                                 color = MaterialTheme.colorScheme.outlineVariant,
@@ -319,7 +337,7 @@ internal fun SearchScreen(
 }
 
 @Composable
-private fun SuggestionChip(tag: String, onClick: () -> Unit) {
+internal fun SuggestionChip(tag: String, onClick: () -> Unit) {
     val shape = RoundedCornerShape(FioRadius.full)
     Box(
         modifier = Modifier
@@ -344,7 +362,7 @@ private fun SuggestionChip(tag: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun ArchiveSearchField(terms: String, onChanged: (String) -> Unit) {
+internal fun ArchiveSearchField(terms: String, onChanged: (String) -> Unit) {
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
     OutlinedTextField(
@@ -391,7 +409,7 @@ private fun ArchiveSearchField(terms: String, onChanged: (String) -> Unit) {
 }
 
 @Composable
-private fun ArchiveSearchHitRow(hit: com.projetofio.app.domain.SearchHit, onOpen: () -> Unit) {
+internal fun ArchiveSearchHitRow(hit: com.projetofio.app.domain.SearchHit, onOpen: () -> Unit) {
     val cosmic = FioThemeContext.current.isCosmic
     val shape = RoundedCornerShape(FioRadius.md)
     val day = displayDay(hit.entry)
