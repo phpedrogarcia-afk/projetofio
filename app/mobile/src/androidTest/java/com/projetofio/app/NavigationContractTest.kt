@@ -168,4 +168,48 @@ class NavigationContractTest {
         assertEquals(3, destinations[3].index)
         assertEquals("Ajustes", destinations[3].label)
     }
+
+    @Test
+    fun floatingNavigationBarClickingCurrentlySelectedTabStillDispatchesCallback() {
+        var clickedPage = -1
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                FioFloatingNavigationBar(
+                    selectedPage = 0,
+                    onSelectPage = { clickedPage = it },
+                )
+            }
+        }
+
+        // Clicking currently selected tab (page 0) re-dispatches 0 (e.g. scroll to top)
+        composeRule.onNodeWithTag("fio-nav-inicio").performClick()
+        assertEquals(0, clickedPage)
+    }
+
+    @Test
+    fun floatingNavigationBarMaintainsFourDestinationsAcrossThemeSwitches() {
+        // Sereno
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                FioFloatingNavigationBar(
+                    selectedPage = 2,
+                    onSelectPage = {},
+                )
+            }
+        }
+        composeRule.onNodeWithTag("fio-nav-voce").assertIsSelected()
+
+        // Cosmic
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.CEU_NOTURNO) {
+                FioFloatingNavigationBar(
+                    selectedPage = 3,
+                    onSelectPage = {},
+                )
+            }
+        }
+        composeRule.onNodeWithTag("fio-nav-ajustes").assertIsSelected()
+    }
 }
+

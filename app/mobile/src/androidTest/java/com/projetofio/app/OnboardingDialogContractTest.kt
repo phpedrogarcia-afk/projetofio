@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.projetofio.app.ui.onboardingDismissButtonDescription
@@ -20,6 +21,7 @@ import com.projetofio.app.ui.theme.FioTheme
 import com.projetofio.app.ui.theme.FioVisualTheme
 import java.time.Instant
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -327,5 +329,125 @@ class OnboardingDialogContractTest {
         assertEquals("de Assis", savedProfile?.lastName)
         assertEquals("machado@academia.org.br", savedProfile?.email)
     }
+
+    @Test
+    fun onboardingDialogDisablesSubmitWhenAnySingleFieldIsBlank() {
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                OnboardingDialog(
+                    initialProfile = null,
+                    onDismiss = {},
+                    onSaveProfile = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("fio-onboarding-firstname").performTextInput("Carolina")
+        composeRule.onNodeWithTag("fio-onboarding-lastname").performTextInput("Maria de Jesus")
+        composeRule.onNodeWithTag("fio-onboarding-submit-button").assertIsNotEnabled()
+
+        // Adding email enables submission
+        composeRule.onNodeWithTag("fio-onboarding-email").performTextInput("carolina@exemplo.com")
+        composeRule.onNodeWithTag("fio-onboarding-submit-button").assertIsEnabled()
+
+        // Clearing lastname disables submission again
+        composeRule.onNodeWithTag("fio-onboarding-lastname").performTextReplacement("")
+        composeRule.onNodeWithTag("fio-onboarding-submit-button").assertIsNotEnabled()
+    }
+
+    @Test
+    fun editProfileDialogClearingAnyFieldDisablesSubmitButton() {
+        val existing = UserProfile(
+            firstName = "Raquel",
+            lastName = "de Queiroz",
+            email = "raquel@literatura.br",
+        )
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                OnboardingDialog(
+                    initialProfile = existing,
+                    onDismiss = {},
+                    onSaveProfile = {},
+                )
+            }
+        }
+
+        // Initially enabled with complete existing profile
+        composeRule.onNodeWithTag("fio-onboarding-submit-button").assertIsEnabled()
+
+        // Clearing firstName disables submit button
+        composeRule.onNodeWithTag("fio-onboarding-firstname").performTextReplacement("")
+        composeRule.onNodeWithTag("fio-onboarding-submit-button").assertIsNotEnabled()
+
+        // Restoring firstName re-enables submit button
+        composeRule.onNodeWithTag("fio-onboarding-firstname").performTextInput("Raquel")
+        composeRule.onNodeWithTag("fio-onboarding-submit-button").assertIsEnabled()
+
+        // Clearing email disables submit button
+        composeRule.onNodeWithTag("fio-onboarding-email").performTextReplacement("")
+        composeRule.onNodeWithTag("fio-onboarding-submit-button").assertIsNotEnabled()
+    }
+
+    @Test
+    fun editProfileDialogCancelButtonTriggersOnDismissWithoutSaving() {
+        val existing = UserProfile(
+            firstName = "Lygia",
+            lastName = "Fagundes Telles",
+            email = "lygia@circo.br",
+        )
+        var dismissed = false
+        var saved = false
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                OnboardingDialog(
+                    initialProfile = existing,
+                    onDismiss = { dismissed = true },
+                    onSaveProfile = { saved = true },
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("fio-onboarding-dismiss-button")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+
+        assertTrue("Dismiss callback must be called on Cancel", dismissed)
+        assertFalse("Save callback must not be called on Cancel", saved)
+    }
+
+    @Test
+    fun editProfileDialogPreservesOriginalCreationTimestamp() {
+        val creationTime = Instant.parse("2026-03-15T09:00:00Z")
+        val existing = UserProfile(
+            firstName = "Hilda",
+            lastName = "Hilst",
+            email = "hilda@casa.br",
+            createdAt = creationTime,
+        )
+        var savedProfile: UserProfile? = null
+
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.CEU_NOTURNO) {
+                OnboardingDialog(
+                    initialProfile = existing,
+                    onDismiss = {},
+                    onSaveProfile = { savedProfile = it },
+                )
+            }
+        }
+
+        // Edit last name
+        composeRule.onNodeWithTag("fio-onboarding-lastname").performTextReplacement("Hilst de Almeida")
+        composeRule.onNodeWithTag("fio-onboarding-submit-button").performClick()
+
+        assertNotNull(savedProfile)
+        assertEquals("Hilda", savedProfile?.firstName)
+        assertEquals("Hilst de Almeida", savedProfile?.lastName)
+        assertEquals(creationTime, savedProfile?.createdAt)
+    }
 }
+
 
