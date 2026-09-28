@@ -37,9 +37,7 @@ internal fun BotanicalMotif(firstEntryAt: Instant? = null) {
     val accent = MaterialTheme.colorScheme.secondary
     // Age in days since the first saved entry; deterministic seed from the
     // diary's own life, not from the calendar — never a streak, just patina.
-    val ageDays = if (firstEntryAt != null) {
-        ChronoUnit.DAYS.between(firstEntryAt, Instant.now()).coerceAtLeast(0).toInt()
-    } else 0
+    val ageDays = calculatePatinaAgeDays(firstEntryAt)
     // ADR-045: the motif is purely decorative — Reduce Motion is respected,
     // and any user who asked for no motion sees no patina at all.
     // G9 fix: suppress the motif for reduced motion OR TalkBack.
@@ -69,7 +67,7 @@ internal fun BotanicalMotif(firstEntryAt: Instant? = null) {
                 tip = point(6f, 34f),
                 strokeWidth = 0.75.dp.toPx(),
             )
-            if (ageDays >= 7) {
+            if (shouldShowPatinaLeaf(1, ageDays)) {
                 drawLeaf(
                     color = accent,
                     stem = tertiary,
@@ -78,7 +76,7 @@ internal fun BotanicalMotif(firstEntryAt: Instant? = null) {
                     strokeWidth = 0.75.dp.toPx(),
                 )
             }
-            if (ageDays >= 30) {
+            if (shouldShowPatinaLeaf(2, ageDays)) {
                 drawLeaf(
                     color = accent,
                     stem = tertiary,
@@ -87,7 +85,7 @@ internal fun BotanicalMotif(firstEntryAt: Instant? = null) {
                     strokeWidth = 0.75.dp.toPx(),
                 )
             }
-            if (ageDays >= 180) {
+            if (shouldShowPatinaLeaf(3, ageDays)) {
                 drawLeaf(
                     color = accent,
                     stem = tertiary,
@@ -141,18 +139,35 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawLeaf(
 // active (navigation is by order, not appearance). ADR-045 forbids the motif
 // from drawing anything in either case. The old helper only read
 // isTouchExplorationEnabled and was misnamed `reduceMotion`.
-private fun isMotionReduced(context: android.content.Context): Boolean =
+internal fun isMotionReduced(context: android.content.Context): Boolean =
     runCatching {
         val settings = android.provider.Settings.Global.getFloat(
             context.contentResolver,
             android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
             1f,
         )
-        val reducedMotion = settings <= 0f
         val service = context.getSystemService(android.content.Context.ACCESSIBILITY_SERVICE) as? android.view.accessibility.AccessibilityManager
         val talkBack = service?.isEnabled == true && service.isTouchExplorationEnabled == true
-        reducedMotion || talkBack
+        isMotionOrTalkBackSuppressed(animatorDurationScale = settings, isTalkBackActive = talkBack)
     }.getOrDefault(false)
+
+internal fun isMotionOrTalkBackSuppressed(animatorDurationScale: Float, isTalkBackActive: Boolean): Boolean {
+    val reducedMotion = animatorDurationScale <= 0f
+    return reducedMotion || isTalkBackActive
+}
+
+internal fun calculatePatinaAgeDays(firstEntryAt: Instant?, now: Instant = Instant.now()): Int =
+    if (firstEntryAt != null) {
+        ChronoUnit.DAYS.between(firstEntryAt, now).coerceAtLeast(0).toInt()
+    } else 0
+
+internal fun shouldShowPatinaLeaf(leafIndex: Int, ageDays: Int): Boolean = when (leafIndex) {
+    0 -> true
+    1 -> ageDays >= 7
+    2 -> ageDays >= 30
+    3 -> ageDays >= 180
+    else -> false
+}
 
 internal object Formatter {
     val ptDate: DateTimeFormatter = DateTimeFormatter.ofPattern(
