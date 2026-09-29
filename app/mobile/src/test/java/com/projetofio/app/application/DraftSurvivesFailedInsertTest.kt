@@ -13,8 +13,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
 import java.time.Clock
 import java.time.Instant
@@ -141,6 +143,66 @@ class DraftSurvivesFailedInsertTest {
         assertEquals("texto em voo no momento do encerramento", recoveredDraft?.content)
         assertTrue(serviceProcess2.observeActiveEntries().first().isEmpty())
     }
+
+    @Test
+    fun draftSurvivesWhenInsertThrowsForLockedAndEphemeralEntry() = runBlocking {
+        val (repo, service) = failingRepository()
+        repo.failInsert = true
+
+        val lockedUntil = now.plusSeconds(86400 * 7)
+        val expiresAt = now.plusSeconds(86400 * 30)
+
+        val thrown = runCatching {
+            service.saveEntry(
+                content = "Lembrança confidencial com lacre e validade",
+                lockedUntil = lockedUntil,
+                expiresAt = expiresAt,
+            )
+        }
+        assertTrue(thrown.isFailure)
+
+        // Draft survived with exact content
+        assertEquals("Lembrança confidencial com lacre e validade", repo.draftContent)
+        assertTrue(repo.activeEntries.isEmpty())
+    }
+
+    @Test
+    fun saveEntryWithInvalidExpiresBeforeLockedUntilThrowsAndDoesNotAutosaveDraft() = runBlocking {
+        val (repo, service) = failingRepository()
+        repo.draftContent = "rascunho intocado"
+
+        val lockedUntil = now.plusSeconds(86400 * 10)
+        val invalidExpiresAt = now.plusSeconds(86400 * 5)
+
+        try {
+            service.saveEntry(
+                content = "tentativa inválida",
+                lockedUntil = lockedUntil,
+                expiresAt = invalidExpiresAt,
+            )
+            fail("Expected IllegalArgumentException for expiresAt <= lockedUntil")
+        } catch (_: IllegalArgumentException) {
+            // Expected
+        }
+
+        // The untouched draft was not replaced because validation happened before autosave
+        assertEquals("rascunho intocado", repo.draftContent)
+    }
+
+    @Test
+    fun sequentialAutosavesContinuouslyPreserveLatestEditorWords() = runBlocking {
+        val (repo, service) = failingRepository()
+
+        service.autosaveDraft("primeira frase")
+        assertEquals("primeira frase", repo.draftContent)
+
+        service.autosaveDraft("primeira frase, agora expandida")
+        assertEquals("primeira frase, agora expandida", repo.draftContent)
+
+        service.autosaveDraft("primeira frase, agora expandida com reflexão final.")
+        assertEquals("primeira frase, agora expandida com reflexão final.", repo.draftContent)
+    }
+
 
     /** Minimal in-memory FioRepository that fails the entry transaction on demand. */
     private class FailingRepository : FioRepository {
