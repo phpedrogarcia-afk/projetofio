@@ -202,6 +202,78 @@ class ProductCompletionFeaturesTest {
         assertTrue(repo.observeDeletedEntries().first().isEmpty())
     }
 
+    @Test
+    fun `editEntry replaces content and preserves original metadata`() = runBlocking {
+        val repo = MemoryFioRepository()
+        val service = FioService(repo, clock, ids)
+
+        val entry = service.saveEntry("Texto original intocável")
+        service.editEntry(entry.id, "Texto revisado")
+
+        val updated = repo.findEntry(entry.id)
+        assertNotNull(updated)
+        assertEquals("Texto revisado", updated!!.content)
+        // createdAt and originalCreatedAt must remain unchanged
+        assertEquals(entry.createdAt, updated.createdAt)
+        assertEquals(entry.originalCreatedAt, updated.originalCreatedAt)
+        assertEquals(entry.originalTimeZone, updated.originalTimeZone)
+    }
+
+    @Test
+    fun `editEntry rejects edit on a locked entry`() = runBlocking {
+        val repo = MemoryFioRepository()
+        val service = FioService(repo, clock, ids)
+
+        val lockUntil = clock.instant().plus(7, ChronoUnit.DAYS)
+        val entry = service.saveEntry("Nota selada temporariamente", lockedUntil = lockUntil)
+
+        val result = runCatching { service.editEntry(entry.id, "Tentativa de editar selado") }
+        assertTrue(result.isFailure)
+        assertTrue(result.exceptionOrNull() is IllegalStateException)
+
+        // Content must be unchanged
+        val inRepo = repo.findEntry(entry.id)
+        assertEquals("Nota selada temporariamente", inRepo!!.content)
+    }
+
+    @Test
+    fun `moveToRecentlyDeleted sets 30-day purge window`() = runBlocking {
+        val repo = MemoryFioRepository()
+        val service = FioService(repo, clock, ids)
+
+        val entry = service.saveEntry("Entrada que será deletada")
+        service.moveToRecentlyDeleted(entry.id)
+
+        val active = repo.observeActiveEntries().first()
+        assertFalse(active.any { it.id == entry.id })
+
+        val deleted = repo.observeDeletedEntries().first()
+        val deletedEntry = deleted.find { it.id == entry.id }
+        assertNotNull(deletedEntry)
+        assertNotNull(deletedEntry!!.deletedAt)
+        assertNotNull(deletedEntry.purgeAfter)
+
+        // purgeAfter must be exactly 30 days after deletedAt
+        val expectedPurge = deletedEntry.deletedAt!!.plus(30, ChronoUnit.DAYS)
+        assertEquals(expectedPurge, deletedEntry.purgeAfter)
+    }
+
+    @Test
+    fun `addObservation rejects locked entry and preserves zero observations`() = runBlocking {
+        val repo = MemoryFioRepository()
+        val service = FioService(repo, clock, ids)
+
+        val lockUntil = clock.instant().plus(14, ChronoUnit.DAYS)
+        val entry = service.saveEntry("Nota lacrada sem observações", lockedUntil = lockUntil)
+
+        val result = runCatching {
+            service.addObservation(entry.id, "Tentativa de observar entrada lacrada")
+        }
+        assertTrue(result.isFailure)
+        assertTrue(result.exceptionOrNull() is IllegalStateException)
+        assertEquals(0, service.loadObservations(entry.id).size)
+    }
+
     private class MemoryFioRepository : FioRepository {
         val entries = MutableStateFlow<List<Entry>>(emptyList())
         val deleted = MutableStateFlow<List<Entry>>(emptyList())
