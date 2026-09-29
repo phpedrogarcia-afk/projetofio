@@ -106,4 +106,42 @@ class StorageFailureTest {
         runCatching { ExportCoordinator().export<String?>("dest", ExportFormat.MARKDOWN, build, write) }
         assertFalse(wrote)
     }
+
+    @Test
+    fun securityExceptionDuringWriteDegradesToFailed() = runBlocking {
+        val write = { _: String?, _: String ->
+            throw SecurityException("Permission Denial: opening provider requires android.permission.MANAGE_DOCUMENTS")
+        }
+        val outcome = ExportCoordinator().export<String?>("dest", ExportFormat.MARKDOWN, buildOk, write)
+        assertEquals(ExportOutcome.FAILED, outcome)
+    }
+
+    @Test
+    fun failedExportDoesNotLeaveStickyStateForSubsequentSuccessfulExport() = runBlocking {
+        val coordinator = ExportCoordinator()
+        var callCount = 0
+        val flakyWrite: suspend (String?, String) -> Unit = { _, _ ->
+            callCount++
+            if (callCount == 1) throw java.io.IOException("temporary storage disconnect")
+        }
+
+        val firstOutcome = coordinator.export<String?>("dest", ExportFormat.MARKDOWN, buildOk, flakyWrite)
+        assertEquals(ExportOutcome.FAILED, firstOutcome)
+
+        val secondOutcome = coordinator.export<String?>("dest", ExportFormat.MARKDOWN, buildOk, flakyWrite)
+        assertEquals(ExportOutcome.SUCCESS, secondOutcome)
+    }
+
+    @Test
+    fun plainTextFormatBuildFailureDegradesToFailed() = runBlocking {
+        var wrote = false
+        val build: suspend (ExportFormat) -> String = { _: ExportFormat ->
+            throw IllegalStateException("plain text generator snapshot failure")
+        }
+        val write = { _: String?, _: String -> wrote = true }
+        val outcome = ExportCoordinator().export<String?>("dest", ExportFormat.PLAIN_TEXT, build, write)
+        assertEquals(ExportOutcome.FAILED, outcome)
+        assertFalse(wrote)
+    }
 }
+
