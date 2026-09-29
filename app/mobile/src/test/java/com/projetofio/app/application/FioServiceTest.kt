@@ -1,5 +1,6 @@
 package com.projetofio.app.application
 
+import com.projetofio.app.domain.AppLockMode
 import com.projetofio.app.domain.AppSettings
 import com.projetofio.app.domain.Draft
 import com.projetofio.app.domain.Entry
@@ -261,6 +262,79 @@ class FioServiceTest {
         val failure = runCatching { service.lockEntry(entry.id, now.plusSeconds(86_400)) }
         assertTrue(failure.isFailure)
         assertTrue(failure.exceptionOrNull() is IllegalStateException)
+    }
+
+    @Test
+    fun setFavoriteAndSetPinnedUpdateEntryFlagsViaService() = runBlocking {
+        val entry = service.saveEntry("Nota com marcações de destaque")
+        assertFalse(entry.isFavorite)
+        assertFalse(entry.isPinned)
+
+        service.setFavorite(entry.id, true)
+        service.setPinned(entry.id, true)
+
+        val updated = repository.findEntry(entry.id)
+        assertNotNull(updated)
+        assertTrue(updated!!.isFavorite)
+        assertTrue(updated.isPinned)
+
+        service.setFavorite(entry.id, false)
+        service.setPinned(entry.id, false)
+        val reset = repository.findEntry(entry.id)
+        assertFalse(reset!!.isFavorite)
+        assertFalse(reset.isPinned)
+    }
+
+    @Test
+    fun recoverEntryRestoresSoftDeletedEntryToActiveStore() = runBlocking {
+        val entry = service.saveEntry("Nota para testar recuperação")
+        service.moveToRecentlyDeleted(entry.id)
+        assertEquals(0, repository.active.value.size)
+        assertEquals(1, repository.deleted.value.size)
+
+        service.recoverEntry(entry.id)
+        assertEquals(1, repository.active.value.size)
+        assertEquals(0, repository.deleted.value.size)
+
+        val recovered = repository.findEntry(entry.id)
+        assertNotNull(recovered)
+        assertNull(recovered!!.deletedAt)
+        assertNull(recovered.purgeAfter)
+        assertEquals("Nota para testar recuperação", recovered.content)
+    }
+
+    @Test
+    fun permanentlyDeleteRemovesEntryFromDeletedStoreCompletely() = runBlocking {
+        val entry = service.saveEntry("Nota para exclusão irreversível")
+        service.moveToRecentlyDeleted(entry.id)
+        assertEquals(1, repository.deleted.value.size)
+
+        service.permanentlyDelete(entry.id)
+        assertEquals(0, repository.deleted.value.size)
+        assertNull(repository.findEntry(entry.id))
+    }
+
+    @Test
+    fun setAppLockModeUpdatesPersistentSettings() = runBlocking {
+        assertEquals(AppLockMode.OFF, service.loadSettings().appLockMode)
+
+        service.setAppLockMode(AppLockMode.IMMEDIATE)
+        assertEquals(AppLockMode.IMMEDIATE, service.loadSettings().appLockMode)
+
+        service.setAppLockMode(AppLockMode.ONE_MINUTE)
+        assertEquals(AppLockMode.ONE_MINUTE, service.loadSettings().appLockMode)
+
+        service.setAppLockMode(AppLockMode.OFF)
+        assertEquals(AppLockMode.OFF, service.loadSettings().appLockMode)
+    }
+
+    @Test
+    fun clearDraftRemovesAnyExistingDraftFromStorage() = runBlocking {
+        service.autosaveDraft("rascunho ativo")
+        assertNotNull(service.loadDraft())
+
+        service.clearDraft()
+        assertNull(service.loadDraft())
     }
 
     private class MemoryRepository : FioRepository {
