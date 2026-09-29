@@ -221,6 +221,124 @@ class RoomCascadeDeletionTest {
         assertEquals(2, database.fioDao().encryptedRecordCount())
     }
 
+    @Test
+    fun processExpiredEphemeralEntriesMovesExpiredEntriesToTrashWithThirtyDaysRetention() = runBlocking {
+        val expiredEntry = Entry(
+            id = "ephemeral-past",
+            createdAt = now.minusSeconds(7200),
+            originalCreatedAt = now.minusSeconds(7200),
+            originalTimeZone = "UTC",
+            updatedAt = now.minusSeconds(7200),
+            content = "Nota efêmera com validade esgotada",
+            expiresAt = now.minusSeconds(3600),
+        )
+        val activeEntry = Entry(
+            id = "ephemeral-future",
+            createdAt = now,
+            originalCreatedAt = now,
+            originalTimeZone = "UTC",
+            updatedAt = now,
+            content = "Nota efêmera ainda ativa",
+            expiresAt = now.plusSeconds(86400 * 7),
+        )
+        repository.insertEntryAndClearDraft(expiredEntry)
+        repository.insertEntryAndClearDraft(activeEntry)
+
+        assertEquals(2, repository.observeActiveEntries().first().size)
+        assertEquals(0, repository.observeDeletedEntries().first().size)
+
+        // Process expired entries at now
+        val trashedCount = repository.processExpiredEphemeralEntries(now.toEpochMilli())
+        assertEquals(1, trashedCount)
+
+        // Active list now contains only the non-expired entry
+        val activeList = repository.observeActiveEntries().first()
+        assertEquals(1, activeList.size)
+        assertEquals("ephemeral-future", activeList[0].id)
+
+        // Deleted list now contains the expired entry with 30-day retention
+        val deletedList = repository.observeDeletedEntries().first()
+        assertEquals(1, deletedList.size)
+        assertEquals("ephemeral-past", deletedList[0].id)
+        assertEquals(now, deletedList[0].deletedAt)
+        assertEquals(now.plusSeconds(30L * 86400), deletedList[0].purgeAfter)
+    }
+
+    @Test
+    fun lockEntrySetsLockedUntilAndPreservesEncryptedContent() = runBlocking {
+        val entry = Entry(
+            id = "entry-to-lock",
+            createdAt = now,
+            originalCreatedAt = now,
+            originalTimeZone = "UTC",
+            updatedAt = now,
+            content = "Segredo antes do lacre temporal",
+        )
+        repository.insertEntryAndClearDraft(entry)
+
+        val lockUntil = now.plusSeconds(86400 * 30)
+        repository.lockEntry(entry.id, lockUntil.toEpochMilli())
+
+        val found = repository.findEntry(entry.id)
+        assertEquals(lockUntil, found?.lockedUntil)
+        assertEquals("Segredo antes do lacre temporal", found?.content)
+        assertEquals(1, database.fioDao().encryptedRecordCount())
+    }
+
+    @Test
+    fun setFavoriteAndSetPinnedUpdateFlagsWithoutCorruptingEncryptedContent() = runBlocking {
+        val entry = Entry(
+            id = "entry-flags",
+            createdAt = now,
+            originalCreatedAt = now,
+            originalTimeZone = "UTC",
+            updatedAt = now,
+            content = "Palavras exatas preservadas com flags",
+            isFavorite = false,
+            isPinned = false,
+        )
+        repository.insertEntryAndClearDraft(entry)
+
+        repository.setFavorite(entry.id, true)
+        repository.setPinned(entry.id, true)
+
+        val updated = repository.findEntry(entry.id)
+        assertEquals(true, updated?.isFavorite)
+        assertEquals(true, updated?.isPinned)
+        assertEquals("Palavras exatas preservadas com flags", updated?.content)
+    }
+
+    @Test
+    fun updateEntryUpdatesContentAndPreservesMetadata() = runBlocking {
+        val original = Entry(
+            id = "entry-edit",
+            createdAt = now.minusSeconds(100),
+            originalCreatedAt = now.minusSeconds(100),
+            originalTimeZone = "America/Sao_Paulo",
+            updatedAt = now.minusSeconds(100),
+            content = "Texto antes da edição",
+            isFavorite = true,
+            isPinned = true,
+        )
+        repository.insertEntryAndClearDraft(original)
+
+        val edited = original.copy(
+            content = "Texto após edição cuidadosa",
+            updatedAt = now,
+        )
+        repository.updateEntry(edited)
+
+        val retrieved = repository.findEntry(original.id)
+        assertEquals("Texto após edição cuidadosa", retrieved?.content)
+        assertEquals(original.createdAt, retrieved?.createdAt)
+        assertEquals(original.originalCreatedAt, retrieved?.originalCreatedAt)
+        assertEquals("America/Sao_Paulo", retrieved?.originalTimeZone)
+        assertEquals(true, retrieved?.isFavorite)
+        assertEquals(true, retrieved?.isPinned)
+        assertEquals(now, retrieved?.updatedAt)
+    }
+
+
     private class FixedProvider(private val key: SecretKey) : ContentKeyProvider {
         override fun keyForEncryption(): SecretKey = key
         override fun keyForDecryption(): SecretKey = key
