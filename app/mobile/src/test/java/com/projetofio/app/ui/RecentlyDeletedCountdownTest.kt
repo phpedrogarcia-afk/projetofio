@@ -99,4 +99,69 @@ class RecentlyDeletedCountdownTest {
         )
         assertEquals("Exclusão definitiva em 30 dias", formatPurgeCountdown(entry, now))
     }
+
+    @Test
+    fun formatPurgeCountdownReturnsTodayWhenPurgeAfterIsExactlyNow() {
+        // purgeAfter == now → days.between = 0 → coerceAtLeast(0) = 0 → "hoje"
+        val entry = Entry(
+            id = "e7",
+            content = "Nota expirando agora mesmo",
+            createdAt = now.minusSeconds(86400 * 30),
+            updatedAt = now.minusSeconds(86400 * 30),
+            originalCreatedAt = now.minusSeconds(86400 * 30),
+            originalTimeZone = "UTC",
+            deletedAt = now.minusSeconds(86400 * 30),
+            purgeAfter = now,
+        )
+        assertEquals("Exclusão definitiva hoje", formatPurgeCountdown(entry, now))
+    }
+
+    @Test
+    fun formatPurgeCountdownReturnsTodayWhenPurgeAfterIsInThePast() {
+        // purgeAfter < now → days.between is negative → coerceAtLeast(0) → "hoje"
+        val entry = Entry(
+            id = "e8",
+            content = "Nota já deveria ter sido purgada",
+            createdAt = now.minusSeconds(86400 * 31),
+            updatedAt = now.minusSeconds(86400 * 31),
+            originalCreatedAt = now.minusSeconds(86400 * 31),
+            originalTimeZone = "UTC",
+            deletedAt = now.minusSeconds(86400 * 31),
+            purgeAfter = now.minusSeconds(3600),
+        )
+        assertEquals("Exclusão definitiva hoje", formatPurgeCountdown(entry, now))
+    }
+
+    @Test
+    fun formatPurgeCountdownShowsExactTwoDaysRemaining() {
+        // Ensure "2 dias" (plural) is returned correctly at exactly 2-day boundary
+        val entry = Entry(
+            id = "e9",
+            content = "Dois dias restantes",
+            createdAt = now.minusSeconds(86400 * 28),
+            updatedAt = now.minusSeconds(86400 * 28),
+            originalCreatedAt = now.minusSeconds(86400 * 28),
+            originalTimeZone = "UTC",
+            deletedAt = now.minusSeconds(86400 * 28),
+            purgeAfter = now.plus(2, ChronoUnit.DAYS).plusSeconds(1),
+        )
+        assertEquals("Exclusão definitiva em 2 dias", formatPurgeCountdown(entry, now))
+    }
+
+    @Test
+    fun formatPurgeCountdownEphemeralNotYetExpiredSkipsEphemeralPrefix() {
+        // expiresAt in future and deleted manually — should NOT prepend ephemeral prefix
+        val entry = Entry(
+            id = "e10",
+            content = "Nota efêmera deletada antes de expirar",
+            createdAt = now.minusSeconds(3600),
+            updatedAt = now.minusSeconds(3600),
+            originalCreatedAt = now.minusSeconds(3600),
+            originalTimeZone = "UTC",
+            expiresAt = now.plusSeconds(86400), // expires tomorrow — not yet expired
+            deletedAt = now.minusSeconds(1800),
+            purgeAfter = now.plus(30, ChronoUnit.DAYS),
+        )
+        assertEquals("Exclusão definitiva em 30 dias", formatPurgeCountdown(entry, now))
+    }
 }
