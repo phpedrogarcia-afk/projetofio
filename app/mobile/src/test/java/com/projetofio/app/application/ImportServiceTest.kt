@@ -123,6 +123,60 @@ class ImportServiceTest {
         assertTrue(preview.items.single().duplicate)
     }
 
+    @Test
+    fun cancelStagedPreviewPreventsCommitAndClearsState() = runBlocking {
+        val repository = MemoryImportRepository()
+        val fixture = fixture(repository)
+        val preview = fixture.service.preview(genericDocument("texto" to "2020-01-01T10:00:00Z"), ImportSource.TEXT, "test.txt")
+
+        fixture.service.cancel(preview.id)
+
+        val failure = runCatching { fixture.service.commit(preview.id) }
+        assertTrue(failure.isFailure)
+        assertTrue(failure.exceptionOrNull() is IllegalArgumentException)
+        assertTrue(repository.active.value.isEmpty())
+    }
+
+    @Test
+    fun commitThrowsWhenAllEntriesAreDuplicates() = runBlocking {
+        val repository = MemoryImportRepository()
+        repository.active.value = listOf(entry("e1", "duplicada", "2020-01-01T10:00:00Z"))
+        val fixture = fixture(repository)
+
+        val preview = fixture.service.preview(genericDocument("duplicada" to "2020-01-01T10:00:00Z"), ImportSource.TEXT, "dupes.txt")
+        assertEquals(0, preview.importableCount)
+        assertFalse(preview.canCommit)
+
+        val failure = runCatching { fixture.service.commit(preview.id) }
+        assertTrue(failure.isFailure)
+        assertTrue(failure.exceptionOrNull() is IllegalArgumentException)
+    }
+
+    @Test
+    fun sourceFileNameIsSafelyTruncatedTo255Chars() = runBlocking {
+        val repository = MemoryImportRepository()
+        val fixture = fixture(repository)
+        val longFileName = "a".repeat(300) + ".txt"
+
+        val preview = fixture.service.preview(genericDocument("conteúdo" to "2020-01-01T10:00:00Z"), ImportSource.TEXT, longFileName)
+        assertEquals(255, preview.sourceFileName?.length)
+        assertEquals("a".repeat(255), preview.sourceFileName)
+    }
+
+    @Test
+    fun loadBatchesReturnsCommittedBatchesInRepository() = runBlocking {
+        val repository = MemoryImportRepository()
+        val fixture = fixture(repository)
+        val preview = fixture.service.preview(genericDocument("palavra" to "2020-01-01T10:00:00Z"), ImportSource.TEXT, "batch.txt")
+
+        val committed = fixture.service.commit(preview.id)
+        val batches = fixture.service.loadBatches()
+
+        assertEquals(1, batches.size)
+        assertEquals(committed.id, batches.single().id)
+        assertEquals(1, batches.single().importedCount)
+    }
+
     private fun fixture(repository: MemoryImportRepository, enabled: Boolean = true): Fixture {
         var sequence = 0
         val returns = RecordingReturns()
