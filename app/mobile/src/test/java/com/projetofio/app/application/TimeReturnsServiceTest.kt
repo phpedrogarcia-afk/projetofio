@@ -5,6 +5,7 @@ import com.projetofio.app.domain.Draft
 import com.projetofio.app.domain.Entry
 import com.projetofio.app.domain.FioRepository
 import com.projetofio.app.domain.IdGenerator
+import com.projetofio.app.domain.NotificationPermissionObserved
 import com.projetofio.app.domain.ReturnAttempt
 import com.projetofio.app.domain.ReturnCancelReason
 import com.projetofio.app.domain.ReturnConsentState
@@ -245,6 +246,80 @@ class TimeReturnsServiceTest {
         assertTrue(pendingId in fixture.notifications.cancelled)
         assertNull(fixture.service.pendingReturnId())
     }
+
+    @Test
+    fun resumeReturnsRestoresEnabledStateAndSchedulesPendingReturn() = runBlocking {
+        val fixture = fixture(canNotify = true)
+        val entry1 = oldEntry()
+        val entry2 = Entry(
+            id = "synthetic-old-entry-2",
+            createdAt = now.minusSeconds(45L * 86_400),
+            originalCreatedAt = now.minusSeconds(45L * 86_400),
+            originalTimeZone = zone.id,
+            updatedAt = now.minusSeconds(45L * 86_400),
+            content = "segunda memória antiga elegível",
+        )
+        fixture.repository.active.value = listOf(entry1, entry2)
+        fixture.service.enableReturns()
+        fixture.service.reconcile()
+        assertNotNull(fixture.service.pendingReturnId())
+
+        // Pause returns
+        fixture.service.pauseReturns()
+        assertEquals(ReturnConsentState.PAUSED, fixture.repository.settings.returnConsentState)
+        assertNotNull(fixture.repository.settings.returnsPausedAt)
+        assertNull(fixture.service.pendingReturnId())
+
+        // Resume returns
+        fixture.service.resumeReturns()
+        assertEquals(ReturnConsentState.ENABLED, fixture.repository.settings.returnConsentState)
+        assertNull(fixture.repository.settings.returnsPausedAt)
+        val resumedPendingId = fixture.service.pendingReturnId()
+        assertNotNull(resumedPendingId)
+    }
+
+    @Test
+    fun dismissReturnTransitionsOpenedReturnToDismissedWithTimestamp() = runBlocking {
+        val fixture = fixture(canNotify = false)
+        fixture.repository.active.value = listOf(oldEntry())
+        fixture.service.enableReturns()
+        fixture.service.reconcile()
+        val pendingId = checkNotNull(fixture.service.pendingReturnId())
+
+        val opened = fixture.service.openReturn(pendingId)
+        assertNotNull(opened)
+        val openedAttempt = fixture.repository.history.first { it.id == pendingId }
+        assertEquals(ReturnState.OPENED, openedAttempt.state)
+        assertEquals(now, openedAttempt.openedAt)
+
+        fixture.service.dismissReturn(pendingId)
+        val dismissedAttempt = fixture.repository.history.first { it.id == pendingId }
+        assertEquals(ReturnState.DISMISSED, dismissedAttempt.state)
+        assertEquals(now, dismissedAttempt.dismissedAt)
+    }
+
+    @Test
+    fun observeNotificationPermissionUpdatesSettingsPersistently() = runBlocking {
+        val fixture = fixture(canNotify = false)
+        assertEquals(NotificationPermissionObserved.UNKNOWN, fixture.repository.settings.notificationPermissionObserved)
+
+        fixture.service.observeNotificationPermission(NotificationPermissionObserved.GRANTED)
+        assertEquals(NotificationPermissionObserved.GRANTED, fixture.repository.settings.notificationPermissionObserved)
+
+        fixture.service.observeNotificationPermission(NotificationPermissionObserved.DENIED)
+        assertEquals(NotificationPermissionObserved.DENIED, fixture.repository.settings.notificationPermissionObserved)
+    }
+
+    @Test
+    fun cancelExternalReferencesCancelsNotificationsAndSchedulerCleanly() = runBlocking {
+        val fixture = fixture(canNotify = true)
+        fixture.service.cancelExternalReferences(listOf("ext-ret-1", "ext-ret-2"))
+
+        assertTrue("ext-ret-1" in fixture.notifications.cancelled)
+        assertTrue("ext-ret-2" in fixture.notifications.cancelled)
+        assertTrue(fixture.scheduler.cancelCalls > 0)
+    }
+
 
     private fun fixture(enabled: Boolean = true, canNotify: Boolean = true): Fixture {
         val repository = MemoryRepositories()
