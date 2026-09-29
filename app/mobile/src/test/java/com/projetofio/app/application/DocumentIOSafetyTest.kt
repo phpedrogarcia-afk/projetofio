@@ -93,4 +93,46 @@ class DocumentIOSafetyTest {
             // Success: fails closed without reading corrupt bytes
         }
     }
+
+    @Test
+    fun writeToStreamWritesEmptyDocumentSafely() {
+        val out = ByteArrayOutputStream()
+        writeToStream(out, "")
+        assertEquals(0, out.size())
+    }
+
+    @Test
+    fun writeToStreamPreservesVeryLargeDocumentWithoutTruncation() {
+        val large = buildString {
+            repeat(10_000) { append("Linha $it: o tempo não é inimigo; é o guardião do que importa. ☕ \n") }
+        }
+        val out = ByteArrayOutputStream()
+        writeToStream(out, large)
+
+        val written = out.toString(StandardCharsets.UTF_8.name())
+        assertEquals(large.length, written.length)
+        assertEquals(large, written)
+    }
+
+    @Test
+    fun readStreamSafelyReadsExactLimitWithoutExceedingMaxBytesPrematurely() {
+        val exactSize = 4096
+        val data = ByteArray(exactSize) { (it % 127).toByte() }
+        val input = ByteArrayInputStream(data)
+
+        val result = readStreamSafely(input, maxBytes = exactSize)
+        assertEquals(exactSize, result.size)
+        assertArrayEquals(data, result)
+    }
+
+    @Test
+    fun writeToStreamPreservesSpecialUnicodeAndSurrogatePairs() {
+        val specialPayload = "\uD83D\uDCA0 - símbolo astral com marcação \u200B zero-width e quebras \r\n"
+        val out = ByteArrayOutputStream()
+        writeToStream(out, specialPayload)
+
+        val written = out.toString(StandardCharsets.UTF_8.name())
+        assertEquals(specialPayload, written)
+    }
 }
+
