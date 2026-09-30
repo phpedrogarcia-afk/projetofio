@@ -112,4 +112,52 @@ class LexicalTokenizerTest {
         assertTrue("left truncation expected: $snippet", snippet.startsWith("…"))
         assertTrue("right truncation expected: $snippet", snippet.endsWith("…"))
     }
+
+    @Test
+    fun numbersAndAlphanumericsArePreservedInTokens() {
+        val original = "Fio 2026 modelo v1 e lote 42b"
+        val tokens = LexicalTokenizer.tokenize(original)
+        assertEquals(listOf("fio", "2026", "modelo", "v1", "e", "lote", "42b"), tokens.map { it.text })
+        assertTrue(LexicalTokenizer.containsQueryTokens(LexicalTokenizer.normalize(original), listOf("2026", "v1")))
+        assertTrue(LexicalTokenizer.containsQueryTokens(LexicalTokenizer.normalize(original), listOf("42b")))
+    }
+
+    @Test
+    fun containsQueryTokensRequiresStrictDocumentOrderAcrossMultipleTokens() {
+        val doc = LexicalTokenizer.normalize("primeiro segundo terceiro quarto")
+        assertTrue(LexicalTokenizer.containsQueryTokens(doc, listOf("primeiro", "terceiro")))
+        assertTrue(LexicalTokenizer.containsQueryTokens(doc, listOf("segundo", "quar")))
+        // Inverted order must reject
+        assertFalse(LexicalTokenizer.containsQueryTokens(doc, listOf("terceiro", "primeiro")))
+        assertFalse(LexicalTokenizer.containsQueryTokens(doc, listOf("quarto", "segundo")))
+    }
+
+    @Test
+    fun snippetAroundFallsBackToTruncatedOriginalWhenQueryTokensEmptyOrNotFound() {
+        val shortOriginal = "Pensamento breve e direto."
+        val emptyQuerySnippet = LexicalTokenizer.snippetAround(
+            shortOriginal,
+            LexicalTokenizer.normalize(shortOriginal),
+            emptyList(),
+        )
+        assertEquals("Pensamento breve e direto.", emptyQuerySnippet)
+
+        val notFoundSnippet = LexicalTokenizer.snippetAround(
+            shortOriginal,
+            LexicalTokenizer.normalize(shortOriginal),
+            listOf("palavrainexistente"),
+        )
+        assertEquals("Pensamento breve e direto.", notFoundSnippet)
+    }
+
+    @Test
+    fun snippetAroundHandlesAccentsAtBeginningOfTextWithoutDrift() {
+        val original = "Éramos três pessoas na varanda daquela casa antiga de campo."
+        val normalized = LexicalTokenizer.normalize(original)
+        val snippet = LexicalTokenizer.snippetAround(original, normalized, listOf("eramos"))
+
+        assertTrue("Snippet must preserve capitalized accented first word: $snippet", snippet.contains("Éramos"))
+        assertFalse("Snippet must not start with left ellipsis since it starts at offset 0", snippet.startsWith("…"))
+    }
 }
+
