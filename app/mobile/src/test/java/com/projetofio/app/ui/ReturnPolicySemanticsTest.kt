@@ -76,4 +76,43 @@ class ReturnPolicySemanticsTest {
             assertTrue("Expected label for $days days to start with 'A partir de '", label.startsWith("A partir de "))
         }
     }
+
+    @Test
+    fun timeOptionDescriptionWithEmptyOrBlankSublabelFallsBackToBaseLabel() {
+        val emptySublabel = timeOptionDescription("Algum dia", sublabel = "", selected = false)
+        val whitespaceSublabel = timeOptionDescription("Algum dia", sublabel = "   \t\n  ", selected = true)
+
+        assertEquals("Definir retorno: Algum dia", emptySublabel)
+        assertEquals("Definir retorno: Algum dia. Selecionado", whitespaceSublabel)
+    }
+
+    @Test
+    fun formatReturnPolicyLabelSupportsCustomDateFormatter() {
+        val testDate = LocalDate.of(2026, 12, 25)
+        val isoFormatted = formatReturnPolicyLabel(
+            ReturnPolicy.OnDate(testDate),
+            java.time.format.DateTimeFormatter.ISO_LOCAL_DATE,
+        )
+        assertEquals("2026-12-25", isoFormatted)
+    }
+
+    @Test
+    fun formatReturnPolicyLabelFormatsArbitraryInPeriodDays() {
+        assertEquals("A partir de 1 dias", formatReturnPolicyLabel(ReturnPolicy.InPeriod(1)))
+        assertEquals("A partir de 14 dias", formatReturnPolicyLabel(ReturnPolicy.InPeriod(14)))
+        assertEquals("A partir de 180 dias", formatReturnPolicyLabel(ReturnPolicy.InPeriod(180)))
+    }
+
+    @Test
+    fun datePickerUtcCalendarConversionPreservesExactLocalDateAcrossLeapAndYearBoundaries() {
+        val leapDate = LocalDate.of(2028, 2, 29)
+        val yearEndDate = LocalDate.of(2029, 12, 31)
+
+        val leapMillis = datePickerMillis(leapDate)
+        val yearEndMillis = datePickerMillis(yearEndDate)
+
+        assertEquals(leapDate, datePickerDate(leapMillis))
+        assertEquals(yearEndDate, datePickerDate(yearEndMillis))
+    }
 }
+
