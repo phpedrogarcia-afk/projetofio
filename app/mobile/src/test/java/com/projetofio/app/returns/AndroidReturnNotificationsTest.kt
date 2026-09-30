@@ -183,4 +183,56 @@ class AndroidReturnNotificationsTest {
         assertEquals(ListenableWorker.Result.failure(), resolveWorkerResult(isSuccess = false, runAttemptCount = 3))
         assertEquals(ListenableWorker.Result.failure(), resolveWorkerResult(isSuccess = false, runAttemptCount = 4))
     }
+
+    @Test
+    fun createChannelRegistersLowImportanceSilentChannelWithNotificationManager() {
+        val notifications = AndroidReturnNotifications(context)
+        notifications.createChannel()
+
+        val notificationManager = context.getSystemService(NotificationManager::class.java)
+        val channel = notificationManager.getNotificationChannel(AndroidReturnNotifications.CHANNEL_ID)
+        assertNotNull("Channel must be registered with NotificationManager", channel)
+        assertEquals(NotificationManager.IMPORTANCE_LOW, channel.importance)
+        assertFalse(channel.canShowBadge())
+        assertEquals(Notification.VISIBILITY_PRIVATE, channel.lockscreenVisibility)
+    }
+
+    @Test
+    fun notificationDisablesShowWhenToAvoidUrgencyPressure() {
+        val notifications = AndroidReturnNotifications(context)
+        val pendingIntent = PendingIntent.getActivity(
+            context,
+            0,
+            Intent(context, MainActivity::class.java),
+            PendingIntent.FLAG_IMMUTABLE,
+        )
+        val notification = notifications.buildReturnNotification(context, pendingIntent)
+
+        assertFalse("ShowWhen must be false to avoid urgency pressure", notification.extras.getBoolean(Notification.EXTRA_SHOW_WHEN, true))
+    }
+
+    @Test
+    fun postAndCancelWithEmptyReturnIdExecutesSafely() {
+        val app = RuntimeEnvironment.getApplication() as Application
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+
+        val notifications = AndroidReturnNotifications(context)
+        val emptyId = ""
+        val expectedNotificationId = notifications.returnNotificationId(emptyId)
+        assertEquals(0, expectedNotificationId)
+
+        notifications.post(emptyId)
+        val shadowManager = shadowOf(context.getSystemService(NotificationManager::class.java))
+        assertNotNull(shadowManager.getNotification(expectedNotificationId))
+
+        notifications.cancel(emptyId)
+        assertNull(shadowManager.getNotification(expectedNotificationId))
+    }
+
+    @Test
+    fun workSchedulerWorkNameAndTagAreStableContracts() {
+        assertEquals("fio-time-return-opportunity-v1", WorkManagerReturnScheduler.UNIQUE_WORK_NAME)
+        assertEquals("fio-time-return", WorkManagerReturnScheduler.WORK_TAG)
+    }
 }
+
