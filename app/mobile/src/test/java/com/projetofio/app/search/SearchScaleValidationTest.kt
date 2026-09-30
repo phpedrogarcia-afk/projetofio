@@ -127,4 +127,107 @@ class SearchScaleValidationTest {
         // Snippet preserves original accented word "astronômico"
         assertTrue("Snippet must preserve exact original accents: $firstSnippet", firstSnippet.contains("astronômico"))
     }
+
+    @Test
+    fun `largeDocumentContentScanningStaysRobustAndExtractsSnippetSafely`() = runBlocking {
+        // Construct a realistic large entry (e.g. 10KB text with target phrase near the middle)
+        val repeatedPreText = "Palavras de reflexão diária sobre o tempo e a memória. ".repeat(150)
+        val targetPhrase = "Uma frase específica sobre o rio e a correnteza silenciosa."
+        val repeatedPostText = " Mais pensamentos que continuam fluindo pela tarde. ".repeat(150)
+        val largeContent = repeatedPreText + targetPhrase + repeatedPostText
+
+        val baseInstant = Instant.parse("2026-03-01T12:00:00Z")
+        val largeEntry = Entry(
+            id = "large-entry-01",
+            createdAt = baseInstant,
+            originalCreatedAt = baseInstant,
+            originalTimeZone = "America/Sao_Paulo",
+            updatedAt = baseInstant,
+            source = EntrySource.NATIVE,
+            content = largeContent,
+            contentFormat = ContentFormat.PLAIN_TEXT,
+            returnMode = ReturnMode.ELIGIBLE,
+        )
+
+        val service = LocalSearchService(repository = ScaleSearchRepository(listOf(largeEntry)))
+        val result = service.search(SearchQuery(terms = "correnteza silenciosa"))
+
+        assertEquals(1, result.hits.size)
+        val snippet = result.hits[0].matchedSnippet
+        assertTrue("Snippet must contain target words: $snippet", snippet.contains("correnteza silenciosa"))
+        assertTrue("Snippet should be bounded around the target: length=${snippet.length}", snippet.length <= 200)
+    }
+
+    @Test
+    fun `searchWithUnicodeSpecialCharactersAndEmojiScalesSafely`() = runBlocking {
+        val baseInstant = Instant.parse("2026-03-01T12:00:00Z")
+        val emojiEntries = listOf(
+            "Café quente ☕ pela manhã observando o amanhecer 🌿",
+            "Constelação estelar 🌌 brilhando intensamente sobre a colina ✨",
+            "Anotação secreta 🔒 sobre planos futuros e metas 🎯",
+        ).mapIndexed { idx, text ->
+            Entry(
+                id = "emoji-entry-$idx",
+                createdAt = baseInstant.plusSeconds(idx * 3600L),
+                originalCreatedAt = baseInstant.plusSeconds(idx * 3600L),
+                originalTimeZone = "UTC",
+                updatedAt = baseInstant.plusSeconds(idx * 3600L),
+                source = EntrySource.NATIVE,
+                content = text,
+                contentFormat = ContentFormat.PLAIN_TEXT,
+                returnMode = ReturnMode.ELIGIBLE,
+            )
+        }
+
+        val service = LocalSearchService(repository = ScaleSearchRepository(emojiEntries))
+        val resultCoffee = service.search(SearchQuery(terms = "cafe quente"))
+        assertEquals(1, resultCoffee.hits.size)
+        assertTrue(resultCoffee.hits[0].matchedSnippet.contains("☕"))
+
+        val resultStars = service.search(SearchQuery(terms = "constelacao"))
+        assertEquals(1, resultStars.hits.size)
+        assertTrue(resultStars.hits[0].matchedSnippet.contains("🌌"))
+    }
+
+    @Test
+    fun `searchQueryEnforcesNonBlankTermsAndMaxResultsCapBounds`() {
+        // Invariant: Search terms must never be blank (prevents unbounded whole-corpus dump queries)
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            SearchQuery(terms = "")
+        }
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            SearchQuery(terms = "   \t\n  ")
+        }
+
+        // maxResults bounds: 1..200
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            SearchQuery(terms = "valido", maxResults = 0)
+        }
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            SearchQuery(terms = "valido", maxResults = SearchQuery.MAX_SEARCH_RESULTS_CAP + 1)
+        }
+
+        // Exact bounds must succeed
+        val minCapQuery = SearchQuery(terms = "valido", maxResults = 1)
+        val maxCapQuery = SearchQuery(terms = "valido", maxResults = SearchQuery.MAX_SEARCH_RESULTS_CAP)
+        assertEquals(1, minCapQuery.maxResults)
+        assertEquals(200, maxCapQuery.maxResults)
+    }
+
+
+    @Test
+    fun `repeatedIdenticalSearchesAtScaleProduceDeterministicResults`() = runBlocking {
+        val corpus = generateCorpus(300)
+        val service = LocalSearchService(repository = ScaleSearchRepository(corpus))
+
+        val query = SearchQuery(terms = "praia horizonte", maxResults = 10)
+        val run1 = service.search(query)
+        val run2 = service.search(query)
+
+        assertEquals(run1.hits.size, run2.hits.size)
+        assertEquals(run1.hits.map { it.entry.id }, run2.hits.map { it.entry.id })
+        assertEquals(run1.hits.map { it.matchedSnippet }, run2.hits.map { it.matchedSnippet })
+        assertEquals(run1.sealedCount, run2.sealedCount)
+    }
 }
+
