@@ -230,4 +230,73 @@ class LocalSearchServiceTest {
         assertEquals("e1", result.hits[0].entry.id)
         assertEquals(0, result.sealedCount)
     }
+
+    @Test
+    fun lastReturnedAtSelectsMostRecentOpenedDate() = runBlocking {
+        val entryId = "e1"
+        fake.entries = listOf(entry(entryId, "Leitura atenta do diário"))
+        val earlierOpened = Instant.parse("2026-03-01T10:00:00Z")
+        val laterOpened = Instant.parse("2026-05-15T14:30:00Z")
+        fake.history = listOf(
+            returned(entryId, ReturnState.OPENED, openedAt = earlierOpened),
+            returned(entryId, ReturnState.OPENED, openedAt = laterOpened),
+            returned(entryId, ReturnState.DISMISSED), // Not opened
+        )
+
+        val result = service.search(SearchQuery(terms = "diario"))
+        assertEquals(1, result.hits.size)
+        assertEquals(2, result.hits[0].returnedCount)
+        assertEquals(laterOpened, result.hits[0].lastReturnedAt)
+    }
+
+    @Test
+    fun sealedCountOnlyIncrementsWhenSealedEntryMatchesQuery() = runBlocking {
+        fake.sealedIds = setOf("e2", "e3")
+        fake.entries = listOf(
+            entry("e1", "Livro lido na biblioteca"),
+            entry("e2", "Livro confidencial selado"),
+            entry("e3", "Música instrumental clássica selada"),
+        )
+
+        val result = service.search(SearchQuery(terms = "livro"))
+        assertEquals(1, result.hits.size)
+        assertEquals("e1", result.hits[0].entry.id)
+        // e2 matches query -> counts. e3 does NOT match query -> must NOT increment sealedCount
+        assertEquals(1, result.sealedCount)
+    }
+
+    @Test
+    fun closedTimeIntervalFilterRestrictsHitsWithinBounds() = runBlocking {
+        val jan10 = Instant.parse("2026-01-10T12:00:00Z")
+        val jan20 = Instant.parse("2026-01-20T12:00:00Z")
+        val jan30 = Instant.parse("2026-01-30T12:00:00Z")
+
+        fake.entries = listOf(
+            entry("e1", "Nota de janeiro").copy(originalCreatedAt = jan10),
+            entry("e2", "Nota de janeiro").copy(originalCreatedAt = jan20),
+            entry("e3", "Nota de janeiro").copy(originalCreatedAt = jan30),
+        )
+
+        val result = service.search(SearchQuery(
+            terms = "janeiro",
+            time = com.projetofio.app.domain.SearchTimeFilter(
+                after = Instant.parse("2026-01-15T00:00:00Z"),
+                before = Instant.parse("2026-01-25T00:00:00Z"),
+            ),
+        ))
+
+        assertEquals(1, result.hits.size)
+        assertEquals("e2", result.hits[0].entry.id)
+    }
+
+    @Test
+    fun defaultServiceConstructorHasDefaultFalseSealedPredicate() = runBlocking {
+        val defaultService = LocalSearchService(fake)
+        fake.entries = listOf(entry("e1", "Busca com serviço padrão"))
+
+        val result = defaultService.search(SearchQuery(terms = "padrao"))
+        assertEquals(1, result.hits.size)
+        assertEquals(0, result.sealedCount)
+    }
 }
+
