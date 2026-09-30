@@ -215,4 +215,70 @@ class HybridSearchServiceTest {
             assertEquals(0, service.search(SearchQuery(terms = "café")).hits.size)
         }
     }
+
+    @Test
+    fun fakeEmbeddingProviderGeneratesUnitNormalizedVectorsWithConfiguredDimension() {
+        val provider = FakeEmbeddingProvider(dimension = 64)
+        assertEquals("fake:deterministic:64", provider.provenance)
+
+        val vectors = provider.embed(listOf("primeiro texto", "segundo texto"))
+        assertEquals(2, vectors.size)
+        assertEquals(64, vectors[0].size)
+        assertEquals(64, vectors[1].size)
+
+        for (vec in vectors) {
+            var sumSq = 0.0
+            for (v in vec) { sumSq += (v * v).toDouble() }
+            val norm = kotlin.math.sqrt(sumSq)
+            assertTrue("Vector must be unit-normalized (~1.0), was $norm", kotlin.math.abs(1.0 - norm) < 1e-3)
+        }
+
+        // Deterministic caching check: same text gives identical array
+        val sameText = provider.embed(listOf("primeiro texto")).first()
+        assertTrue("Provider must return cached vector for identical text", vectors[0].contentEquals(sameText))
+    }
+
+    @Test
+    fun reciprocalRankFusionHandlesEmptyArmsGracefully() {
+        val e1 = entry("e1", "primeiro")
+        val e2 = entry("e2", "segundo")
+
+        // Both empty
+        val bothEmpty = SemanticSearchPrototype.reciprocalRankFusion(emptyList(), emptyList())
+        assertTrue(bothEmpty.isEmpty())
+
+        // Vector empty -> preserves lexical order
+        val vecEmpty = SemanticSearchPrototype.reciprocalRankFusion(listOf(e1, e2), emptyList())
+        assertEquals(listOf("e1", "e2"), vecEmpty.map { it.id })
+
+        // Lexical empty -> preserves vector order
+        val lexEmpty = SemanticSearchPrototype.reciprocalRankFusion(emptyList(), listOf(e2, e1))
+        assertEquals(listOf("e2", "e1"), lexEmpty.map { it.id })
+    }
+
+    @Test
+    fun hybridSearchServiceHonorsMaxResultsLimit() = runBlocking {
+        val entries = (1..10).map { i -> entry("e$i", "café número $i da manhã") }
+        val repo = FakeSearchRepository(entries = entries)
+        val service = HybridSearchService(repo, FakeEmbeddingProvider(), LocalSearchService(repo))
+
+        val result = service.search(SearchQuery(terms = "café", maxResults = 3))
+        assertEquals(3, result.hits.size)
+        assertEquals(3, result.totalMatched)
+    }
+
+    @Test
+    fun expiredEphemeralEntriesAreExcludedFromBothLexicalAndVectorArms() = runBlocking {
+        val pastExpiry = now.minusSeconds(3600)
+        val expiredEntry = entry("e1", "café efêmero expirado").copy(expiresAt = pastExpiry)
+        val activeEntry = entry("e2", "café regular ativo")
+        val repo = FakeSearchRepository(entries = listOf(expiredEntry, activeEntry))
+        val service = HybridSearchService(repo, FakeEmbeddingProvider(), LocalSearchService(repo))
+
+        val result = service.search(SearchQuery(terms = "café"))
+        assertEquals(1, result.hits.size)
+        assertEquals("e2", result.hits.first().entry.id)
+        assertEquals(0, result.sealedCount)
+    }
 }
+
