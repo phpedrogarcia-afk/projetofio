@@ -79,4 +79,33 @@ class SearchSemanticsTest {
         assertEquals("Buscar por sonhos", searchSuggestionClickLabel("sonhos"))
         assertEquals("Buscar por memórias", searchSuggestionClickLabel("memórias"))
     }
+
+    @Test
+    fun searchSealedCountSummaryHandlesZeroAndLargeCounts() {
+        assertEquals("0 notas seladas permaneceram ocultas.", searchSealedCountSummary(0))
+        assertEquals("100 notas seladas permaneceram ocultas.", searchSealedCountSummary(100))
+    }
+
+    @Test
+    fun searchReturnedCountLabelHandlesZeroAndLargeCounts() {
+        assertEquals("Já voltou 0 vezes", searchReturnedCountLabel(0))
+        assertEquals("Já voltou 10 vezes", searchReturnedCountLabel(10))
+    }
+
+    @Test
+    fun searchHitRowDescriptionPreservesExactPunctuationAndLineBreaks() {
+        val description = searchHitRowDescription(
+            day = "Ontem, 23:59",
+            snippet = "pensamento com\nquebra de linha e vírgula, ponto.",
+            returnedCount = 0,
+        )
+        assertEquals("Ontem, 23:59. pensamento com\nquebra de linha e vírgula, ponto.", description)
+    }
+
+    @Test
+    fun searchSuggestionClickLabelPreservesAccentedWordsAndSymbols() {
+        assertEquals("Buscar por gratidão", searchSuggestionClickLabel("gratidão"))
+        assertEquals("Buscar por ideias & reflexões", searchSuggestionClickLabel("ideias & reflexões"))
+    }
 }
+
