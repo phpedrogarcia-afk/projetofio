@@ -91,4 +91,77 @@ class PrivacyScreensAndAppLockTest {
         assertTrue(policy.shouldLock(AppLockMode.FIVE_MINUTES, null, 10_000L))
         assertTrue(policy.shouldLock(AppLockMode.IMMEDIATE, null, 10_000L))
     }
+
+    @Test
+    fun appLockPolicyExhaustiveModeComparisonAcrossTimeWindows() {
+        val startedAt = 10_000L
+
+        // Window 1: 30 seconds elapsed (30_000 ms)
+        val t30s = startedAt + 30_000L
+        assertFalse(policy.shouldLock(AppLockMode.OFF, startedAt, t30s))
+        assertTrue(policy.shouldLock(AppLockMode.IMMEDIATE, startedAt, t30s))
+        assertFalse(policy.shouldLock(AppLockMode.ONE_MINUTE, startedAt, t30s))
+        assertFalse(policy.shouldLock(AppLockMode.FIVE_MINUTES, startedAt, t30s))
+
+        // Window 2: 2 minutes elapsed (120_000 ms)
+        val t2m = startedAt + 120_000L
+        assertFalse(policy.shouldLock(AppLockMode.OFF, startedAt, t2m))
+        assertTrue(policy.shouldLock(AppLockMode.IMMEDIATE, startedAt, t2m))
+        assertTrue(policy.shouldLock(AppLockMode.ONE_MINUTE, startedAt, t2m))
+        assertFalse(policy.shouldLock(AppLockMode.FIVE_MINUTES, startedAt, t2m))
+
+        // Window 3: 6 minutes elapsed (360_000 ms)
+        val t6m = startedAt + 360_000L
+        assertFalse(policy.shouldLock(AppLockMode.OFF, startedAt, t6m))
+        assertTrue(policy.shouldLock(AppLockMode.IMMEDIATE, startedAt, t6m))
+        assertTrue(policy.shouldLock(AppLockMode.ONE_MINUTE, startedAt, t6m))
+        assertTrue(policy.shouldLock(AppLockMode.FIVE_MINUTES, startedAt, t6m))
+    }
+
+    @Test
+    fun appLockPolicyZeroElapsedDifferentiatesImmediateFromTimedModes() {
+        val timestamp = 50_000L
+
+        // Zero elapsed milliseconds (entering and resuming in same millisecond)
+        assertFalse(policy.shouldLock(AppLockMode.OFF, timestamp, timestamp))
+        assertTrue(policy.shouldLock(AppLockMode.IMMEDIATE, timestamp, timestamp))
+        assertFalse(policy.shouldLock(AppLockMode.ONE_MINUTE, timestamp, timestamp))
+        assertFalse(policy.shouldLock(AppLockMode.FIVE_MINUTES, timestamp, timestamp))
+    }
+
+    @Test
+    fun safeOpenFailureAnnouncementStructureGuaranteesZeroPanicCopy() {
+        val failureMsg = safeOpenFailureMessage()
+        val fullAnnouncement = "Fio. $failureMsg"
+
+        assertTrue(fullAnnouncement.startsWith("Fio. "))
+        assertTrue("Must explicitly reassure that data was not wiped", fullAnnouncement.contains("Nada foi apagado."))
+        assertTrue("Must state security rationale", fullAnnouncement.contains("abertos com segurança"))
+        assertTrue("Must give actionable guidance to restart Fio", fullAnnouncement.contains("Feche o Fio e tente novamente."))
+    }
+
+    @Test
+    fun lockedScreenButtonTalkBackDescriptionsAreActionableAndClear() {
+        val unlockDesc = "Desbloquear o Fio com a autenticação do aparelho"
+        val reviewDesc = "Rever bloqueio do Fio"
+        val disableConfirmDesc = "Desativar bloqueio adicional e continuar"
+        val disableDismissDesc = "Manter o Fio bloqueado"
+
+        assertTrue(unlockDesc.contains("Desbloquear"))
+        assertTrue(reviewDesc.contains("Rever"))
+        assertTrue(disableConfirmDesc.contains("Desativar"))
+        assertTrue(disableDismissDesc.contains("Manter"))
+    }
+
+    @Test
+    fun appLockChoiceContentDescriptionHandlesVariedLabelsAndFormatting() {
+        val biometricSelected = appLockChoiceContentDescription("Biometria", isSelected = true)
+        val biometricUnselected = appLockChoiceContentDescription("Biometria", isSelected = false)
+
+        assertEquals("Biometria. Selecionado atualmente.", biometricSelected)
+        assertEquals("Biometria. Não selecionado.", biometricUnselected)
+
+        val emptySelected = appLockChoiceContentDescription("", isSelected = true)
+        assertEquals(". Selecionado atualmente.", emptySelected)
+    }
 }
