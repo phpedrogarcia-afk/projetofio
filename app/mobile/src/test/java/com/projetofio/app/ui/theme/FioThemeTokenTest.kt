@@ -115,4 +115,49 @@ class FioThemeTokenTest {
         assertEquals(blackWhiteRatio, whiteBlackRatio, 0.001)
         assertEquals(1.0, selfRatio, 0.001)
     }
+
+    @Test
+    fun legacyTokenAliasesRemainStrictlyIdenticalToExpandedTokens() {
+        assertEquals(LightPrimary, Sage)
+        assertEquals(DarkPrimary, SageDark)
+        assertEquals(LightBackground, WarmPaper)
+        assertEquals(DarkBackground, WarmPaperDark)
+        assertEquals(LightOnBackground, Charcoal)
+        assertEquals(LightOnPrimary, SoftIvory)
+    }
+
+    @Test
+    fun errorAndSuccessTokenContrastsMeetWcagThresholds() {
+        val lightErrorRatio = ColorContrast.contrastRatio(LightError, LightBackground)
+        val lightOnErrorRatio = ColorContrast.contrastRatio(LightOnError, LightError)
+        val darkOnErrorRatio = ColorContrast.contrastRatio(DarkOnError, DarkError)
+        val cosmicOnErrorRatio = ColorContrast.contrastRatio(CosmicOnError, CosmicError)
+
+        org.junit.Assert.assertTrue("LightError on LightBackground ratio $lightErrorRatio must be >= 3.0", lightErrorRatio >= 3.0)
+        org.junit.Assert.assertTrue("LightOnError on LightError ratio $lightOnErrorRatio must be >= 4.5", lightOnErrorRatio >= 4.5)
+        org.junit.Assert.assertTrue("DarkOnError on DarkError ratio $darkOnErrorRatio must be >= 4.5", darkOnErrorRatio >= 4.5)
+        org.junit.Assert.assertTrue("CosmicOnError on CosmicError ratio $cosmicOnErrorRatio must be >= 4.5", cosmicOnErrorRatio >= 4.5)
+    }
+
+    @Test
+    fun serenoSecondaryPaperAndSurfaceTonesExceedWcagThresholds() {
+        val elevatedPaperRatio = ColorContrast.contrastRatio(SerenoPaperCreamElevated, SerenoOliveDarkDeep)
+        val dimPaperRatio = ColorContrast.contrastRatio(SerenoPaperCreamDim, SerenoEspressoDeep)
+        val mutedSageRatio = ColorContrast.contrastRatio(SerenoMutedSage, SerenoEspressoDeep)
+
+        org.junit.Assert.assertTrue("SerenoPaperCreamElevated on SerenoOliveDarkDeep ratio $elevatedPaperRatio must be >= 4.5", elevatedPaperRatio >= 4.5)
+        org.junit.Assert.assertTrue("SerenoPaperCreamDim on SerenoEspressoDeep ratio $dimPaperRatio must be >= 4.5", dimPaperRatio >= 4.5)
+        org.junit.Assert.assertTrue("SerenoMutedSage on SerenoEspressoDeep ratio $mutedSageRatio must be >= 4.5", mutedSageRatio >= 4.5)
+    }
+
+    @Test
+    fun cosmicSecondaryGoldTonesExceedWcagThresholds() {
+        val goldSoftRatio = ColorContrast.contrastRatio(CosmicGoldSoft, CosmicBackground)
+        val onSecondaryRatio = ColorContrast.contrastRatio(CosmicOnSecondary, CosmicSecondary)
+        val tertiaryRatio = ColorContrast.contrastRatio(CosmicTertiary, CosmicBackground)
+
+        org.junit.Assert.assertTrue("CosmicGoldSoft on CosmicBackground ratio $goldSoftRatio must be >= 4.5", goldSoftRatio >= 4.5)
+        org.junit.Assert.assertTrue("CosmicOnSecondary on CosmicSecondary ratio $onSecondaryRatio must be >= 4.5", onSecondaryRatio >= 4.5)
+        org.junit.Assert.assertTrue("CosmicTertiary on CosmicBackground ratio $tertiaryRatio must be >= 4.5", tertiaryRatio >= 4.5)
+    }
 }
