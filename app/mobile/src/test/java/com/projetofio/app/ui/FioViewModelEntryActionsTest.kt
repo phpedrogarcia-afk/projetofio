@@ -306,6 +306,97 @@ class FioViewModelEntryActionsTest {
         assertNull(vm.state.value.recoverableError)
     }
 
+    @Test
+    fun addObservationOnLockedEntryFailsClosed() {
+        val repo = FakeEntryActionRepository()
+        val entry = sampleEntry(lockedUntil = clock.instant().plusSeconds(86400))
+        repo.seed(listOf(entry))
+        val vm = createViewModel(repo)
+        ShadowLooper.idleMainLooper()
+
+        vm.addObservation(entry.id, "Tentativa de observação em nota trancada")
+        ShadowLooper.idleMainLooper()
+
+        assertNotNull(vm.state.value.recoverableError)
+        assertTrue(repo.observations[entry.id].isNullOrEmpty())
+    }
+
+    @Test
+    fun addObservationOnDeletedEntryFailsClosed() {
+        val repo = FakeEntryActionRepository()
+        val entry = sampleEntry()
+        repo.seed(listOf(entry))
+        val vm = createViewModel(repo)
+        ShadowLooper.idleMainLooper()
+
+        vm.deleteEntry(entry.id)
+        ShadowLooper.idleMainLooper()
+
+        vm.addObservation(entry.id, "Tentativa de observação em nota na lixeira")
+        ShadowLooper.idleMainLooper()
+
+        assertNotNull(vm.state.value.recoverableError)
+        assertTrue(repo.observations[entry.id].isNullOrEmpty())
+    }
+
+    @Test
+    fun permanentlyDeletePurgesAssociatedObservations() {
+        val repo = FakeEntryActionRepository()
+        val entry = sampleEntry()
+        repo.seed(listOf(entry))
+        val vm = createViewModel(repo, m2EngineeringEnabled = true)
+        ShadowLooper.idleMainLooper()
+
+        vm.addObservation(entry.id, "Observação preliminar")
+        ShadowLooper.idleMainLooper()
+        assertEquals(1, repo.observations[entry.id]?.size)
+
+        vm.permanentlyDelete(entry.id)
+        ShadowLooper.idleMainLooper()
+
+        assertNull(repo.findEntrySync(entry.id))
+        assertNull(repo.observations[entry.id])
+        assertTrue(repo.reconcileCalled)
+    }
+
+    @Test
+    fun toggleFavoritePreservesPinnedAndLockState() {
+        val lockTarget = clock.instant().plusSeconds(3600)
+        val repo = FakeEntryActionRepository()
+        val entry = sampleEntry(isFavorite = false, isPinned = true, lockedUntil = lockTarget)
+        repo.seed(listOf(entry))
+        val vm = createViewModel(repo)
+        ShadowLooper.idleMainLooper()
+
+        vm.toggleFavorite(entry.id, current = false)
+        ShadowLooper.idleMainLooper()
+
+        val updated = repo.findEntrySync(entry.id)
+        assertNotNull(updated)
+        assertTrue(updated!!.isFavorite)
+        assertTrue(updated.isPinned)
+        assertEquals(lockTarget, updated.lockedUntil)
+    }
+
+    @Test
+    fun togglePinnedPreservesFavoriteAndLockState() {
+        val lockTarget = clock.instant().plusSeconds(3600)
+        val repo = FakeEntryActionRepository()
+        val entry = sampleEntry(isFavorite = true, isPinned = false, lockedUntil = lockTarget)
+        repo.seed(listOf(entry))
+        val vm = createViewModel(repo)
+        ShadowLooper.idleMainLooper()
+
+        vm.togglePinned(entry.id, current = false)
+        ShadowLooper.idleMainLooper()
+
+        val updated = repo.findEntrySync(entry.id)
+        assertNotNull(updated)
+        assertTrue(updated!!.isPinned)
+        assertTrue(updated.isFavorite)
+        assertEquals(lockTarget, updated.lockedUntil)
+    }
+
     private fun createViewModel(
         repo: FakeEntryActionRepository,
         m2EngineeringEnabled: Boolean = false,
