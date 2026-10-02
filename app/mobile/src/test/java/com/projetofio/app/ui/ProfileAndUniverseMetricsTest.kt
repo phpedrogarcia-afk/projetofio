@@ -1,6 +1,7 @@
 package com.projetofio.app.ui
 
 import com.projetofio.app.domain.Entry
+import com.projetofio.app.ui.profile.ProfileMetrics
 import com.projetofio.app.ui.profile.calculateProfileMetrics
 import com.projetofio.app.ui.profile.profileAvatarDescription
 import com.projetofio.app.ui.profile.profileEditButtonDescription
@@ -13,6 +14,7 @@ import com.projetofio.app.ui.profile.profileTotalEntriesDescription
 import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -152,5 +154,74 @@ class ProfileAndUniverseMetricsTest {
 
         assertEquals("Dispensar introdução e continuar", onboardingDismissButtonDescription(isNewProfile = true))
         assertEquals("Cancelar alterações", onboardingDismissButtonDescription(isNewProfile = false))
+    }
+
+    @Test
+    fun `profile metrics data class contract satisfies value equality and copy semantics`() {
+        val m1 = ProfileMetrics(totalEntries = 10, pinnedCount = 2, favoriteCount = 3, lockedCount = 1, ephemeralCount = 4)
+        val m2 = ProfileMetrics(totalEntries = 10, pinnedCount = 2, favoriteCount = 3, lockedCount = 1, ephemeralCount = 4)
+        val m3 = m1.copy(totalEntries = 11)
+
+        assertEquals(m1, m2)
+        assertEquals(m1.hashCode(), m2.hashCode())
+        assertNotEquals(m1, m3)
+
+        // Destructuring declaration test
+        val (total, pinned, favorite, locked, ephemeral) = m1
+        assertEquals(10, total)
+        assertEquals(2, pinned)
+        assertEquals(3, favorite)
+        assertEquals(1, locked)
+        assertEquals(4, ephemeral)
+    }
+
+    @Test
+    fun `calculateProfileMetrics handles precise temporal boundary conditions`() {
+        // Entry with lock expiring in the future vs now
+        val lockedFuture = sampleEntry("l1", lockedUntil = now.plusMillis(1))
+        val lockedPast = sampleEntry("l2", lockedUntil = now) // now.isBefore(lockedUntil) is false
+
+        // Entry with ephemeral expiry
+        val ephemeralFuture = sampleEntry("e1", expiresAt = now.plusMillis(1))
+        val ephemeralPast = sampleEntry("e2", expiresAt = now.minusMillis(1)) // now.isAfter(expiresAt) is true
+
+        // Entry with multiple flags: pinned, favorite and active locked
+        val multiFlag = sampleEntry(
+            "m1",
+            isPinned = true,
+            isFavorite = true,
+            lockedUntil = now.plusSeconds(3600),
+        )
+
+        val metrics = calculateProfileMetrics(listOf(lockedFuture, lockedPast, ephemeralFuture, ephemeralPast, multiFlag), now)
+
+        assertEquals(5, metrics.totalEntries)
+        assertEquals(1, metrics.pinnedCount)
+        assertEquals(1, metrics.favoriteCount)
+        assertEquals(2, metrics.lockedCount) // lockedFuture and multiFlag
+        assertEquals(1, metrics.ephemeralCount) // ephemeralFuture only
+    }
+
+    @Test
+    fun `profile semantic descriptions format zero and large numbers consistently`() {
+        assertEquals("Total de fios guardados: 0", profileTotalEntriesDescription(0))
+        assertEquals("Memórias fixadas no topo: 0", profilePinnedEntriesDescription(0))
+        assertEquals("Memórias favoritas: 0", profileFavoriteEntriesDescription(0))
+        assertEquals("Memórias lacradas no tempo: 0", profileLockedEntriesDescription(0))
+        assertEquals("Notas efêmeras ativas: 0", profileEphemeralEntriesDescription(0))
+
+        assertEquals("Total de fios guardados: 1000", profileTotalEntriesDescription(1000))
+        assertEquals("Memórias fixadas no topo: 50", profilePinnedEntriesDescription(50))
+    }
+
+    @Test
+    fun `profileAvatarDescription handles whitespace only and null names gracefully`() {
+        // Blank names or unconfigured profile fallback to "Você"
+        assertEquals("Selo pessoal de Você", profileAvatarDescription(isConfigured = false, fullName = "   "))
+        assertEquals("Selo pessoal de Você", profileAvatarDescription(isConfigured = true, fullName = " \t\n "))
+        assertEquals("Selo pessoal de Você", profileAvatarDescription(isConfigured = true, fullName = null))
+
+        // Legitimate name formatting
+        assertEquals("Selo pessoal de Guimarães Rosa", profileAvatarDescription(isConfigured = true, fullName = "Guimarães Rosa"))
     }
 }
