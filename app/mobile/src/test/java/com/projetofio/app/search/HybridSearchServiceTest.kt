@@ -16,6 +16,7 @@ import com.projetofio.app.domain.SearchTimeFilter
 import com.projetofio.app.domain.SealedSearchBehavior
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
@@ -279,6 +280,97 @@ class HybridSearchServiceTest {
         assertEquals(1, result.hits.size)
         assertEquals("e2", result.hits.first().entry.id)
         assertEquals(0, result.sealedCount)
+    }
+
+    @Test
+    fun returnedFilterNeverReturnedExcludesEverReturnedEntries() = runBlocking {
+        val repo = FakeSearchRepository(
+            entries = listOf(
+                entry("e1", "café da manhã"),
+                entry("e2", "café da tarde"),
+            ),
+            history = listOf(returnAttempt("r1", "e1", now.minusSeconds(3600))),
+        )
+        val service = HybridSearchService(repo, FakeEmbeddingProvider(), LocalSearchService(repo))
+        val result = service.search(SearchQuery(
+            terms = "café",
+            returned = ReturnedFilter.NEVER_RETURNED,
+        ))
+        assertEquals(1, result.hits.size)
+        assertEquals("e2", result.hits.first().entry.id)
+        assertEquals(0, result.hits.first().returnedCount)
+        assertNull(result.hits.first().lastReturnedAt)
+    }
+
+    @Test
+    fun timeFilterBeforeConstraintFiltersOriginalCreatedAt() = runBlocking {
+        val old = entry("old", "café de ontem").copy(originalCreatedAt = now.minusSeconds(7_200))
+        val recent = entry("recent", "café de hoje").copy(originalCreatedAt = now.minusSeconds(600))
+        val repo = FakeSearchRepository(entries = listOf(old, recent))
+        val service = HybridSearchService(repo, FakeEmbeddingProvider(), LocalSearchService(repo))
+
+        val result = service.search(SearchQuery(
+            terms = "café",
+            time = SearchTimeFilter(before = now.minusSeconds(3600)),
+        ))
+        assertEquals(1, result.hits.size)
+        assertEquals("old", result.hits.first().entry.id)
+    }
+
+    @Test
+    fun reciprocalRankFusionDeduplicatesIdenticalEntriesAcrossArms() {
+        val e1 = entry("e1", "texto 1")
+        val e2 = entry("e2", "texto 2")
+        val e3 = entry("e3", "texto 3")
+
+        val lex = listOf(e1, e2)
+        val vec = listOf(e2, e3, e1)
+
+        val fused = SemanticSearchPrototype.reciprocalRankFusion(lex, vec)
+
+        assertEquals(3, fused.size)
+        val uniqueIds = fused.map { it.id }.toSet()
+        assertEquals(setOf("e1", "e2", "e3"), uniqueIds)
+    }
+
+    @Test
+    fun emptyRepositoryReturnsZeroHitsAndZeroMatchedCleanly() = runBlocking {
+        val repo = FakeSearchRepository(entries = emptyList())
+        val service = HybridSearchService(repo, FakeEmbeddingProvider(), LocalSearchService(repo))
+
+        val result = service.search(SearchQuery(terms = "inexistente"))
+
+        assertTrue(result.hits.isEmpty())
+        assertEquals(0, result.totalMatched)
+        assertEquals(0, result.sealedCount)
+        assertTrue(result.elapsedMillis >= 0L)
+    }
+
+    @Test
+    fun lockedEntriesStayInvisibleToSearchUntilLockExpires() = runBlocking {
+        val futureLock = Instant.now().plusSeconds(86_400)
+        val lockedEntry = entry("locked", "café guardado e trancado").copy(lockedUntil = futureLock)
+        val regularEntry = entry("regular", "café aberto para leitura")
+        val repo = FakeSearchRepository(entries = listOf(lockedEntry, regularEntry))
+        val service = HybridSearchService(repo, FakeEmbeddingProvider(), LocalSearchService(repo))
+
+        // In COUNT_ONLY mode, locked entry contributes to sealedCount and is absent from hits
+        val countOnlyResult = service.search(
+            SearchQuery(terms = "café"),
+            SearchExecutionSettings(sealedBehavior = SealedSearchBehavior.COUNT_ONLY),
+        )
+        assertEquals(1, countOnlyResult.hits.size)
+        assertEquals("regular", countOnlyResult.hits.first().entry.id)
+        assertEquals(1, countOnlyResult.sealedCount)
+
+        // In HIDDEN mode, locked entry produces 0 sealedCount and is absent from hits
+        val hiddenResult = service.search(
+            SearchQuery(terms = "café"),
+            SearchExecutionSettings(sealedBehavior = SealedSearchBehavior.HIDDEN),
+        )
+        assertEquals(1, hiddenResult.hits.size)
+        assertEquals("regular", hiddenResult.hits.first().entry.id)
+        assertEquals(0, hiddenResult.sealedCount)
     }
 }
 
