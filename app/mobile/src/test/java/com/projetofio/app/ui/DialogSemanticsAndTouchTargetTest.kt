@@ -305,5 +305,66 @@ class DialogSemanticsAndTouchTargetTest {
         // 23:00 to 23:59 (end of day boundary)
         assertEquals("sem avisos das 23h00 às 23h59", formatQuietHoursSentence(startMinute = 1380, endMinute = 1439))
     }
+
+    @Test
+    fun quietHoursSentenceOvernightWraparoundAndSingleDigitMinutes() {
+        // Spanning midnight: 22:00 to 07:00
+        assertEquals("sem avisos das 22h00 às 7h00", formatQuietHoursSentence(startMinute = 1320, endMinute = 420))
+        // Midnight boundary: 23:59 to 00:01
+        assertEquals("sem avisos das 23h59 às 0h01", formatQuietHoursSentence(startMinute = 1439, endMinute = 1))
+        // 1440 wraparound to 0h00
+        assertEquals("sem avisos das 0h00 às 1h00", formatQuietHoursSentence(startMinute = 1440, endMinute = 60))
+    }
+
+    @Test
+    fun ephemeralRemoveDescriptionExplicitlyAffirmsPermanenceInvariant() {
+        // Invariant I-13: Removing ephemeral expiry preserves the note permanently
+        val removeDesc = ephemeralRemoveDescription()
+        assertEquals("Remover validade efêmera e tornar nota permanente", removeDesc)
+        assertTrue(removeDesc.contains("tornar nota permanente"))
+    }
+
+    @Test
+    fun onboardingButtonDescriptionsAreDistinctActionableAndNonEmpty() {
+        val submitNew = onboardingSubmitButtonDescription(isNewProfile = true)
+        val submitEdit = onboardingSubmitButtonDescription(isNewProfile = false)
+        val dismissNew = onboardingDismissButtonDescription(isNewProfile = true)
+        val dismissEdit = onboardingDismissButtonDescription(isNewProfile = false)
+
+        val allDescriptions = setOf(submitNew, submitEdit, dismissNew, dismissEdit)
+        assertEquals("All 4 button descriptions must be distinct", 4, allDescriptions.size)
+
+        assertTrue(submitNew.startsWith("Entrar"))
+        assertTrue(submitEdit.startsWith("Salvar"))
+        assertTrue(dismissNew.startsWith("Dispensar"))
+        assertTrue(dismissEdit.startsWith("Cancelar"))
+    }
+
+    @Test
+    fun temporalLockDatePickerConfirmDescriptionGuidanceOnMissingDate() {
+        val withDate = temporalLockDatePickerConfirmDescription(hasDate = true)
+        val withoutDate = temporalLockDatePickerConfirmDescription(hasDate = false)
+        val cancel = temporalLockDatePickerCancelDescription()
+
+        assertEquals("Confirmar data escolhida no calendário", withDate)
+        assertEquals("Selecione uma data no calendário para confirmar", withoutDate)
+        assertEquals("Fechar calendário sem alterar a data", cancel)
+
+        assertTrue("Must provide directive when date is not selected", withoutDate.startsWith("Selecione uma data"))
+    }
+
+    @Test
+    fun archiveFilterChipDescriptionStateSuffixInvariant() {
+        val testLabels = listOf("Todas (5)", "Notas & Ideias", "#2026", "★ Marcadas", "Reflexões...")
+        for (label in testLabels) {
+            val selected = archiveFilterChipDescription(label, isSelected = true)
+            val unselected = archiveFilterChipDescription(label, isSelected = false)
+
+            assertEquals("Filtro $label. Selecionado.", selected)
+            assertEquals("Filtro $label. Não selecionado.", unselected)
+            assertTrue(selected.endsWith("Selecionado."))
+            assertTrue(unselected.endsWith("Não selecionado."))
+        }
+    }
 }
 
