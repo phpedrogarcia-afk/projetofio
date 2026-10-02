@@ -213,5 +213,78 @@ class ObservationTimelineSemanticsTest {
         assertEquals(2, sorted.size)
         assertEquals(listOf("o1", "o2"), sorted.map { it.id })
     }
+
+    @Test
+    fun calculateRelativeDateMonthsAndYearsUpperEdgeTransitions() {
+        val now = Instant.parse("2026-09-28T12:00:00Z")
+
+        // 59 days ago -> 59 / 30 = 1 month
+        assertEquals("há 1 mês", calculateRelativeDate(now.minusSeconds(86400 * 59), "UTC", now))
+
+        // 359 days ago -> 359 / 30 = 11 months
+        assertEquals("há 11 meses", calculateRelativeDate(now.minusSeconds(86400 * 359), "UTC", now))
+
+        // 364 days ago -> 364 / 30 = 12 months (last day before 1 year boundary)
+        assertEquals("há 12 meses", calculateRelativeDate(now.minusSeconds(86400 * 364), "UTC", now))
+
+        // 729 days ago -> 729 / 365 = 1 year (last day before 2 year boundary)
+        assertEquals("há 1 ano", calculateRelativeDate(now.minusSeconds(86400 * 729), "UTC", now))
+
+        // 3650 days ago -> 3650 / 365 = 10 years
+        assertEquals("há 10 anos", calculateRelativeDate(now.minusSeconds(86400 * 3650), "UTC", now))
+    }
+
+    @Test
+    fun calculateRelativeDateFallbackToUtcOnCorruptedOrBlankTimeZone() {
+        val now = Instant.parse("2026-09-28T12:00:00Z")
+        val fiveDaysAgo = now.minusSeconds(86400 * 5)
+
+        val emptyZoneResult = calculateRelativeDate(fiveDaysAgo, "", now)
+        val blankZoneResult = calculateRelativeDate(fiveDaysAgo, "   ", now)
+        val corruptedZoneResult = calculateRelativeDate(fiveDaysAgo, "Fantasy/Atlantis", now)
+        val utcResult = calculateRelativeDate(fiveDaysAgo, "UTC", now)
+
+        assertEquals("há 5 dias", emptyZoneResult)
+        assertEquals(utcResult, blankZoneResult)
+        assertEquals(utcResult, corruptedZoneResult)
+    }
+
+    @Test
+    fun sortObservationsChronologicallySubSecondPrecisionAndImmutability() {
+        val o1 = EntryObservation("o1", "e1", baseInstant.plusMillis(500), "Meio segundo")
+        val o2 = EntryObservation("o2", "e1", baseInstant.plusMillis(100), "Cem milissegundos")
+        val o3 = EntryObservation("o3", "e1", baseInstant.plusMillis(900), "Novecentos milissegundos")
+
+        val originalList = listOf(o3, o1, o2)
+        val sortedList = sortObservationsChronologically(originalList)
+
+        assertEquals(listOf("o2", "o1", "o3"), sortedList.map { it.id })
+        // Immutability: original list preserves its initial ordering
+        assertEquals(listOf("o3", "o1", "o2"), originalList.map { it.id })
+    }
+
+    @Test
+    fun observationTimelineItemDescriptionPreservesMultilineQuotesAndPunctuation() {
+        val dateStr = "02 de outubro de 2026"
+        val content = "\"Nota entre aspas\"\ncom quebra de linha."
+
+        val desc = observationTimelineItemDescription(dateStr, content)
+        assertEquals("Observação registrada em 02 de outubro de 2026: \"Nota entre aspas\"\ncom quebra de linha.", desc)
+    }
+
+    @Test
+    fun formatNoteDateAndInstantHandlesLeapYearAndCenturyDates() {
+        val leapInstant = Instant.parse("2028-02-29T14:00:00Z")
+        val leapFormatted = formatNoteDate(leapInstant, "UTC")
+        assertTrue(leapFormatted.contains("29"))
+        assertTrue(leapFormatted.contains("fevereiro"))
+        assertTrue(leapFormatted.contains("2028"))
+
+        val endOfYearInstant = Instant.parse("2026-12-31T23:59:59Z")
+        val endOfYearFormatted = formatNoteDate(endOfYearInstant, "America/Sao_Paulo")
+        assertTrue(endOfYearFormatted.contains("31"))
+        assertTrue(endOfYearFormatted.contains("dezembro"))
+        assertTrue(endOfYearFormatted.contains("2026"))
+    }
 }
 
