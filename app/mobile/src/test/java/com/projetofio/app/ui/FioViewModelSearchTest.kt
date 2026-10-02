@@ -182,6 +182,107 @@ class FioViewModelSearchTest {
         assertNull(state.searchError)
     }
 
+    @Test
+    fun searchQueryTermsAreTrimmedBeforeDispatchWhileUiPreservesRawInput() {
+        val searchService = FakeSearchService()
+        val repo = FakeRepository()
+        val vm = createViewModel(repo, searchService)
+        ShadowLooper.idleMainLooper()
+
+        val rawInput = "   noite estrelada   "
+        vm.onSearchChanged(rawInput)
+        ShadowLooper.idleMainLooper(400, TimeUnit.MILLISECONDS)
+
+        assertEquals("UI state must preserve exact raw user input with spaces", rawInput, vm.state.value.searchTerms)
+        assertEquals("Dispatched domain query must trim leading and trailing spaces", "noite estrelada", searchService.lastQuery?.terms)
+    }
+
+    @Test
+    fun rapidDebouncingSuppressesIntermediateQueries() {
+        val searchService = FakeSearchService()
+        val repo = FakeRepository()
+        val vm = createViewModel(repo, searchService)
+        ShadowLooper.idleMainLooper()
+
+        // Simulate typing within debounce window (< 300ms)
+        vm.onSearchChanged("c")
+        ShadowLooper.idleMainLooper(100, TimeUnit.MILLISECONDS)
+        vm.onSearchChanged("ce")
+        ShadowLooper.idleMainLooper(100, TimeUnit.MILLISECONDS)
+        vm.onSearchChanged("ceu")
+        ShadowLooper.idleMainLooper(400, TimeUnit.MILLISECONDS)
+
+        assertEquals(1, searchService.searchCallCount)
+        assertEquals("ceu", searchService.lastQuery?.terms)
+    }
+
+    @Test
+    fun distinctUntilChangedPreventsDuplicateDispatches() {
+        val searchService = FakeSearchService()
+        val repo = FakeRepository()
+        val vm = createViewModel(repo, searchService)
+        ShadowLooper.idleMainLooper()
+
+        vm.onSearchChanged("infinito")
+        ShadowLooper.idleMainLooper(400, TimeUnit.MILLISECONDS)
+        assertEquals(1, searchService.searchCallCount)
+
+        // Resend identical query
+        vm.onSearchChanged("infinito")
+        ShadowLooper.idleMainLooper(400, TimeUnit.MILLISECONDS)
+        assertEquals("Subsequent identical search term must not trigger duplicate search query", 1, searchService.searchCallCount)
+    }
+
+    @Test
+    fun clearSearchClearsExistingSearchErrorImmediately() {
+        val searchService = FakeSearchService(failSearch = true)
+        val repo = FakeRepository()
+        val vm = createViewModel(repo, searchService)
+        ShadowLooper.idleMainLooper()
+
+        vm.onSearchChanged("defeito")
+        ShadowLooper.idleMainLooper(400, TimeUnit.MILLISECONDS)
+        assertNotNull(vm.state.value.searchError)
+
+        vm.clearSearch()
+        ShadowLooper.idleMainLooper()
+
+        val state = vm.state.value
+        assertEquals("", state.searchTerms)
+        assertNull(state.searchError)
+        assertNull(state.searchResult)
+        assertFalse(state.searchLoading)
+    }
+
+    @Test
+    fun searchQueryIsStrictlyIsolatedFromDraftAndEntries() {
+        val searchService = FakeSearchService()
+        val repo = FakeRepository()
+        val sample = Entry(
+            id = "entry-secret",
+            content = "Palavras guardadas no arquivo",
+            createdAt = clock.instant(),
+            updatedAt = clock.instant(),
+            originalCreatedAt = clock.instant(),
+            originalTimeZone = "UTC",
+        )
+        repo.activeFlow.value = listOf(sample)
+        val vm = createViewModel(repo, searchService)
+        ShadowLooper.idleMainLooper()
+
+        vm.onDraftChanged("Texto em edição")
+        ShadowLooper.idleMainLooper()
+
+        vm.onSearchChanged("termo confidencial")
+        ShadowLooper.idleMainLooper(400, TimeUnit.MILLISECONDS)
+
+        val state = vm.state.value
+        assertEquals("Texto em edição", state.draftText)
+        assertEquals(1, state.entries.size)
+        assertEquals("Palavras guardadas no arquivo", state.entries.first().content)
+        assertEquals("termo confidencial", searchService.lastQuery?.terms)
+    }
+
     private fun createViewModel(repo: FakeRepository, searchService: SearchService?): FioViewModel {
         val fioService = FioService(repo, clock, IdGenerator { "fio-id" })
         val timeReturnsService = TimeReturnsService(
@@ -217,9 +318,11 @@ class FioViewModelSearchTest {
         private val failSearch: Boolean = false,
         private val resultProvider: ((SearchQuery) -> SearchResult)? = null,
     ) : SearchService {
+        var searchCallCount = 0
         var lastQuery: SearchQuery? = null
 
         override suspend fun search(query: SearchQuery, settings: SearchExecutionSettings): SearchResult {
+            searchCallCount++
             if (failSearch) error("Simulated search failure")
             lastQuery = query
             return resultProvider?.invoke(query) ?: SearchResult(
