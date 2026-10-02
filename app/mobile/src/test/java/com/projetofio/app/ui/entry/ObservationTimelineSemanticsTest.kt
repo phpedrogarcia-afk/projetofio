@@ -157,4 +157,61 @@ class ObservationTimelineSemanticsTest {
         assertTrue("Formatted date should contain September: $formatted", formatted.contains("setembro"))
         assertTrue("Formatted date should contain year 2026: $formatted", formatted.contains("2026"))
     }
+
+    @Test
+    fun calculateRelativeDateExactBoundaryTransitions() {
+        val now = Instant.parse("2026-09-28T12:00:00Z")
+
+        // 2 days ago
+        assertEquals("há 2 dias", calculateRelativeDate(now.minusSeconds(86400 * 2), "UTC", now))
+
+        // 29 days ago (last day before month grouping)
+        assertEquals("há 29 dias", calculateRelativeDate(now.minusSeconds(86400 * 29), "UTC", now))
+
+        // Exactly 30 days ago -> 1 month
+        assertEquals("há 1 mês", calculateRelativeDate(now.minusSeconds(86400 * 30), "UTC", now))
+
+        // Exactly 60 days ago -> 2 months
+        assertEquals("há 2 meses", calculateRelativeDate(now.minusSeconds(86400 * 60), "UTC", now))
+
+        // Exactly 365 days ago -> 1 year
+        assertEquals("há 1 ano", calculateRelativeDate(now.minusSeconds(86400 * 365), "UTC", now))
+
+        // Exactly 730 days ago (2x365) -> 2 years
+        assertEquals("há 2 anos", calculateRelativeDate(now.minusSeconds(86400 * 730), "UTC", now))
+    }
+
+    @Test
+    fun calculateRelativeDateWithFutureTimestampReturnsHoje() {
+        val now = Instant.parse("2026-09-28T12:00:00Z")
+        val futureTimestamp = now.plusSeconds(86400 * 5)
+
+        // Future dates (e.g. clock drift) produce days <= 0, returning "hoje"
+        assertEquals("hoje", calculateRelativeDate(futureTimestamp, "UTC", now))
+    }
+
+    @Test
+    fun formatNoteDateAndFormatInstantFallbackToUtcWhenZoneIsNull() {
+        val formattedDate = formatNoteDate(baseInstant, zoneName = null)
+        val formattedInstant = formatInstant(baseInstant, zoneName = null)
+
+        assertTrue(formattedDate.contains("2026"))
+        assertTrue(formattedInstant.contains("2026"))
+        assertEquals(formattedDate, formattedInstant)
+    }
+
+    @Test
+    fun sortObservationsChronologicallyHandlesEmptyAndTiedTimestampsSafely() {
+        // Empty list
+        assertTrue(sortObservationsChronologically(emptyList()).isEmpty())
+
+        // Tied timestamps
+        val obs1 = EntryObservation("o1", "e1", baseInstant, "Primeira")
+        val obs2 = EntryObservation("o2", "e1", baseInstant, "Segunda")
+        val sorted = sortObservationsChronologically(listOf(obs1, obs2))
+
+        assertEquals(2, sorted.size)
+        assertEquals(listOf("o1", "o2"), sorted.map { it.id })
+    }
 }
+
