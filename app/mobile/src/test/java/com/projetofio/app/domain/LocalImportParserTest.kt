@@ -342,5 +342,84 @@ class LocalImportParserTest {
         assertTrue(result.candidates.isEmpty())
         assertFalse("Cannot commit an empty import batch without candidates", result.canCommit)
     }
+
+    @Test
+    fun rejectsGzipBzip2SevenZipAndRarContainerMagics() {
+        val gzip = parser.parse(byteArrayOf(0x1F, 0x8B.toByte(), 0x08, 0x00), ImportSource.TEXT)
+        val bzip2 = parser.parse(byteArrayOf(0x42, 0x5A, 0x68, 0x39), ImportSource.TEXT)
+        val sevenZip = parser.parse(byteArrayOf(0x37, 0x7A.toByte(), 0xBC.toByte(), 0xAF.toByte(), 0x27, 0x1C), ImportSource.TEXT)
+        val rar = parser.parse(byteArrayOf(0x52, 0x61, 0x72, 0x21, 0x1A, 0x07), ImportSource.TEXT)
+
+        assertEquals(ImportIssueCode.UNSUPPORTED_CONTAINER, gzip.issues.single().code)
+        assertEquals(ImportIssueCode.UNSUPPORTED_CONTAINER, bzip2.issues.single().code)
+        assertEquals(ImportIssueCode.UNSUPPORTED_CONTAINER, sevenZip.issues.single().code)
+        assertEquals(ImportIssueCode.UNSUPPORTED_CONTAINER, rar.issues.single().code)
+    }
+
+    @Test
+    fun rejectsActiveContentWithObjectTagAndHtmlTagVariants() {
+        val objectTag = "<object data='exploit.swf'></object>".toByteArray(StandardCharsets.UTF_8)
+        val htmlTagWithWhitespace = "<\n\t html lang='pt-BR'>".toByteArray(StandardCharsets.UTF_8)
+        val caseInsensitiveScript = "<ScRiPt>alert('xss')</sCrIpT>".toByteArray(StandardCharsets.UTF_8)
+
+        assertEquals(ImportIssueCode.ACTIVE_CONTENT, parser.parse(objectTag, ImportSource.MARKDOWN).issues.single().code)
+        assertEquals(ImportIssueCode.ACTIVE_CONTENT, parser.parse(htmlTagWithWhitespace, ImportSource.MARKDOWN).issues.single().code)
+        assertEquals(ImportIssueCode.ACTIVE_CONTENT, parser.parse(caseInsensitiveScript, ImportSource.MARKDOWN).issues.single().code)
+    }
+
+    @Test
+    fun rejectsInvalidDateFormatAndNonexistentTimezone() {
+        val nonDate = """
+            --- FIO ENTRY ---
+            Date: 31-02-2020 25:99
+            Bytes: 5
+
+            texto
+            --- FIO END ---
+        """.trimIndent().toByteArray(StandardCharsets.UTF_8)
+        assertEquals(ImportIssueCode.INVALID_DATE, parser.parse(nonDate, ImportSource.TEXT).issues.single().code)
+
+        val invalidZone = """
+            --- FIO ENTRY ---
+            Date: 2020-01-01T10:00:00Z
+            Timezone: Fantasy/Atlantis
+            Bytes: 5
+
+            texto
+            --- FIO END ---
+        """.trimIndent().toByteArray(StandardCharsets.UTF_8)
+        assertEquals(ImportIssueCode.INVALID_DATE, parser.parse(invalidZone, ImportSource.TEXT).issues.single().code)
+    }
+
+    @Test
+    fun rejectsBlankEntryContentWithUnsupportedStructure() {
+        val blankContent = """
+            --- FIO ENTRY ---
+            Date: 2020-01-01T10:00:00Z
+            Bytes: 4
+
+               
+            --- FIO END ---
+        """.trimIndent().toByteArray(StandardCharsets.UTF_8)
+
+        val result = parser.parse(blankContent, ImportSource.TEXT)
+        assertEquals(ImportIssueCode.UNSUPPORTED_STRUCTURE, result.issues.single().code)
+        assertFalse(result.canCommit)
+    }
+
+    @Test
+    fun importFingerprintDiffersForSameContentAndInstantAcrossDistinctTimezones() {
+        val instant = java.time.Instant.parse("2026-08-13T15:00:00Z")
+        val content = "registro pessoal de fim de tarde"
+
+        val fpUtc = ImportFingerprint.compute(content, instant, "UTC")
+        val fpSaoPaulo = ImportFingerprint.compute(content, instant, "America/Sao_Paulo")
+        val fpTokyo = ImportFingerprint.compute(content, instant, "Asia/Tokyo")
+
+        assertFalse("Fingerprint in UTC must differ from Sao_Paulo", fpUtc == fpSaoPaulo)
+        assertFalse("Fingerprint in Sao_Paulo must differ from Tokyo", fpSaoPaulo == fpTokyo)
+        assertFalse("Fingerprint in UTC must differ from Tokyo", fpUtc == fpTokyo)
+        assertEquals("Fingerprint must be deterministic for identical parameters", fpUtc, ImportFingerprint.compute(content, instant, "UTC"))
+    }
 }
 
