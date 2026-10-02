@@ -107,5 +107,50 @@ class SearchSemanticsTest {
         assertEquals("Buscar por gratidão", searchSuggestionClickLabel("gratidão"))
         assertEquals("Buscar por ideias & reflexões", searchSuggestionClickLabel("ideias & reflexões"))
     }
+    @Test
+    fun searchHitsCountSummaryHandlesNegativeCountsDefensively() {
+        assertEquals("-1 resultados", searchHitsCountSummary(-1))
+        assertEquals("-10 resultados", searchHitsCountSummary(-10))
+    }
+
+    @Test
+    fun searchHitRowDescriptionHandlesZeroAndSingleWordSnippets() {
+        val singleWord = searchHitRowDescription(
+            day = "Hoje",
+            snippet = "Silêncio",
+            returnedCount = 0,
+        )
+        assertEquals("Hoje. Silêncio", singleWord)
+
+        val emptySnippet = searchHitRowDescription(
+            day = "Hoje",
+            snippet = "",
+            returnedCount = 0,
+        )
+        assertEquals("Hoje. ", emptySnippet)
+    }
+
+    @Test
+    fun searchHitRowDescriptionOmitsReturnedNoticeForZeroOrNegativeCount() {
+        val zeroCount = searchHitRowDescription("Ontem", "nota", 0)
+        assertEquals("Ontem. nota", zeroCount)
+
+        val negativeCount = searchHitRowDescription("Ontem", "nota", -1)
+        assertEquals("Ontem. nota", negativeCount)
+    }
+
+    @Test
+    fun searchSuggestionClickLabelPreservesLeadingTrailingWhitespaceAndSymbols() {
+        assertEquals("Buscar por #noite", searchSuggestionClickLabel("#noite"))
+        assertEquals("Buscar por \"tempo\"", searchSuggestionClickLabel("\"tempo\""))
+        assertEquals("Buscar por 2026", searchSuggestionClickLabel("2026"))
+    }
+
+    @Test
+    fun searchSealedCountSummaryPluralEdgeCases() {
+        assertEquals("2 notas seladas permaneceram ocultas.", searchSealedCountSummary(2))
+        assertEquals("21 notas seladas permaneceram ocultas.", searchSealedCountSummary(21))
+        assertEquals("1000 notas seladas permaneceram ocultas.", searchSealedCountSummary(1000))
+    }
 }
 
