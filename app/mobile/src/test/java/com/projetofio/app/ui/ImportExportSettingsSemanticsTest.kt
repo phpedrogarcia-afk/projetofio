@@ -105,4 +105,72 @@ class ImportExportSettingsSemanticsTest {
         assertEquals("Pedir sempre que abrir. Selecionado atualmente.", selected)
         assertEquals("Pedir sempre que abrir. Não selecionado.", notSelected)
     }
+
+    @Test
+    fun deletedRowDescriptionTruncatesLongSnippetToEightyCharacters() {
+        val longContent = "A".repeat(120)
+        val desc = deletedRowDescription("28/09/2026", "Exclusão em 2 dias", longContent)
+
+        // Must truncate snippet to exactly 80 chars
+        val expectedSnippet = "A".repeat(80)
+        assertEquals("Nota excluída de 28/09/2026. Exclusão em 2 dias. Conteúdo: $expectedSnippet", desc)
+        assertFalse(desc.contains("A".repeat(81)))
+
+        // Short snippet (<80 chars) must remain intact
+        val shortContent = "Lembrança curta"
+        val shortDesc = deletedRowDescription("28/09/2026", "", shortContent)
+        assertEquals("Nota excluída de 28/09/2026. Conteúdo: Lembrança curta", shortDesc)
+    }
+
+    @Test
+    fun displayImportDateFormatsAccuratelyAcrossStandardTimeZones() {
+        val instant = Instant.parse("2026-09-28T15:30:00Z")
+
+        val spFormatted = displayImportDate(instant, "America/Sao_Paulo")
+        val tokyoFormatted = displayImportDate(instant, "Asia/Tokyo")
+        val utcFormatted = displayImportDate(instant, "UTC")
+        val blankZoneFormatted = displayImportDate(instant, "   ")
+
+        // SP (-3) hour is 12
+        assertTrue("SP date must reflect local day and hour", spFormatted.contains("12:30"))
+        // Tokyo (+9) next day hour is 00
+        assertTrue("Tokyo date must reflect next local day and hour", tokyoFormatted.contains("00:30"))
+        // UTC hour is 15
+        assertTrue("UTC date must reflect 15:30", utcFormatted.contains("15:30"))
+        // Blank zone falls back to UTC safely
+        assertEquals(utcFormatted, blankZoneFormatted)
+    }
+
+    @Test
+    fun importBatchCardDescriptionSingularPluralAndNullFileName() {
+        val singleEntry = importBatchCardDescription(importedCount = 1, fileName = "diario.md")
+        val zeroEntriesNull = importBatchCardDescription(importedCount = 0, fileName = null)
+        val multipleEntries = importBatchCardDescription(importedCount = 42, fileName = "backup_2026.txt")
+
+        assertEquals("Lote com 1 notas importadas de diario.md", singleEntry)
+        assertEquals("Lote com 0 notas importadas de arquivo sem nome registrado", zeroEntriesNull)
+        assertEquals("Lote com 42 notas importadas de backup_2026.txt", multipleEntries)
+    }
+
+    @Test
+    fun appLockChoiceContentDescriptionConsistencyAcrossAllModes() {
+        val labels = listOf("Não pedir desbloqueio", "Pedir sempre que abrir", "Pedir após 5 minutos")
+        for (label in labels) {
+            val selected = appLockChoiceContentDescription(label, isSelected = true)
+            val unselected = appLockChoiceContentDescription(label, isSelected = false)
+
+            assertEquals("$label. Selecionado atualmente.", selected)
+            assertEquals("$label. Não selecionado.", unselected)
+        }
+    }
+
+    @Test
+    fun importIssueLabelCoversExhaustiveIssueCodesWithFactualClarity() {
+        assertEquals("O arquivo ultrapassa 5 MiB.", importIssueLabel(ImportIssueCode.FILE_TOO_LARGE))
+        assertEquals("O arquivo não é UTF-8 válido.", importIssueLabel(ImportIssueCode.MALFORMED_UTF8))
+        assertEquals("Conteúdo HTML ou executável não é aceito.", importIssueLabel(ImportIssueCode.ACTIVE_CONTENT))
+        assertEquals("O arquivo contém controles não suportados.", importIssueLabel(ImportIssueCode.CONTROL_CONTENT))
+        assertEquals("A leitura ultrapassou o limite de segurança.", importIssueLabel(ImportIssueCode.TIME_LIMIT))
+        assertEquals("Arquivos compactados não são aceitos.", importIssueLabel(ImportIssueCode.UNSUPPORTED_CONTAINER))
+    }
 }
