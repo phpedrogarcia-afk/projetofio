@@ -320,6 +320,134 @@ class TimeReturnsServiceTest {
         assertTrue(fixture.scheduler.cancelCalls > 0)
     }
 
+    @Test
+    fun setQuietHoursValidatesBoundaryRangesAndSkipsRedundantChanges() = runBlocking {
+        val fixture = fixture(canNotify = false)
+        fixture.repository.active.value = listOf(oldEntry())
+        fixture.service.enableReturns()
+        val originalPendingId = checkNotNull(fixture.service.pendingReturnId())
+
+        // Boundary checks: must be in 0 until 1440
+        assertTrue(runCatching { fixture.service.setQuietHours(-1, 600) }.isFailure)
+        assertTrue(runCatching { fixture.service.setQuietHours(600, 1440) }.isFailure)
+        assertTrue(runCatching { fixture.service.setQuietHours(1440, 300) }.isFailure)
+
+        // Calling with current quiet hours is a no-op: does not supersede pending return
+        val currentStart = fixture.repository.settings.quietHoursStartMinute
+        val currentEnd = fixture.repository.settings.quietHoursEndMinute
+        fixture.service.setQuietHours(currentStart, currentEnd)
+        assertEquals(originalPendingId, fixture.service.pendingReturnId())
+
+        // Updating quiet hours to new values updates settings and supersedes previous pending return
+        fixture.service.setQuietHours(23 * 60, 6 * 60)
+        assertEquals(23 * 60, fixture.repository.settings.quietHoursStartMinute)
+        assertEquals(6 * 60, fixture.repository.settings.quietHoursEndMinute)
+
+        val supersededAttempt = fixture.repository.history.first { it.id == originalPendingId }
+        assertEquals(ReturnState.CANCELLED, supersededAttempt.state)
+        assertEquals(ReturnCancelReason.SUPERSEDED, supersededAttempt.cancelReason)
+        assertTrue(originalPendingId in fixture.notifications.cancelled)
+
+        // Calling again with identical values is a no-op
+        fixture.service.setQuietHours(23 * 60, 6 * 60)
+        assertEquals(23 * 60, fixture.repository.settings.quietHoursStartMinute)
+    }
+
+    @Test
+    fun openReturnFailsClosedIfConsentStateNotEnabled() = runBlocking {
+        val fixture = fixture(canNotify = false)
+        fixture.repository.active.value = listOf(oldEntry())
+        fixture.service.enableReturns()
+        fixture.service.reconcile()
+        val pendingId = checkNotNull(fixture.service.pendingReturnId())
+
+        // Simulate consent state changed to NOT_CONFIGURED
+        fixture.repository.settings = fixture.repository.settings.copy(
+            returnConsentState = ReturnConsentState.NOT_CONFIGURED,
+        )
+
+        val opened = fixture.service.openReturn(pendingId)
+        assertNull(opened)
+
+        val attempt = fixture.repository.history.first { it.id == pendingId }
+        assertEquals(ReturnState.CANCELLED, attempt.state)
+        assertEquals(ReturnCancelReason.INELIGIBLE, attempt.cancelReason)
+        assertTrue(pendingId in fixture.notifications.cancelled)
+    }
+
+    @Test
+    fun openReturnIncrementsReturnCountAndUpdatesLastReturnedAt() = runBlocking {
+        val fixture = fixture(canNotify = false)
+        val initialEntry = oldEntry().copy(returnCount = 2, lastReturnedAt = now.minusSeconds(86_400 * 30))
+        fixture.repository.active.value = listOf(initialEntry)
+        fixture.service.enableReturns()
+        fixture.service.reconcile()
+        val pendingId = checkNotNull(fixture.service.pendingReturnId())
+
+        val opened = fixture.service.openReturn(pendingId)
+        assertNotNull(opened)
+        assertEquals(initialEntry.id, opened!!.entry.id)
+
+        val updatedEntry = fixture.repository.findEntry(initialEntry.id)
+        assertNotNull(updatedEntry)
+        assertEquals(3, updatedEntry!!.returnCount)
+        assertEquals(now, updatedEntry.lastReturnedAt)
+        assertEquals(now, updatedEntry.updatedAt)
+
+        val attempt = fixture.repository.history.first { it.id == pendingId }
+        assertEquals(ReturnState.OPENED, attempt.state)
+        assertEquals(now, attempt.openedAt)
+    }
+
+    @Test
+    fun neverReturnOnPendingAttemptSetsModeNeverAndCancelsWithEntryNeverReason() = runBlocking {
+        val fixture = fixture(canNotify = true)
+        val entry = oldEntry()
+        fixture.repository.active.value = listOf(entry)
+        fixture.service.enableReturns()
+        fixture.service.reconcile()
+        val pendingId = checkNotNull(fixture.service.pendingReturnId())
+
+        // Call neverReturn directly on pending return
+        fixture.service.neverReturn(pendingId)
+
+        val updatedEntry = fixture.repository.findEntry(entry.id)
+        assertNotNull(updatedEntry)
+        assertEquals(ReturnMode.NEVER, updatedEntry!!.returnMode)
+        assertEquals(now, updatedEntry.updatedAt)
+
+        val attempt = fixture.repository.history.first { it.id == pendingId }
+        assertEquals(ReturnState.CANCELLED, attempt.state)
+        assertEquals(ReturnCancelReason.ENTRY_NEVER, attempt.cancelReason)
+        assertTrue(pendingId in fixture.notifications.cancelled)
+        assertNull(fixture.service.pendingReturnId())
+    }
+
+    @Test
+    fun reconcilePendingTransitionsScheduledToNotifiedWhenDue() = runBlocking {
+        val fixture = fixture(canNotify = true)
+        val entry = oldEntry()
+        fixture.repository.active.value = listOf(entry)
+        val scheduledAttempt = ReturnAttempt(
+            id = "pending-scheduled-1",
+            entryId = entry.id,
+            state = ReturnState.SCHEDULED,
+            createdAt = now.minusSeconds(3600),
+            windowStart = now.minusSeconds(60),
+            windowEnd = now.plusSeconds(86_400),
+            scheduledAt = now.minusSeconds(60),
+            ageBucket = com.projetofio.app.domain.AgeBucket.DAYS_30_89,
+        )
+        fixture.repository.insertReturnIfNoPending(scheduledAttempt)
+        fixture.service.enableReturns()
+
+        fixture.service.reconcile()
+
+        val attempt = fixture.repository.history.first { it.id == "pending-scheduled-1" }
+        assertEquals(ReturnState.NOTIFIED, attempt.state)
+        assertEquals(now, attempt.notifiedAt)
+        assertTrue("pending-scheduled-1" in fixture.notifications.posted)
+    }
 
     private fun fixture(enabled: Boolean = true, canNotify: Boolean = true): Fixture {
         val repository = MemoryRepositories()
