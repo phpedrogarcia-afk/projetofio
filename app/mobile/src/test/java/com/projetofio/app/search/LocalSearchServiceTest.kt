@@ -298,5 +298,84 @@ class LocalSearchServiceTest {
         assertEquals(1, result.hits.size)
         assertEquals(0, result.sealedCount)
     }
+
+    @Test
+    fun timeFilterExactBoundariesAreInclusive() = runBlocking {
+        val boundaryStart = Instant.parse("2026-01-15T12:00:00Z")
+        val boundaryEnd = Instant.parse("2026-01-25T12:00:00Z")
+        fake.entries = listOf(
+            entry("e-start", "Café na fronteira inicial").copy(originalCreatedAt = boundaryStart),
+            entry("e-end", "Café na fronteira final").copy(originalCreatedAt = boundaryEnd),
+            entry("e-before", "Café antes").copy(originalCreatedAt = boundaryStart.minusSeconds(1)),
+            entry("e-after", "Café depois").copy(originalCreatedAt = boundaryEnd.plusSeconds(1)),
+        )
+
+        val result = service.search(SearchQuery(
+            terms = "cafe",
+            time = com.projetofio.app.domain.SearchTimeFilter(after = boundaryStart, before = boundaryEnd),
+        ))
+
+        assertEquals(2, result.hits.size)
+        val hitIds = result.hits.map { it.entry.id }.toSet()
+        assertEquals(setOf("e-start", "e-end"), hitIds)
+    }
+
+    @Test
+    fun multiTokenQueryRequiresConjunctiveBooleanAnd() = runBlocking {
+        fake.entries = listOf(
+            entry("e1", "Café quente pela manhã"),
+            entry("e2", "Café gelado ao entardecer"),
+            entry("e3", "Chá quente pela manhã"),
+        )
+
+        val result = service.search(SearchQuery(terms = "café manhã"))
+
+        assertEquals(1, result.hits.size)
+        assertEquals("e1", result.hits.first().entry.id)
+    }
+
+    @Test
+    fun diacriticInsensitiveMatchingHandlesCedilhasAndCircumflexAndTildes() = runBlocking {
+        fake.entries = listOf(
+            entry("e1", "Coração com bênção e ação contínua"),
+        )
+
+        val result = service.search(SearchQuery(terms = "coracao bencao acao continua"))
+
+        assertEquals(1, result.hits.size)
+        assertEquals("e1", result.hits.first().entry.id)
+        assertTrue(result.hits.first().matchedSnippet.contains("Coração"))
+    }
+
+    @Test
+    fun queryWithPunctuationAndQuotesNormalizesCleanly() = runBlocking {
+        fake.entries = listOf(
+            entry("e1", "Café da manhã tranquilo no campo"),
+        )
+
+        val result = service.search(SearchQuery(terms = "\";café!, 'manhã'?\""))
+
+        assertEquals(1, result.hits.size)
+        assertEquals("e1", result.hits.first().entry.id)
+    }
+
+    @Test
+    fun dismissedAndCancelledReturnsDoNotContributeToReturnedCountOrFilter() = runBlocking {
+        val entryId = "e1"
+        fake.entries = listOf(entry(entryId, "Leitura confidencial do diário"))
+        fake.history = listOf(
+            returned(entryId, ReturnState.DISMISSED),
+            returned(entryId, ReturnState.CANCELLED),
+            returned(entryId, ReturnState.EXPIRED),
+        )
+
+        val everResult = service.search(SearchQuery(terms = "diario", returned = ReturnedFilter.EVER_RETURNED))
+        assertEquals(0, everResult.hits.size)
+
+        val neverResult = service.search(SearchQuery(terms = "diario", returned = ReturnedFilter.NEVER_RETURNED))
+        assertEquals(1, neverResult.hits.size)
+        assertEquals(0, neverResult.hits.first().returnedCount)
+        assertEquals(null, neverResult.hits.first().lastReturnedAt)
+    }
 }
 
