@@ -322,5 +322,109 @@ class AndroidReturnNotificationsTest {
         assertEquals(ListenableWorker.Result.failure(), resolveWorkerResult(isSuccess = false, runAttemptCount = 4))
         assertEquals(ListenableWorker.Result.failure(), resolveWorkerResult(isSuccess = false, runAttemptCount = 100))
     }
+
+    @Test
+    fun createChannelIsIdempotentAndRegistersSingleChannel() {
+        val notifications = AndroidReturnNotifications(context)
+        val notificationManager = context.getSystemService(NotificationManager::class.java)
+
+        // Multiple channel creations
+        notifications.createChannel()
+        notifications.createChannel()
+        notifications.createChannel()
+
+        val channel = notificationManager.getNotificationChannel(AndroidReturnNotifications.CHANNEL_ID)
+        assertNotNull(channel)
+        assertEquals("fio_returns_v1", channel.id)
+        assertEquals(NotificationManager.IMPORTANCE_LOW, channel.importance)
+    }
+
+    @Test
+    fun buildReturnNotificationAttachesExplicitContentIntent() {
+        val notifications = AndroidReturnNotifications(context)
+        val intent = Intent(context, MainActivity::class.java).apply {
+            action = MainActivity.ACTION_OPEN_RETURN
+            putExtra(MainActivity.EXTRA_RETURN_ID, "return-test-intent")
+        }
+        val pendingIntent = PendingIntent.getActivity(
+            context,
+            123,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
+        val notification = notifications.buildReturnNotification(context, pendingIntent)
+        assertNotNull("ContentIntent must be attached to the notification", notification.contentIntent)
+        assertEquals(pendingIntent, notification.contentIntent)
+    }
+
+    @Test
+    fun returnNotificationIdMathematicalGuaranteeForArbitraryHashes() {
+        val notifications = AndroidReturnNotifications(context)
+
+        // Verify mathematical guarantee that (hashCode and Int.MAX_VALUE) >= 0 and <= Int.MAX_VALUE
+        fun computeExpected(hash: Int): Int = hash and Int.MAX_VALUE
+
+        assertEquals(0, computeExpected(0))
+        assertEquals(Int.MAX_VALUE, computeExpected(Int.MAX_VALUE))
+        assertEquals(0, computeExpected(Int.MIN_VALUE))
+        assertEquals(Int.MAX_VALUE, computeExpected(-1))
+        assertEquals(Int.MAX_VALUE - 1, computeExpected(-2))
+
+        // Verify across arbitrary string hashes
+        val samples = listOf("a", "abc", "fio-2026", "retorno-noturno", "uma-lembrança-silenciosa")
+        for (sample in samples) {
+            val id = notifications.returnNotificationId(sample)
+            assertTrue("ID must be >= 0", id >= 0)
+            assertTrue("ID must be <= Int.MAX_VALUE", id <= Int.MAX_VALUE)
+        }
+    }
+
+    @Test
+    fun cancelNonExistentReturnIdIsSafeAndPreservesActiveNotifications() {
+        val app = RuntimeEnvironment.getApplication() as Application
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+
+        val notifications = AndroidReturnNotifications(context)
+        val shadowManager = shadowOf(context.getSystemService(NotificationManager::class.java))
+
+        // Post an active notification
+        val activeId = "active-return-notification-123"
+        notifications.post(activeId)
+        val activeNotificationId = notifications.returnNotificationId(activeId)
+        assertNotNull(shadowManager.getNotification(activeNotificationId))
+
+        // Cancel an unrelated non-existent return ID
+        notifications.cancel("never-posted-return-id-999")
+
+        // Active notification must remain completely untouched
+        assertNotNull("Active notification must remain active", shadowManager.getNotification(activeNotificationId))
+
+        // Cancel active notification
+        notifications.cancel(activeId)
+        assertNull("Active notification must now be cancelled", shadowManager.getNotification(activeNotificationId))
+    }
+
+    @Test
+    fun notificationCategoryAndVisibilityPreserveInvariants() {
+        val notifications = AndroidReturnNotifications(context)
+        val pendingIntent = PendingIntent.getActivity(
+            context,
+            0,
+            Intent(context, MainActivity::class.java),
+            PendingIntent.FLAG_IMMUTABLE,
+        )
+
+        val notification = notifications.buildReturnNotification(context, pendingIntent)
+
+        // Invariant I-23: Category REMINDER (silent, discreet, no alarm sound)
+        assertEquals(Notification.CATEGORY_REMINDER, notification.category)
+
+        // Invariant I-01 / I-23: Visibility PRIVATE (concealed on lockscreen)
+        assertEquals(Notification.VISIBILITY_PRIVATE, notification.visibility)
+
+        // Restrained title
+        assertEquals("Algo seu voltou.", notification.extras.getString(Notification.EXTRA_TITLE))
+    }
 }
 
