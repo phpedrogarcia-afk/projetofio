@@ -134,5 +134,67 @@ class DocumentIOSafetyTest {
         val written = out.toString(StandardCharsets.UTF_8.name())
         assertEquals(specialPayload, written)
     }
+
+    @Test
+    fun readStreamSafelyMultiChunkExactStreamReconstruction() {
+        val totalSize = DEFAULT_BUFFER_SIZE * 3 + 777
+        val patternData = ByteArray(totalSize) { (it % 251).toByte() }
+        val input = ByteArrayInputStream(patternData)
+
+        val result = readStreamSafely(input, maxBytes = totalSize * 2)
+
+        assertEquals(totalSize, result.size)
+        assertArrayEquals(patternData, result)
+    }
+
+    @Test
+    fun writeToStreamClosesUnderlyingStreamDeterministically() {
+        var closedCount = 0
+        val trackingStream = object : ByteArrayOutputStream() {
+            override fun close() {
+                closedCount++
+                super.close()
+            }
+        }
+
+        writeToStream(trackingStream, "palavras do usuário preservadas e fechamento seguro")
+
+        assertEquals("Stream must be closed upon write completion via .use block", 1, closedCount)
+        assertTrue(trackingStream.size() > 0)
+    }
+
+    @Test
+    fun writeToStreamPreservesExactByteSequenceWithoutTrailingNewlineAddition() {
+        val textWithoutNewline = "linha única estritamente sem quebra no final"
+        val out = ByteArrayOutputStream()
+
+        writeToStream(out, textWithoutNewline)
+
+        val written = out.toString(StandardCharsets.UTF_8.name())
+        assertEquals(textWithoutNewline, written)
+        assertTrue("writeToStream must never append synthetic newlines", !written.endsWith("\n"))
+    }
+
+    @Test
+    fun readStreamSafelyWithZeroMaxBytesStopsAtFirstBufferChunk() {
+        val payload = ByteArray(20_000) { 0x5A.toByte() }
+        val input = ByteArrayInputStream(payload)
+
+        val result = readStreamSafely(input, maxBytes = 0)
+
+        assertEquals(DEFAULT_BUFFER_SIZE, result.size)
+        assertTrue(result.size < payload.size)
+    }
+
+    @Test
+    fun writeToStreamPreservesByteOrderMarkAndControlCodes() {
+        val controlPayload = "\uFEFF\u0000\u0007\t\r\n\u001B[32mVerde\u001B[0m\u007F"
+        val out = ByteArrayOutputStream()
+
+        writeToStream(out, controlPayload)
+
+        val written = out.toString(StandardCharsets.UTF_8.name())
+        assertEquals("BOM, null bytes, escapes and control characters must be preserved byte-for-byte", controlPayload, written)
+    }
 }
 
