@@ -164,4 +164,120 @@ class RecentlyDeletedCountdownTest {
         )
         assertEquals("Exclusão definitiva em 30 dias", formatPurgeCountdown(entry, now))
     }
+
+    @Test
+    fun formatPurgeCountdownAt23Hours59MinutesReturnsToday() {
+        val entry = Entry(
+            id = "e11",
+            content = "Nota com menos de 24 horas restantes",
+            createdAt = now.minusSeconds(86400 * 29),
+            updatedAt = now.minusSeconds(86400 * 29),
+            originalCreatedAt = now.minusSeconds(86400 * 29),
+            originalTimeZone = "UTC",
+            deletedAt = now.minusSeconds(86400 * 29),
+            purgeAfter = now.plusSeconds(86399), // 23 hours, 59 minutes, 59 seconds
+        )
+        assertEquals("Exclusão definitiva hoje", formatPurgeCountdown(entry, now))
+    }
+
+    @Test
+    fun formatPurgeCountdownAtExactly24And48HoursBoundaries() {
+        val entry24h = Entry(
+            id = "e12_24h",
+            content = "Exatamente 24 horas",
+            createdAt = now.minusSeconds(86400 * 29),
+            updatedAt = now.minusSeconds(86400 * 29),
+            originalCreatedAt = now.minusSeconds(86400 * 29),
+            originalTimeZone = "UTC",
+            deletedAt = now.minusSeconds(86400 * 29),
+            purgeAfter = now.plusSeconds(86400),
+        )
+        assertEquals("Exclusão definitiva em 1 dia", formatPurgeCountdown(entry24h, now))
+
+        val entry48h = Entry(
+            id = "e12_48h",
+            content = "Exatamente 48 horas",
+            createdAt = now.minusSeconds(86400 * 28),
+            updatedAt = now.minusSeconds(86400 * 28),
+            originalCreatedAt = now.minusSeconds(86400 * 28),
+            originalTimeZone = "UTC",
+            deletedAt = now.minusSeconds(86400 * 28),
+            purgeAfter = now.plusSeconds(86400 * 2),
+        )
+        assertEquals("Exclusão definitiva em 2 dias", formatPurgeCountdown(entry48h, now))
+    }
+
+    @Test
+    fun formatPurgeCountdownEphemeralExactExpirationMillisecondBoundary() {
+        // Exactly at now: now.isAfter(expiresAt) is false -> not yet expired
+        val entryExactNow = Entry(
+            id = "e13_exact",
+            content = "Expiração exatamente no instante now",
+            createdAt = now.minusSeconds(3600),
+            updatedAt = now.minusSeconds(3600),
+            originalCreatedAt = now.minusSeconds(3600),
+            originalTimeZone = "UTC",
+            expiresAt = now,
+            deletedAt = now.minusSeconds(60),
+            purgeAfter = now.plus(15, ChronoUnit.DAYS),
+        )
+        assertEquals("Exclusão definitiva em 15 dias", formatPurgeCountdown(entryExactNow, now))
+
+        // 1 millisecond before now: now.isAfter(expiresAt) is true -> expired
+        val entry1MilliPast = Entry(
+            id = "e13_1milli",
+            content = "Expirou há 1 milissegundo",
+            createdAt = now.minusSeconds(3600),
+            updatedAt = now.minusSeconds(3600),
+            originalCreatedAt = now.minusSeconds(3600),
+            originalTimeZone = "UTC",
+            expiresAt = now.minusMillis(1),
+            deletedAt = now.minusSeconds(60),
+            purgeAfter = now.plus(15, ChronoUnit.DAYS),
+        )
+        assertEquals("Nota efêmera expirada · Exclusão definitiva em 15 dias", formatPurgeCountdown(entry1MilliPast, now))
+    }
+
+    @Test
+    fun formatPurgeCountdownLargeRetentionPeriodDays() {
+        val entry100Days = Entry(
+            id = "e14_100",
+            content = "100 dias restantes",
+            createdAt = now.minusSeconds(3600),
+            updatedAt = now.minusSeconds(3600),
+            originalCreatedAt = now.minusSeconds(3600),
+            originalTimeZone = "UTC",
+            deletedAt = now.minusSeconds(3600),
+            purgeAfter = now.plus(100, ChronoUnit.DAYS),
+        )
+        assertEquals("Exclusão definitiva em 100 dias", formatPurgeCountdown(entry100Days, now))
+
+        val entry365Days = Entry(
+            id = "e14_365",
+            content = "365 dias restantes",
+            createdAt = now.minusSeconds(3600),
+            updatedAt = now.minusSeconds(3600),
+            originalCreatedAt = now.minusSeconds(3600),
+            originalTimeZone = "UTC",
+            deletedAt = now.minusSeconds(3600),
+            purgeAfter = now.plus(365, ChronoUnit.DAYS),
+        )
+        assertEquals("Exclusão definitiva em 365 dias", formatPurgeCountdown(entry365Days, now))
+    }
+
+    @Test
+    fun formatPurgeCountdownExpiredEphemeralExpiringTodayCombinesBothStatuses() {
+        val entry = Entry(
+            id = "e15_today_expired",
+            content = "Efêmera expirada e com expurgo final hoje",
+            createdAt = now.minusSeconds(86400 * 30),
+            updatedAt = now.minusSeconds(86400 * 30),
+            originalCreatedAt = now.minusSeconds(86400 * 30),
+            originalTimeZone = "UTC",
+            expiresAt = now.minusSeconds(86400 * 2), // expired 2 days ago
+            deletedAt = now.minusSeconds(86400 * 30),
+            purgeAfter = now.plusSeconds(1800), // purge in 30 minutes (today)
+        )
+        assertEquals("Nota efêmera expirada · Exclusão definitiva hoje", formatPurgeCountdown(entry, now))
+    }
 }
