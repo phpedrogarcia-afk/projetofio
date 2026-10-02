@@ -209,5 +209,68 @@ class ReturnPolicySemanticsTest {
         assertEquals(leap2000, datePickerDate(datePickerMillis(leap2000)))
         assertEquals(centuryEnd, datePickerDate(datePickerMillis(centuryEnd)))
     }
+
+    @Test
+    fun returnPolicyLabelBoundaryAndExtremeValues() {
+        assertEquals("A partir de 0 dias", returnPolicyLabel(0))
+        assertEquals("A partir de -1 dias", returnPolicyLabel(-1))
+        assertEquals("A partir de 1 dias", returnPolicyLabel(1))
+        assertEquals("A partir de 1000 dias", returnPolicyLabel(1000))
+    }
+
+    @Test
+    fun validateEphemeralAgainstTemporalLockMillisecondPrecision() {
+        val unlock = Instant.parse("2026-10-02T12:00:00.500Z")
+        val expiryExact = unlock
+        val expiry1MilliAfter = unlock.plusMillis(1)
+        val expiry1MilliBefore = unlock.minusMillis(1)
+
+        // Strict inequality: must unlock BEFORE it expires
+        assertFalse(validateEphemeralAgainstTemporalLock(expiryExact, lockedUntil = unlock))
+        assertFalse(validateEphemeralAgainstTemporalLock(expiry1MilliBefore, lockedUntil = unlock))
+        assertTrue(validateEphemeralAgainstTemporalLock(expiry1MilliAfter, lockedUntil = unlock))
+
+        // Null lockedUntil is universally valid
+        assertTrue(validateEphemeralAgainstTemporalLock(expiry1MilliBefore, lockedUntil = null))
+    }
+
+    @Test
+    fun calculateEphemeralExpirationInstantHandlesLeapYearAndTransitionBoundaries() {
+        val leapEve = LocalDate.of(2028, 2, 28)
+        val leapDay = LocalDate.of(2028, 2, 29)
+
+        val leapDayInstant = calculateEphemeralExpirationInstant(leapEve, 1L, ZoneOffset.UTC)
+        assertEquals(Instant.parse("2028-02-29T00:00:00Z"), leapDayInstant)
+
+        val marchFirstInstant = calculateEphemeralExpirationInstant(leapDay, 1L, ZoneOffset.UTC)
+        assertEquals(Instant.parse("2028-03-01T00:00:00Z"), marchFirstInstant)
+
+        val zeroDaysAheadInstant = calculateEphemeralExpirationInstant(leapDay, 0L, ZoneOffset.UTC)
+        assertEquals(Instant.parse("2028-02-29T00:00:00Z"), zeroDaysAheadInstant)
+    }
+
+    @Test
+    fun formatReturnPolicyLabelOnDateHandlesCustomPatternsAndBoundaryYears() {
+        val leapDate = LocalDate.of(2028, 2, 29)
+        val customFormatter = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")
+        val formattedLeap = formatReturnPolicyLabel(ReturnPolicy.OnDate(leapDate), customFormatter)
+        assertEquals("29/02/2028", formattedLeap)
+
+        val newYear = LocalDate.of(2030, 1, 1)
+        val formattedNewYear = formatReturnPolicyLabel(ReturnPolicy.OnDate(newYear), customFormatter)
+        assertEquals("01/01/2030", formattedNewYear)
+    }
+
+    @Test
+    fun timeOptionDescriptionPreservesQuotesSymbolsAndWhitespaceInSublabel() {
+        val label = "Personalizado"
+        val quotedSublabel = "\"Data escolhida no calendário\""
+        val formattedUnselected = timeOptionDescription(label, quotedSublabel, selected = false)
+        assertEquals("Definir retorno: Personalizado. \"Data escolhida no calendário\"", formattedUnselected)
+
+        val parenthesizedSublabel = "(conforme selecionado)"
+        val formattedSelected = timeOptionDescription(label, parenthesizedSublabel, selected = true)
+        assertEquals("Definir retorno: Personalizado. (conforme selecionado). Selecionado", formattedSelected)
+    }
 }
 
