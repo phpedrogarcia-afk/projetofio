@@ -151,4 +151,71 @@ class ArchiveFilteringAndSortingTest {
         assertTrue(pinnedFavoriteReturnedDesc.contains("Marcada como favorita. "))
         assertTrue(pinnedFavoriteReturnedDesc.contains(". Já voltou 3 vez(es)"))
     }
+
+    @Test
+    fun filterAndSortArchiveEntriesSearchWithEmptyMatchingIdsReturnsEmptyList() {
+        val e1 = createEntry("e1", daysAgo = 1)
+        val e2 = createEntry("e2", daysAgo = 2)
+
+        val result = filterAndSortArchiveEntries(
+            entries = listOf(e1, e2),
+            filter = ArchiveFilter.ALL,
+            searchTerms = "termo_inexistente",
+            matchingIds = emptySet(),
+        )
+
+        assertTrue(result.isEmpty())
+    }
+
+    @Test
+    fun filterAndSortArchiveEntriesIgnoresMatchingIdsWhenSearchTermsIsBlank() {
+        val e1 = createEntry("e1", daysAgo = 1)
+        val e2 = createEntry("e2", daysAgo = 2)
+
+        val result = filterAndSortArchiveEntries(
+            entries = listOf(e1, e2),
+            filter = ArchiveFilter.ALL,
+            searchTerms = "   ",
+            matchingIds = setOf("e1"),
+        )
+
+        // Blank search terms must fall back to filter (ALL -> both e1 and e2)
+        assertEquals(listOf("e1", "e2"), result.map { it.id })
+    }
+
+    @Test
+    fun archiveEntryCardDescriptionNeverLeaksSnippetOrMetadataWhenLocked() {
+        val lockedDescription = archiveEntryCardDescription(
+            title = "15 de ago.",
+            snippet = "Segredo confidencial que jamais deve vazar",
+            isLocked = true,
+            isPinned = true,
+            isFavorite = true,
+            returnedCount = 5,
+        )
+
+        // Strict invariant check: zero metadata or snippet leak for locked entries
+        assertEquals("Lembrança lacrada de 15 de ago.", lockedDescription)
+        org.junit.Assert.assertFalse(lockedDescription.contains("Segredo"))
+        org.junit.Assert.assertFalse(lockedDescription.contains("favorita"))
+        org.junit.Assert.assertFalse(lockedDescription.contains("Fixada"))
+        org.junit.Assert.assertFalse(lockedDescription.contains("voltou"))
+    }
+
+    @Test
+    fun archiveEntryCardDescriptionFormatsFavoriteOnlyAndSingleReturn() {
+        val favoriteDesc = archiveEntryCardDescription(
+            title = "01 de out.",
+            snippet = "Dia sereno e produtivo",
+            isLocked = false,
+            isPinned = false,
+            isFavorite = true,
+            returnedCount = 1,
+        )
+
+        assertTrue(favoriteDesc.contains("Marcada como favorita. "))
+        org.junit.Assert.assertFalse(favoriteDesc.contains("Fixada no topo. "))
+        assertTrue(favoriteDesc.contains(". Já voltou 1 vez(es)"))
+    }
 }
+
