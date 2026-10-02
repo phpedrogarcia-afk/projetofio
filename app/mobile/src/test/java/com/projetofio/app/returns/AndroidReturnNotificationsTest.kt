@@ -234,5 +234,93 @@ class AndroidReturnNotificationsTest {
         assertEquals("fio-time-return-opportunity-v1", WorkManagerReturnScheduler.UNIQUE_WORK_NAME)
         assertEquals("fio-time-return", WorkManagerReturnScheduler.WORK_TAG)
     }
+
+    @Test
+    fun postDoesNotPostIfManagerNotificationsAreDisabledAtSystemLevel() {
+        val app = RuntimeEnvironment.getApplication() as Application
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+
+        val notificationManager = context.getSystemService(NotificationManager::class.java)
+        val shadowManager = shadowOf(notificationManager)
+        shadowManager.setNotificationsEnabled(false)
+
+        val notifications = AndroidReturnNotifications(context)
+        assertFalse("canPostNotifications must be false if system notifications are disabled", notifications.canPostNotifications())
+
+        val returnId = "blocked-by-system-toggle"
+        notifications.post(returnId)
+        assertNull("Notification must not be posted when notifications are disabled at system level", shadowManager.getNotification(notifications.returnNotificationId(returnId)))
+    }
+
+    @Test
+    fun multipleSequentialPostsWithDifferentReturnIdsOperateIndependently() {
+        val app = RuntimeEnvironment.getApplication() as Application
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+
+        val notifications = AndroidReturnNotifications(context)
+        val shadowManager = shadowOf(context.getSystemService(NotificationManager::class.java))
+
+        val id1 = "return-session-alpha"
+        val id2 = "return-session-beta"
+        val notifId1 = notifications.returnNotificationId(id1)
+        val notifId2 = notifications.returnNotificationId(id2)
+
+        // Ensure distinct IDs
+        assertFalse(notifId1 == notifId2)
+
+        // Post both
+        notifications.post(id1)
+        notifications.post(id2)
+
+        assertNotNull(shadowManager.getNotification(notifId1))
+        assertNotNull(shadowManager.getNotification(notifId2))
+
+        // Cancel first only
+        notifications.cancel(id1)
+        assertNull("First notification must be removed", shadowManager.getNotification(notifId1))
+        assertNotNull("Second notification must remain active", shadowManager.getNotification(notifId2))
+
+        // Cancel second
+        notifications.cancel(id2)
+        assertNull("Second notification must also be removed", shadowManager.getNotification(notifId2))
+    }
+
+    @Test
+    fun calculateScheduleDelayMillisExtremeFutureAndPastValues() {
+        val now = Instant.parse("2026-09-28T12:00:00Z")
+
+        // 1 millisecond ahead
+        assertEquals(1L, calculateScheduleDelayMillis(now.plusMillis(1), now))
+
+        // 1 millisecond behind (coerced to 0)
+        assertEquals(0L, calculateScheduleDelayMillis(now.minusMillis(1), now))
+
+        // 10 years in the future (3650 days)
+        val tenYearsAhead = now.plusSeconds(86400L * 3650)
+        assertEquals(86400L * 3650 * 1000, calculateScheduleDelayMillis(tenYearsAhead, now))
+
+        // 10 years in the past (coerced to 0)
+        val tenYearsPast = now.minusSeconds(86400L * 3650)
+        assertEquals(0L, calculateScheduleDelayMillis(tenYearsPast, now))
+    }
+
+    @Test
+    fun resolveWorkerResultExhaustiveRunAttemptBoundaries() {
+        // Success always succeeds across all attempt levels
+        listOf(0, 1, 2, 3, 4, 10, 100).forEach { attempts ->
+            assertEquals(ListenableWorker.Result.success(), resolveWorkerResult(isSuccess = true, runAttemptCount = attempts))
+        }
+
+        // Failure retries for attempts < 3
+        assertEquals(ListenableWorker.Result.retry(), resolveWorkerResult(isSuccess = false, runAttemptCount = -1))
+        assertEquals(ListenableWorker.Result.retry(), resolveWorkerResult(isSuccess = false, runAttemptCount = 0))
+        assertEquals(ListenableWorker.Result.retry(), resolveWorkerResult(isSuccess = false, runAttemptCount = 1))
+        assertEquals(ListenableWorker.Result.retry(), resolveWorkerResult(isSuccess = false, runAttemptCount = 2))
+
+        // Failure terminates permanently for attempts >= 3
+        assertEquals(ListenableWorker.Result.failure(), resolveWorkerResult(isSuccess = false, runAttemptCount = 3))
+        assertEquals(ListenableWorker.Result.failure(), resolveWorkerResult(isSuccess = false, runAttemptCount = 4))
+        assertEquals(ListenableWorker.Result.failure(), resolveWorkerResult(isSuccess = false, runAttemptCount = 100))
+    }
 }
 
