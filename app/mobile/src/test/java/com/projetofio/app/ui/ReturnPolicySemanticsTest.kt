@@ -1,8 +1,13 @@
 package com.projetofio.app.ui
 
 import com.projetofio.app.domain.ReturnPolicy
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
+import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -113,6 +118,96 @@ class ReturnPolicySemanticsTest {
 
         assertEquals(leapDate, datePickerDate(leapMillis))
         assertEquals(yearEndDate, datePickerDate(yearEndMillis))
+    }
+
+    @Test
+    fun validateEphemeralAgainstTemporalLockUpholdsUnlockBeforeExpiryInvariant() {
+        val now = Instant.parse("2026-10-02T12:00:00Z")
+        val lockInstant = now.plusSeconds(86400) // locked for 1 day
+        val expiryAfterLock = lockInstant.plusSeconds(3600) // expires 1 hour after unlock
+        val expiryBeforeLock = lockInstant.minusSeconds(3600) // expires 1 hour before unlock
+
+        // When lockedUntil is null, any expiration is valid
+        assertTrue(validateEphemeralAgainstTemporalLock(expiryAfterLock, lockedUntil = null))
+        assertTrue(validateEphemeralAgainstTemporalLock(expiryBeforeLock, lockedUntil = null))
+
+        // Expiration strictly after lockedUntil is valid
+        assertTrue(validateEphemeralAgainstTemporalLock(expiryAfterLock, lockedUntil = lockInstant))
+
+        // Expiration equal to or before lockedUntil is invalid (paradoxical note)
+        assertFalse(validateEphemeralAgainstTemporalLock(lockInstant, lockedUntil = lockInstant))
+        assertFalse(validateEphemeralAgainstTemporalLock(expiryBeforeLock, lockedUntil = lockInstant))
+    }
+
+    @Test
+    fun calculateEphemeralExpirationInstantAnchorsToStartOfDayAcrossZones() {
+        val today = LocalDate.of(2026, 10, 2)
+        val daysAhead = 7L
+
+        // In UTC
+        val utcInstant = calculateEphemeralExpirationInstant(today, daysAhead, ZoneOffset.UTC)
+        assertEquals(Instant.parse("2026-10-09T00:00:00Z"), utcInstant)
+
+        // In America/Sao_Paulo (UTC-3: 00:00 local is 03:00 UTC)
+        val spZone = ZoneId.of("America/Sao_Paulo")
+        val spInstant = calculateEphemeralExpirationInstant(today, daysAhead, spZone)
+        assertEquals(LocalDate.of(2026, 10, 9), spInstant.atZone(spZone).toLocalDate())
+        assertEquals(0, spInstant.atZone(spZone).hour)
+
+        // In Asia/Tokyo (UTC+9: 00:00 local is 15:00 previous day UTC)
+        val tokyoZone = ZoneId.of("Asia/Tokyo")
+        val tokyoInstant = calculateEphemeralExpirationInstant(today, daysAhead, tokyoZone)
+        assertEquals(LocalDate.of(2026, 10, 9), tokyoInstant.atZone(tokyoZone).toLocalDate())
+        assertEquals(0, tokyoInstant.atZone(tokyoZone).hour)
+    }
+
+    @Test
+    fun returnPolicyDataClassContractAndEquality() {
+        val someday1 = ReturnPolicy.Someday
+        val someday2 = ReturnPolicy.Someday
+        val never1 = ReturnPolicy.Never
+        val inPeriod30a = ReturnPolicy.InPeriod(30)
+        val inPeriod30b = ReturnPolicy.InPeriod(30)
+        val inPeriod7 = ReturnPolicy.InPeriod(7)
+        val date1 = ReturnPolicy.OnDate(LocalDate.of(2026, 12, 25))
+        val date2 = ReturnPolicy.OnDate(LocalDate.of(2026, 12, 25))
+        val date3 = ReturnPolicy.OnDate(LocalDate.of(2027, 1, 1))
+
+        assertEquals(someday1, someday2)
+        assertEquals(inPeriod30a, inPeriod30b)
+        assertEquals(inPeriod30a.hashCode(), inPeriod30b.hashCode())
+        assertNotEquals(inPeriod30a, inPeriod7)
+        assertEquals(date1, date2)
+        assertNotEquals(date1, date3)
+        assertNotEquals(never1, someday1)
+        assertNotEquals(inPeriod30a, date1)
+    }
+
+    @Test
+    fun timeOptionDescriptionFormattingMaintainsExactPunctuation() {
+        val label = "A partir de 1 mês"
+        val sublabel = "Pode voltar durante os próximos 30 dias."
+
+        val formattedSelected = timeOptionDescription(label, sublabel, selected = true)
+        assertEquals("Definir retorno: A partir de 1 mês. Pode voltar durante os próximos 30 dias.. Selecionado", formattedSelected)
+
+        val formattedUnselected = timeOptionDescription(label, sublabel, selected = false)
+        assertEquals("Definir retorno: A partir de 1 mês. Pode voltar durante os próximos 30 dias.", formattedUnselected)
+
+        val noSublabel = timeOptionDescription(label, sublabel = null, selected = false)
+        assertEquals("Definir retorno: A partir de 1 mês", noSublabel)
+    }
+
+    @Test
+    fun datePickerRoundTripConsistencyAcrossEpochAndYearExtremes() {
+        val epoch = LocalDate.of(1970, 1, 1)
+        val leap2000 = LocalDate.of(2000, 2, 29)
+        val centuryEnd = LocalDate.of(2099, 12, 31)
+
+        assertEquals(0L, datePickerMillis(epoch))
+        assertEquals(epoch, datePickerDate(datePickerMillis(epoch)))
+        assertEquals(leap2000, datePickerDate(datePickerMillis(leap2000)))
+        assertEquals(centuryEnd, datePickerDate(datePickerMillis(centuryEnd)))
     }
 }
 
