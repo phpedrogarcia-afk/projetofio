@@ -194,6 +194,96 @@ class ExportRoundTripTest {
             assertEquals(oldestFirst[i].originalCreatedAt, parsed.candidates[i].originalCreatedAt)
         }
     }
+
+    @Test
+    fun exportFormatMimeTypeAndExtensionContracts() {
+        assertEquals("text/markdown", ExportFormat.MARKDOWN.mimeType)
+        assertEquals("md", ExportFormat.MARKDOWN.extension)
+
+        assertEquals("text/plain", ExportFormat.PLAIN_TEXT.mimeType)
+        assertEquals("txt", ExportFormat.PLAIN_TEXT.extension)
+    }
+
+    @Test
+    fun entryOrderInExportIsStrictlyOldestFirst() {
+        // Repository delivers newest-first: e3 (1 day ago), e2 (2 days ago), e1 (3 days ago)
+        val entries = listOf(
+            entry("e3", 86400, content = "Conteúdo recente"),
+            entry("e2", 2 * 86400, content = "Conteúdo intermediário"),
+            entry("e1", 3 * 86400, content = "Conteúdo antigo"),
+        )
+        val export = runExport(entries, ExportFormat.MARKDOWN)
+
+        val idxE1 = export.indexOf("Conteúdo antigo")
+        val idxE2 = export.indexOf("Conteúdo intermediário")
+        val idxE3 = export.indexOf("Conteúdo recente")
+
+        assertTrue("Oldest entry must appear before middle entry", idxE1 < idxE2)
+        assertTrue("Middle entry must appear before newest entry", idxE2 < idxE3)
+    }
+
+    @Test
+    fun multilineMarkdownFormattingAndBlockquotesSurviveRoundTrip() {
+        val complexContent = """
+            > Citação inspiradora sobre a memória.
+            
+            Lista de tópicos:
+            - Ponto 1: tempo
+            - Ponto 2: espaço
+            
+            ```kotlin
+            val momento = "agora"
+            ```
+        """.trimIndent()
+
+        val entries = listOf(entry("c1", 86400, content = complexContent))
+        val export = runExport(entries, ExportFormat.MARKDOWN)
+
+        val parsed = LocalImportParser().parse(
+            export.toByteArray(Charsets.UTF_8),
+            ImportSource.MARKDOWN,
+        )
+
+        assertTrue(parsed.issues.isEmpty())
+        assertEquals(1, parsed.candidates.size)
+        assertEquals(complexContent, parsed.candidates[0].content)
+    }
+
+    @Test
+    fun lockedAndEphemeralNotesPreservePlaintextAndTimestampsInExport() {
+        val lockedEntry = entry("l1", 86400, content = "Palavra lacrada até o futuro").copy(
+            lockedUntil = now.plusSeconds(86400 * 30),
+            expiresAt = now.plusSeconds(86400 * 60),
+        )
+        val entries = listOf(lockedEntry)
+        val export = runExport(entries, ExportFormat.MARKDOWN)
+
+        // Checksum matches independent calculation
+        assertEquals(referenceBodyChecksum(entries, exportedAt), markdownChecksum(export))
+
+        // Parser recovers content losslessly
+        val parsed = LocalImportParser().parse(
+            export.toByteArray(Charsets.UTF_8),
+            ImportSource.MARKDOWN,
+        )
+        assertEquals(1, parsed.candidates.size)
+        assertEquals(lockedEntry.content, parsed.candidates[0].content)
+        assertEquals(lockedEntry.originalCreatedAt, parsed.candidates[0].originalCreatedAt)
+    }
+
+    @Test
+    fun whitespaceAndTrailingNewlinesPreservedLosslessly() {
+        val contentWithNewlines = "Primeiro parágrafo.\n\nSegundo parágrafo com espaços  .\n"
+        val entries = listOf(entry("w1", 86400, content = contentWithNewlines))
+
+        val exportTxt = runExport(entries, ExportFormat.PLAIN_TEXT)
+        val parsedTxt = LocalImportParser().parse(
+            exportTxt.toByteArray(Charsets.UTF_8),
+            ImportSource.TEXT,
+        )
+        assertTrue(parsedTxt.issues.isEmpty())
+        assertEquals(contentWithNewlines.trimEnd('\n'), parsedTxt.candidates[0].content.trimEnd('\n'))
+    }
 }
 
 /** Minimal no-op repository for seeding active entries only. */
