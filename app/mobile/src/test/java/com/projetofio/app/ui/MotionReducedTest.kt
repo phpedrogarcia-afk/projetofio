@@ -134,4 +134,110 @@ class MotionReducedTest {
         assertTrue(dayCorrupt.contains("2026"))
         assertTrue(dayCorrupt.contains("28"))
     }
+
+    @Test
+    fun calculatePatinaAgeDaysRequiresFullTwentyFourHoursToIncrement() {
+        val now = baseInstant
+        val twentyThreeHoursAgo = now.minusSeconds(3600 * 23)
+        val exactTwentyFourHoursAgo = now.minusSeconds(3600 * 24)
+        val twentyFiveHoursAgo = now.minusSeconds(3600 * 25)
+
+        // Sub-day intervals yield 0 elapsed days
+        assertEquals(0, calculatePatinaAgeDays(firstEntryAt = twentyThreeHoursAgo, now = now))
+        // Exactly 24 hours yields 1 day
+        assertEquals(1, calculatePatinaAgeDays(firstEntryAt = exactTwentyFourHoursAgo, now = now))
+        // 25 hours yields 1 day
+        assertEquals(1, calculatePatinaAgeDays(firstEntryAt = twentyFiveHoursAgo, now = now))
+    }
+
+    @Test
+    fun isMotionOrTalkBackSuppressedExhaustiveTruthTable() {
+        // (scale, talkback) -> expected suppressed
+        val truthTable = listOf(
+            Triple(0f, false, true),
+            Triple(0f, true, true),
+            Triple(-0.5f, false, true),
+            Triple(-1f, true, true),
+            Triple(1.0f, false, false),
+            Triple(0.5f, false, false),
+            Triple(1.5f, false, false),
+            Triple(1.0f, true, true),
+            Triple(2.0f, true, true),
+        )
+
+        for ((scale, talkBack, expected) in truthTable) {
+            val result = isMotionOrTalkBackSuppressed(scale, talkBack)
+            assertEquals("Scale=$scale TalkBack=$talkBack must yield $expected", expected, result)
+        }
+    }
+
+    @Test
+    fun shouldShowPatinaLeafTransitionsAtExactThresholdBoundaries() {
+        // 6 vs 7 days for Leaf 1
+        assertFalse("Leaf 1 must be hidden on day 6", shouldShowPatinaLeaf(1, 6))
+        assertTrue("Leaf 1 must be visible on day 7", shouldShowPatinaLeaf(1, 7))
+
+        // 29 vs 30 days for Leaf 2
+        assertFalse("Leaf 2 must be hidden on day 29", shouldShowPatinaLeaf(2, 29))
+        assertTrue("Leaf 2 must be visible on day 30", shouldShowPatinaLeaf(2, 30))
+
+        // 179 vs 180 days for Leaf 3
+        assertFalse("Leaf 3 must be hidden on day 179", shouldShowPatinaLeaf(3, 179))
+        assertTrue("Leaf 3 must be visible on day 180", shouldShowPatinaLeaf(3, 180))
+
+        // Out-of-bounds leaf indices are always false regardless of longevity
+        for (invalidIndex in listOf(-1, -10, 4, 5, 100)) {
+            assertFalse("Invalid leaf $invalidIndex must never show", shouldShowPatinaLeaf(invalidIndex, ageDays = 1000))
+        }
+    }
+
+    @Test
+    fun displayDayFormatsPortugueseDatePatternConsistentlyAcrossMonths() {
+        // Leap day
+        val leapInstant = Instant.parse("2028-02-29T12:00:00Z")
+        val leapEntry = Entry(
+            id = "leap",
+            createdAt = leapInstant,
+            originalCreatedAt = leapInstant,
+            originalTimeZone = "UTC",
+            updatedAt = leapInstant,
+            source = EntrySource.NATIVE,
+            content = "Nota de ano bissexto",
+        )
+        assertEquals("29 de fevereiro de 2028", displayDay(leapEntry))
+
+        // First day of month (no leading zero)
+        val firstDayInstant = Instant.parse("2027-01-01T12:00:00Z")
+        val firstDayEntry = leapEntry.copy(originalCreatedAt = firstDayInstant)
+        assertEquals("1 de janeiro de 2027", displayDay(firstDayEntry))
+
+        // End of year
+        val yearEndInstant = Instant.parse("2026-12-31T23:00:00Z")
+        val yearEndEntry = leapEntry.copy(originalCreatedAt = yearEndInstant)
+        assertEquals("31 de dezembro de 2026", displayDay(yearEndEntry))
+    }
+
+    @Test
+    fun displayDateLocalizedHourAndMinuteFormatting() {
+        // Morning in SP (UTC 11:05 -> SP 08:05)
+        val morningInstant = Instant.parse("2026-09-28T11:05:00Z")
+        val morningEntry = Entry(
+            id = "morning",
+            createdAt = morningInstant,
+            originalCreatedAt = morningInstant,
+            originalTimeZone = "America/Sao_Paulo",
+            updatedAt = morningInstant,
+            source = EntrySource.NATIVE,
+            content = "Manhã fresca",
+        )
+        val morningFormatted = displayDate(morningEntry)
+        assertTrue(morningFormatted.contains("08:05") || morningFormatted.contains("8:05"))
+        assertTrue(morningFormatted.contains("28"))
+
+        // Midnight in SP (UTC 03:00 -> SP 00:00)
+        val midnightInstant = Instant.parse("2026-09-29T03:00:00Z")
+        val midnightEntry = morningEntry.copy(originalCreatedAt = midnightInstant)
+        val midnightFormatted = displayDate(midnightEntry)
+        assertTrue(midnightFormatted.contains("00:00") || midnightFormatted.contains("0:00"))
+    }
 }
