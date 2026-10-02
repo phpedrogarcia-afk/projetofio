@@ -1,6 +1,8 @@
 package com.projetofio.app.ui
 
+import androidx.compose.ui.unit.dp
 import com.projetofio.app.domain.ReturnConsentState
+import com.projetofio.app.ui.theme.FioSpace
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -244,6 +246,64 @@ class DialogSemanticsAndTouchTargetTest {
         assertEquals("Filtro . Selecionado.", archiveFilterChipDescription("", isSelected = true))
         assertEquals("Filtro . Não selecionado.", archiveFilterChipDescription("", isSelected = false))
         assertEquals("Filtro Efêmeras. Selecionado.", archiveFilterChipDescription("Efêmeras", isSelected = true))
+    }
+
+    @Test
+    fun dialogTouchTargetMinimumHeightMeetsAccessibilityStandard() {
+        // WCAG 2.1 AA / Material Design standard touch target minimum height is 48.dp
+        assertEquals(48.dp, FioSpace.s7)
+        assertTrue("FioSpace.s7 must meet or exceed 48dp", FioSpace.s7 >= 48.dp)
+        assertEquals(40.dp, FioSpace.s8)
+        assertTrue("Touch target minimum must be strictly positive", 48.dp.value > 0f)
+    }
+
+    @Test
+    fun rollbackBatchConfirmDescriptionDistinguishesActiveImportState() {
+        val idleDesc = rollbackBatchConfirmDescription(isImporting = false)
+        val activeDesc = rollbackBatchConfirmDescription(isImporting = true)
+        val dismissDesc = rollbackBatchDismissDescription()
+
+        assertEquals("Desfazer esta importação e mover entradas não editadas para excluídos recentemente", idleDesc)
+        assertEquals("Desfazendo importação do lote...", activeDesc)
+        assertEquals("Cancelar e manter entradas importadas", dismissDesc)
+    }
+
+    @Test
+    fun archiveFilterChipDescriptionSpecialCharactersAndEmojiPreservation() {
+        val testLabels = listOf("★ Favoritas", "📌 Fixadas", "🔒 Lacradas", "Efêmeras", "Todas")
+        for (label in testLabels) {
+            val selectedDesc = archiveFilterChipDescription(label, isSelected = true)
+            val unselectedDesc = archiveFilterChipDescription(label, isSelected = false)
+
+            assertTrue(selectedDesc.startsWith("Filtro $label."))
+            assertTrue(selectedDesc.endsWith("Selecionado."))
+            assertTrue(unselectedDesc.startsWith("Filtro $label."))
+            assertTrue(unselectedDesc.endsWith("Não selecionado."))
+        }
+    }
+
+    @Test
+    fun temporalLockAndEphemeralPresetAndConfirmationCopyConsistency() {
+        assertEquals("Lacrar por 7 dias", temporalLockPresetDescription("7 dias"))
+        assertEquals("Lacrar por 30 dias", temporalLockPresetDescription("30 dias"))
+        assertEquals("Validade de 48 horas", ephemeralPresetDescription("48 horas"))
+        assertEquals("Validade de 14 dias", ephemeralPresetDescription("14 dias"))
+
+        val dateString = "1 de janeiro de 2027"
+        assertEquals("Confirmar lacre temporal para $dateString", temporalLockConfirmDescription(dateString))
+        assertEquals("Confirmar validade efêmera até $dateString", ephemeralConfirmDescription(dateString))
+    }
+
+    @Test
+    fun quietHoursSentenceFormattingBoundaryCasesAndZeroPadding() {
+        // Midnight to 6 AM
+        assertEquals("sem avisos das 0h00 às 6h00", formatQuietHoursSentence(startMinute = 0, endMinute = 360))
+        // 5 minutes past midnight to 1:05 AM (zero-padded minutes)
+        assertEquals("sem avisos das 0h05 às 1h05", formatQuietHoursSentence(startMinute = 5, endMinute = 65))
+        // Noon to 13:09 (zero-padded minute 9)
+        assertEquals("sem avisos das 12h00 às 13h09", formatQuietHoursSentence(startMinute = 720, endMinute = 789))
+        // 23:00 to 23:59 (end of day boundary)
+        assertEquals("sem avisos das 23h00 às 23h59", formatQuietHoursSentence(startMinute = 1380, endMinute = 1439))
     }
 }
 
