@@ -93,4 +93,89 @@ class NoteObservationsAndSemanticsTest {
         val formatted = formatNoteDate(instant, "UTC")
         assertTrue(formatted.contains("28 de setembro de 2026"))
     }
+
+    @Test
+    fun entryObservationContractEnforcesNonBlankFieldsAndDefaultSchema() {
+        val now = Instant.parse("2026-10-02T12:00:00Z")
+        val validObs = EntryObservation(
+            id = "obs-valid",
+            entryId = "entry-1",
+            createdAt = now,
+            content = "Observação legítima e factual.",
+        )
+        assertEquals("obs-valid", validObs.id)
+        assertEquals(5, validObs.schemaVersion)
+
+        // Blank id is rejected
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            validObs.copy(id = "   ")
+        }
+
+        // Blank entryId is rejected
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            validObs.copy(entryId = "")
+        }
+
+        // Blank content is rejected
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            validObs.copy(content = "\t \n")
+        }
+    }
+
+    @Test
+    fun noteFavoriteAndPinnedButtonDescriptionsReflectToggledState() {
+        // Favorite toggle descriptions
+        assertEquals("Desfavoritar", noteFavoriteButtonDescription(isFavorite = true))
+        assertEquals("Favoritar", noteFavoriteButtonDescription(isFavorite = false))
+
+        // Pinned toggle descriptions
+        assertEquals("Desafixar", notePinnedButtonDescription(isPinned = true))
+        assertEquals("Fixar no topo", notePinnedButtonDescription(isPinned = false))
+    }
+
+    @Test
+    fun calculateRelativeDateHandlesSingularMonthAndYearBoundaries() {
+        val now = Instant.parse("2026-08-20T12:00:00Z")
+
+        // Exactly 30 days ago (1 month singular)
+        val thirtyDaysAgo = now.minusSeconds(30L * 86400)
+        assertEquals("há 1 mês", calculateRelativeDate(thirtyDaysAgo, "UTC", now))
+
+        // 59 days ago (still 1 month)
+        val fiftyNineDaysAgo = now.minusSeconds(59L * 86400)
+        assertEquals("há 1 mês", calculateRelativeDate(fiftyNineDaysAgo, "UTC", now))
+
+        // 60 days ago (2 months plural)
+        val sixtyDaysAgo = now.minusSeconds(60L * 86400)
+        assertEquals("há 2 meses", calculateRelativeDate(sixtyDaysAgo, "UTC", now))
+
+        // Exactly 365 days ago (1 year singular)
+        val oneYearAgo = now.minusSeconds(365L * 86400)
+        assertEquals("há 1 ano", calculateRelativeDate(oneYearAgo, "UTC", now))
+
+        // 729 days ago (still 1 year)
+        val almostTwoYearsAgo = now.minusSeconds(729L * 86400)
+        assertEquals("há 1 ano", calculateRelativeDate(almostTwoYearsAgo, "UTC", now))
+
+        // 730 days ago (2 years plural)
+        val twoYearsAgo = now.minusSeconds(730L * 86400)
+        assertEquals("há 2 anos", calculateRelativeDate(twoYearsAgo, "UTC", now))
+    }
+
+    @Test
+    fun formatNoteDateFallsBackSafelyOnInvalidOrNullTimeZone() {
+        val instant = Instant.parse("2026-10-02T12:00:00Z")
+
+        // Null timezone falls back to UTC safely
+        val formattedNull = formatNoteDate(instant, null)
+        assertTrue(formattedNull.contains("2 de outubro de 2026"))
+
+        // Invalid timezone falls back to UTC safely without crashing
+        val formattedInvalid = formatNoteDate(instant, "Corrupt/Invalid_Zone")
+        assertTrue(formattedInvalid.contains("2 de outubro de 2026"))
+
+        // Valid timezone formats correctly
+        val formattedSaoPaulo = formatNoteDate(instant, "America/Sao_Paulo")
+        assertTrue(formattedSaoPaulo.contains("2 de outubro de 2026"))
+    }
 }
