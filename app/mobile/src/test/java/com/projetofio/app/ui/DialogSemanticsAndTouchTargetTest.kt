@@ -1,5 +1,6 @@
 package com.projetofio.app.ui
 
+import com.projetofio.app.domain.ReturnConsentState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -194,4 +195,55 @@ class DialogSemanticsAndTouchTargetTest {
         assertEquals("Filtro 📌 Fixadas. Não selecionado.", archiveFilterChipDescription("📌 Fixadas", isSelected = false))
         assertEquals("Filtro Retornadas. Selecionado.", archiveFilterChipDescription("Retornadas", isSelected = true))
     }
+
+    @Test
+    fun returnConsentSummaryReflectsExactStateInvariant() {
+        assertEquals(
+            "Desativadas — nenhuma notificação será enviada.",
+            returnConsentSummary(ReturnConsentState.NOT_CONFIGURED),
+        )
+        assertEquals(
+            "Ativas — uma lembrança antiga pode voltar de vez em quando.",
+            returnConsentSummary(ReturnConsentState.ENABLED),
+        )
+        assertEquals(
+            "Pausadas — nenhuma nova lembrança será avisada.",
+            returnConsentSummary(ReturnConsentState.PAUSED),
+        )
+    }
+
+    @Test
+    fun quietHoursSentenceFormattingEnsuresExactHourMinuteStrings() {
+        assertEquals(
+            "sem avisos das 22h00 às 8h00",
+            formatQuietHoursSentence(startMinute = 22 * 60, endMinute = 8 * 60),
+        )
+        assertEquals(
+            "sem avisos das 23h30 às 7h45",
+            formatQuietHoursSentence(startMinute = 23 * 60 + 30, endMinute = 7 * 60 + 45),
+        )
+        assertEquals(
+            "sem avisos das 0h00 às 6h00",
+            formatQuietHoursSentence(startMinute = 0, endMinute = 6 * 60),
+        )
+    }
+
+    @Test
+    fun returnScreenAndOpenPendingDescriptionsPreserveDiscretion() {
+        assertEquals("Uma palavra sua voltou", returnScreenTitleDescription())
+        assertEquals("Fechar lembrança e voltar à tela inicial", returnCloseButtonDescription())
+        assertEquals("Abrir lembrança disponível", openPendingReturnButtonDescription())
+        assertEquals(
+            "Escrita originalmente em 12 de outubro de 2026",
+            returnDateDescription("12 de outubro de 2026"),
+        )
+    }
+
+    @Test
+    fun archiveFilterChipDescriptionHandlesEmptyOrWhitespaceLabels() {
+        assertEquals("Filtro . Selecionado.", archiveFilterChipDescription("", isSelected = true))
+        assertEquals("Filtro . Não selecionado.", archiveFilterChipDescription("", isSelected = false))
+        assertEquals("Filtro Efêmeras. Selecionado.", archiveFilterChipDescription("Efêmeras", isSelected = true))
+    }
 }
+
