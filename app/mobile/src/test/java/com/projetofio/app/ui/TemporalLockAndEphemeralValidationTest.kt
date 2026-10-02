@@ -195,5 +195,78 @@ class TemporalLockAndEphemeralValidationTest {
         // Same millisecond must fail closed
         assertFalse(validateEphemeralAgainstTemporalLock(expirationSame, lockedUntil = lockInstant))
     }
+
+    @Test
+    fun validateTemporalLockAgainstExpirationStrictMillisecondBoundaries() {
+        val expiry = baseInstant.plusSeconds(86400 * 10)
+        val oneMilliBefore = expiry.minusMillis(1)
+        val oneMilliAfter = expiry.plusMillis(1)
+
+        assertTrue("1 ms before expiration must be permitted", validateTemporalLockAgainstExpiration(oneMilliBefore, expiry))
+        assertFalse("1 ms after expiration must be rejected", validateTemporalLockAgainstExpiration(oneMilliAfter, expiry))
+        assertFalse("Exact same millisecond must be rejected", validateTemporalLockAgainstExpiration(expiry, expiry))
+    }
+
+    @Test
+    fun validateEphemeralAgainstTemporalLockStrictMillisecondBoundaries() {
+        val lock = baseInstant.plusSeconds(86400 * 10)
+        val oneMilliAfter = lock.plusMillis(1)
+        val oneMilliBefore = lock.minusMillis(1)
+
+        assertTrue("1 ms after lock must be permitted", validateEphemeralAgainstTemporalLock(oneMilliAfter, lock))
+        assertFalse("1 ms before lock must be rejected", validateEphemeralAgainstTemporalLock(oneMilliBefore, lock))
+        assertFalse("Exact same millisecond must be rejected", validateEphemeralAgainstTemporalLock(lock, lock))
+    }
+
+    @Test
+    fun formatLockDateRendersAllTwelvePortugueseMonthNamesAccurately() {
+        val expectedMonths = listOf(
+            "1 de janeiro de 2026",
+            "1 de fevereiro de 2026",
+            "1 de março de 2026",
+            "1 de abril de 2026",
+            "1 de maio de 2026",
+            "1 de junho de 2026",
+            "1 de julho de 2026",
+            "1 de agosto de 2026",
+            "1 de setembro de 2026",
+            "1 de outubro de 2026",
+            "1 de novembro de 2026",
+            "1 de dezembro de 2026",
+        )
+
+        for (month in 1..12) {
+            val date = LocalDate.of(2026, month, 1)
+            assertEquals(expectedMonths[month - 1], formatLockDate(date))
+        }
+    }
+
+    @Test
+    fun isLockDateValidAllowsLockWhenExpirationOccursLaterDuringChosenDay() {
+        val today = LocalDate.of(2026, 9, 28)
+        val targetDate = today.plusDays(5)
+        val zone = ZoneOffset.UTC
+
+        // Expiration at 14:00 on targetDate: lock at 00:00 on targetDate is strictly before expiration
+        val afternoonExpiration = targetDate.atStartOfDay(zone).plusHours(14).toInstant()
+        assertTrue(isLockDateValid(targetDate, today, afternoonExpiration, zone))
+
+        // Expiration at exact midnight (00:00) on targetDate: lock at 00:00 on targetDate is NOT before expiration
+        val midnightExpiration = targetDate.atStartOfDay(zone).toInstant()
+        assertFalse(isLockDateValid(targetDate, today, midnightExpiration, zone))
+    }
+
+    @Test
+    fun calculatePresetLockDateCrossesMonthAndYearBoundariesAccurately() {
+        // Non-leap year February transition
+        val febStartNonLeap = LocalDate.of(2027, 2, 1)
+        assertEquals(LocalDate.of(2027, 3, 1), calculatePresetLockDate(febStartNonLeap, 28))
+
+        // Year end boundary transition
+        val newYearsEve = LocalDate.of(2026, 12, 31)
+        assertEquals(LocalDate.of(2027, 1, 1), calculatePresetLockDate(newYearsEve, 1))
+        assertEquals(LocalDate.of(2027, 1, 7), calculatePresetLockDate(newYearsEve, 7))
+        assertEquals(LocalDate.of(2027, 1, 30), calculatePresetLockDate(newYearsEve, 30))
+    }
 }
 
