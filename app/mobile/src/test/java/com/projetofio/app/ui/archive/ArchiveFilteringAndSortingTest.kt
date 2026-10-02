@@ -217,5 +217,78 @@ class ArchiveFilteringAndSortingTest {
         org.junit.Assert.assertFalse(favoriteDesc.contains("Fixada no topo. "))
         assertTrue(favoriteDesc.contains(". Já voltou 1 vez(es)"))
     }
+
+    @Test
+    fun filterAndSortArchiveEntriesStableSortPreservesOrderForIdenticalTimestamps() {
+        // e1 and e2 have identical timestamp and both are pinned
+        val e1 = createEntry("e1", daysAgo = 5, isPinned = true)
+        val e2 = createEntry("e2", daysAgo = 5, isPinned = true)
+
+        val result1 = filterAndSortArchiveEntries(listOf(e1, e2), ArchiveFilter.ALL, "", null)
+        assertEquals(listOf("e1", "e2"), result1.map { it.id })
+
+        val result2 = filterAndSortArchiveEntries(listOf(e2, e1), ArchiveFilter.ALL, "", null)
+        assertEquals(listOf("e2", "e1"), result2.map { it.id })
+    }
+
+    @Test
+    fun filterAndSortArchiveEntriesReturnedFilterPrioritizesPinnedReturnedEntries() {
+        val e1 = createEntry("e1", daysAgo = 2, returnCount = 2, isPinned = false)
+        val e2 = createEntry("e2", daysAgo = 10, returnCount = 1, isPinned = true) // Pinned returned
+        val e3 = createEntry("e3", daysAgo = 1, returnCount = 0, lastReturnedAt = null) // Not returned
+
+        val result = filterAndSortArchiveEntries(
+            entries = listOf(e1, e2, e3),
+            filter = ArchiveFilter.RETURNED,
+            searchTerms = "",
+            matchingIds = null,
+        )
+
+        // e2 (pinned returned), then e1 (unpinned returned); e3 excluded
+        assertEquals(listOf("e2", "e1"), result.map { it.id })
+    }
+
+    @Test
+    fun filterAndSortArchiveEntriesBypassesSearchWhenMatchingIdsIsNull() {
+        val e1 = createEntry("e1", daysAgo = 1)
+        val e2 = createEntry("e2", daysAgo = 2)
+
+        // searchTerms is non-blank, but matchingIds is null (FTS query still in flight)
+        val result = filterAndSortArchiveEntries(
+            entries = listOf(e1, e2),
+            filter = ArchiveFilter.ALL,
+            searchTerms = "termo_em_busca",
+            matchingIds = null,
+        )
+
+        // Must safely fall back to the selected filter rather than failing or returning empty
+        assertEquals(listOf("e1", "e2"), result.map { it.id })
+    }
+
+    @Test
+    fun archiveEntryCardDescriptionHandlesNegativeReturnCountDefensively() {
+        val desc = archiveEntryCardDescription(
+            title = "10 de out.",
+            snippet = "Nota com contador anômalo",
+            isLocked = false,
+            isPinned = true,
+            isFavorite = false,
+            returnedCount = -1,
+        )
+
+        assertTrue(desc.contains("Fixada no topo. "))
+        org.junit.Assert.assertFalse(desc.contains("Já voltou"))
+    }
+
+    @Test
+    fun filterAndSortArchiveEntriesHandlesEmptyEntriesExhaustivelyAcrossAllFilters() {
+        for (filter in ArchiveFilter.values()) {
+            val emptyFiltered = filterAndSortArchiveEntries(emptyList(), filter, "", null)
+            assertTrue("Filter $filter on empty entries must return empty list", emptyFiltered.isEmpty())
+
+            val emptySearch = filterAndSortArchiveEntries(emptyList(), filter, "busca", setOf("id1"))
+            assertTrue("Search on empty entries must return empty list", emptySearch.isEmpty())
+        }
+    }
 }
 
