@@ -152,5 +152,89 @@ class SearchSemanticsTest {
         assertEquals("21 notas seladas permaneceram ocultas.", searchSealedCountSummary(21))
         assertEquals("1000 notas seladas permaneceram ocultas.", searchSealedCountSummary(1000))
     }
+
+    @Test
+    fun searchHitRowDescriptionWithQuotesEmojisAndLargeReturnCounts() {
+        val withQuotes = searchHitRowDescription(
+            day = "Ontem",
+            snippet = "\"O tempo passa depressa\"",
+            returnedCount = 0,
+        )
+        assertEquals("Ontem. \"O tempo passa depressa\"", withQuotes)
+
+        val withEmojiAndReturn = searchHitRowDescription(
+            day = "20 de out.",
+            snippet = "Estrelas no céu 🌌",
+            returnedCount = 1000,
+        )
+        assertEquals("20 de out.. Estrelas no céu 🌌. Já voltou 1000 vezes", withEmojiAndReturn)
+
+        val emptyDayWithSingleReturn = searchHitRowDescription(
+            day = "",
+            snippet = "Memória sem data",
+            returnedCount = 1,
+        )
+        assertEquals(". Memória sem data. Já voltou 1 vez", emptyDayWithSingleReturn)
+    }
+
+    @Test
+    fun searchHitsCountSummaryExactBoundariesAtZeroOneTwoAndLarge() {
+        assertEquals("Nenhum resultado", searchHitsCountSummary(0))
+        assertEquals("1 resultado", searchHitsCountSummary(1))
+        assertEquals("2 resultados", searchHitsCountSummary(2))
+        assertEquals("3 resultados", searchHitsCountSummary(3))
+        assertEquals("10000 resultados", searchHitsCountSummary(10_000))
+    }
+
+    @Test
+    fun searchReturnedCountLabelSingularPluralAndDefensiveNegative() {
+        assertEquals("Já voltou 0 vezes", searchReturnedCountLabel(0))
+        assertEquals("Já voltou 1 vez", searchReturnedCountLabel(1))
+        assertEquals("Já voltou 2 vezes", searchReturnedCountLabel(2))
+        assertEquals("Já voltou 500 vezes", searchReturnedCountLabel(500))
+        assertEquals("Já voltou -1 vezes", searchReturnedCountLabel(-1))
+    }
+
+    @Test
+    fun searchSuggestionClickLabelWithComplexPhrasesAndDiacritics() {
+        assertEquals("Buscar por lembranças da infância", searchSuggestionClickLabel("lembranças da infância"))
+        assertEquals("Buscar por onde estive?", searchSuggestionClickLabel("onde estive?"))
+        assertEquals("Buscar por outubro de 2026", searchSuggestionClickLabel("outubro de 2026"))
+        assertEquals("Buscar por a", searchSuggestionClickLabel("a"))
+    }
+
+    @Test
+    fun searchQueryDomainContractEnforcesNonBlankTermsAndCappedResults() {
+        // Valid query creation
+        val validQuery = com.projetofio.app.domain.SearchQuery(terms = "esperança", maxResults = 50)
+        assertEquals("esperança", validQuery.terms)
+        assertEquals(50, validQuery.maxResults)
+
+        val maxAllowedQuery = com.projetofio.app.domain.SearchQuery(terms = "esperança", maxResults = 200)
+        assertEquals(200, maxAllowedQuery.maxResults)
+
+        // Blank terms rejected
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            com.projetofio.app.domain.SearchQuery(terms = "")
+        }
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            com.projetofio.app.domain.SearchQuery(terms = "   \t\n  ")
+        }
+
+        // maxResults out of bounds rejected (below 1 or above 200)
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            com.projetofio.app.domain.SearchQuery(terms = "teste", maxResults = 0)
+        }
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            com.projetofio.app.domain.SearchQuery(terms = "teste", maxResults = 201)
+        }
+
+        // Invalid time filter range (before < after) rejected
+        val t1 = java.time.Instant.parse("2026-01-01T00:00:00Z")
+        val t2 = java.time.Instant.parse("2026-06-01T00:00:00Z")
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            com.projetofio.app.domain.SearchTimeFilter(after = t2, before = t1)
+        }
+    }
 }
 
