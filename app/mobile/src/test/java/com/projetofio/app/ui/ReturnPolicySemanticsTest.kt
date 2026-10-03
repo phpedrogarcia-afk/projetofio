@@ -359,5 +359,88 @@ class ReturnPolicySemanticsTest {
         val formattedWithTrailing = timeOptionDescription("Lembrança", trailingSpaces, selected = false)
         assertEquals("Definir retorno: Lembrança. Texto com espaço no fim   ", formattedWithTrailing)
     }
+
+    @Test
+    fun timeOptionWindowExplanationAdheresToDeliveryOpportunityInvariant() {
+        // ADR-043 / Invariant I-28: delivery window is a 7-day opportunity, not exact second timer
+        assertEquals(
+            "Durante os 7 dias seguintes, esta nota pode voltar.",
+            timeOptionWindowExplanation(),
+        )
+        assertEquals(
+            "Durante os 7 dias a partir da data, esta nota pode voltar.",
+            timeOptionDateWindowExplanation(),
+        )
+
+        assertTrue(timeOptionWindowExplanation().contains("7 dias seguintes"))
+        assertTrue(timeOptionWindowExplanation().contains("pode voltar"))
+        assertTrue(timeOptionDateWindowExplanation().contains("a partir da data"))
+    }
+
+    @Test
+    fun timeOptionClickLabelAndDatePickerActionDescriptions() {
+        assertEquals("Definir retorno para Algum dia", timeOptionClickLabel("Algum dia"))
+        assertEquals("Definir retorno para A partir de 1 semana", timeOptionClickLabel("A partir de 1 semana"))
+        assertEquals("Definir retorno para Nunca", timeOptionClickLabel("Nunca"))
+        assertEquals("Definir retorno para Escolher uma data", timeOptionClickLabel("Escolher uma data"))
+
+        assertEquals("Confirmar data escolhida", timePickerConfirmButtonDescription())
+        assertEquals("Cancelar escolha de data", timePickerCancelButtonDescription())
+    }
+
+    @Test
+    fun returnPolicyNeverInvariantUpholdsZeroReturnOpportunities() {
+        // Invariant I-24 / I-28: Never policy is an unyielding user exclusion
+        assertEquals("Nunca", formatReturnPolicyLabel(ReturnPolicy.Never))
+
+        val unselected = timeOptionDescription("Nunca", sublabel = null, selected = false)
+        assertEquals("Definir retorno: Nunca", unselected)
+
+        val selected = timeOptionDescription("Nunca", sublabel = null, selected = true)
+        assertEquals("Definir retorno: Nunca. Selecionado", selected)
+
+        assertEquals("Definir retorno para Nunca", timeOptionClickLabel("Nunca"))
+    }
+
+    @Test
+    fun datePickerCalendarBoundaryLeapCenturyYearConversions() {
+        // Millennial and century leap boundaries
+        val leap2000 = LocalDate.of(2000, 2, 29)
+        val nonLeap2100 = LocalDate.of(2100, 2, 28)
+        val epoch = LocalDate.of(1970, 1, 1)
+
+        assertEquals(leap2000, datePickerDate(datePickerMillis(leap2000)))
+        assertEquals(nonLeap2100, datePickerDate(datePickerMillis(nonLeap2100)))
+        assertEquals(epoch, datePickerDate(datePickerMillis(epoch)))
+
+        // Verify exact UTC epoch-day multiplication (86,400,000 millis per civil day)
+        val date2028 = LocalDate.of(2028, 2, 29)
+        assertEquals(date2028.toEpochDay() * 86_400_000L, datePickerMillis(date2028))
+    }
+
+    @Test
+    fun calculateEphemeralExpirationInstantPreservesLocalCalendarDayAcrossExtremeTimeZones() {
+        // New Year eve crossing into 2027
+        val newYearEve = LocalDate.of(2026, 12, 31)
+        val daysAhead = 1L
+
+        val zones = listOf(
+            ZoneOffset.UTC,
+            ZoneId.of("America/Sao_Paulo"),
+            ZoneId.of("Asia/Tokyo"),
+            ZoneId.of("Pacific/Kiritimati"), // Earliest civil timezone on earth: UTC+14
+        )
+
+        for (zone in zones) {
+            val instant = calculateEphemeralExpirationInstant(newYearEve, daysAhead, zone)
+            val zonedDateTime = instant.atZone(zone)
+            assertEquals("Expected year 2027 in zone $zone", 2027, zonedDateTime.year)
+            assertEquals("Expected month 1 in zone $zone", 1, zonedDateTime.monthValue)
+            assertEquals("Expected day 1 in zone $zone", 1, zonedDateTime.dayOfMonth)
+            assertEquals("Expected hour 0 (midnight) in zone $zone", 0, zonedDateTime.hour)
+            assertEquals("Expected minute 0 in zone $zone", 0, zonedDateTime.minute)
+            assertEquals("Expected second 0 in zone $zone", 0, zonedDateTime.second)
+        }
+    }
 }
 

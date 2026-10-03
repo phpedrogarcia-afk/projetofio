@@ -809,35 +809,35 @@ internal fun HomeTimeSheetContent(
             // 7-day window semantics (opportunity, not exact delivery).
             TimeOption(
                 label = "A partir de 1 semana",
-                sublabel = "Durante os 7 dias seguintes, esta nota pode voltar.",
+                sublabel = timeOptionWindowExplanation(),
                 icon = R.drawable.ic_calendar_span,
                 selected = (policy as? ReturnPolicy.InPeriod)?.days == 7,
                 testTag = "fio-time-option-7d",
             ) { onSelectPolicy(ReturnPolicy.InPeriod(7)) }
             TimeOption(
                 label = "A partir de 1 mês",
-                sublabel = "Durante os 7 dias seguintes, esta nota pode voltar.",
+                sublabel = timeOptionWindowExplanation(),
                 icon = R.drawable.ic_calendar_span,
                 selected = (policy as? ReturnPolicy.InPeriod)?.days == 30,
                 testTag = "fio-time-option-30d",
             ) { onSelectPolicy(ReturnPolicy.InPeriod(30)) }
             TimeOption(
                 label = "A partir de 3 meses",
-                sublabel = "Durante os 7 dias seguintes, esta nota pode voltar.",
+                sublabel = timeOptionWindowExplanation(),
                 icon = R.drawable.ic_calendar_span,
                 selected = (policy as? ReturnPolicy.InPeriod)?.days == 90,
                 testTag = "fio-time-option-90d",
             ) { onSelectPolicy(ReturnPolicy.InPeriod(90)) }
             TimeOption(
                 label = "A partir de 1 ano",
-                sublabel = "Durante os 7 dias seguintes, esta nota pode voltar.",
+                sublabel = timeOptionWindowExplanation(),
                 icon = R.drawable.ic_calendar_span,
                 selected = (policy as? ReturnPolicy.InPeriod)?.days == 365,
                 testTag = "fio-time-option-365d",
             ) { onSelectPolicy(ReturnPolicy.InPeriod(365)) }
             TimeOption(
                 label = "Escolher uma data",
-                sublabel = "Durante os 7 dias a partir da data, esta nota pode voltar.",
+                sublabel = timeOptionDateWindowExplanation(),
                 icon = R.drawable.ic_calendar_date,
                 selected = policy is ReturnPolicy.OnDate,
                 testTag = "fio-time-option-custom-date",
@@ -878,7 +878,7 @@ internal fun HomeDatePickerDialog(
                 modifier = Modifier
                     .heightIn(min = 48.dp)
                     .testTag("fio-date-picker-confirm")
-                    .semantics { contentDescription = "Confirmar data escolhida" },
+                    .semantics { contentDescription = timePickerConfirmButtonDescription() },
             ) { Text("Escolher") }
         },
         dismissButton = {
@@ -887,7 +887,7 @@ internal fun HomeDatePickerDialog(
                 modifier = Modifier
                     .heightIn(min = 48.dp)
                     .testTag("fio-date-picker-cancel")
-                    .semantics { contentDescription = "Cancelar escolha de data" },
+                    .semantics { contentDescription = timePickerCancelButtonDescription() },
             ) { Text("Cancelar") }
         },
     ) {
@@ -958,7 +958,7 @@ internal fun TimeOption(
             }
             .clickable(
                 role = Role.RadioButton,
-                onClickLabel = "Definir retorno para $label",
+                onClickLabel = timeOptionClickLabel(label),
                 onClick = onClick,
             ),
         shape = RoundedCornerShape(FioRadius.md),
@@ -1012,6 +1012,17 @@ internal fun timeOptionDescription(label: String, sublabel: String?, selected: B
     }
     return if (selected) "$base. Selecionado" else base
 }
+
+internal fun timeOptionWindowExplanation(): String = "Durante os 7 dias seguintes, esta nota pode voltar."
+
+internal fun timeOptionDateWindowExplanation(): String = "Durante os 7 dias a partir da data, esta nota pode voltar."
+
+internal fun timeOptionClickLabel(label: String): String = "Definir retorno para $label"
+
+internal fun timePickerConfirmButtonDescription(): String = "Confirmar data escolhida"
+
+internal fun timePickerCancelButtonDescription(): String = "Cancelar escolha de data"
+
 
 // FIO-P19 A1: labels reflect delivery-window semantics ("A partir de") instead of exact dates.
 internal fun returnPolicyLabel(days: Int): String = when (days) {
