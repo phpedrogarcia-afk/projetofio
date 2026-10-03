@@ -824,8 +824,18 @@ internal fun deletedRowDescription(dateStr: String, countdown: String, contentSn
 
 internal fun deletedRowRecoverButtonDescription(): String = "Recuperar esta nota para o Arquivo"
 
+internal fun deletedRowRecoverButtonText(): String = "Recuperar"
+
 internal fun deletedRowPurgeButtonDescription(): String = "Excluir esta nota para sempre agora"
 
+internal fun deletedRowPurgeButtonText(): String = "Excluir para sempre"
+
+internal fun deletedSettingsPageTitle(): String = "Excluídos recentemente"
+
+internal fun deletedSettingsPageSubtitle(): String =
+    "Notas excluídas podem ser recuperadas por 30 dias. Depois desse prazo, são removidas automaticamente."
+
+internal fun deletedSettingsPageEmptyText(): String = "Nenhuma nota excluída."
 
 @Composable
 internal fun DeletedSettingsPage(
@@ -840,16 +850,16 @@ internal fun DeletedSettingsPage(
         contentPadding = PaddingValues(horizontal = FioSpace.s4, vertical = FioSpace.s5),
         verticalArrangement = Arrangement.spacedBy(FioSpace.s2),
     ) {
-        item { SettingsHeader("Excluídos recentemente", onBack, "Voltar aos Ajustes") }
+        item { SettingsHeader(deletedSettingsPageTitle(), onBack, "Voltar aos Ajustes") }
         item {
             Text(
-                "Notas excluídas podem ser recuperadas por 30 dias. Depois desse prazo, são removidas automaticamente.",
+                deletedSettingsPageSubtitle(),
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.padding(bottom = FioSpace.s3),
             )
         }
         if (entries.isEmpty()) {
-            item { Text("Nenhuma nota excluída.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            item { Text(deletedSettingsPageEmptyText(), color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
         items(entries, key = { "deleted-${it.id}" }) { entry ->
             DeletedRow(
@@ -997,7 +1007,7 @@ private fun DeletedRow(entry: Entry, onRecover: () -> Unit, onPurge: () -> Unit)
                     .heightIn(min = 48.dp)
                     .testTag("fio-deleted-recover-${entry.id}")
                     .semantics { contentDescription = deletedRowRecoverButtonDescription() },
-            ) { Text("Recuperar", fontSize = 13.sp) }
+            ) { Text(deletedRowRecoverButtonText(), fontSize = 13.sp) }
             TextButton(
                 onClick = onPurge,
                 modifier = Modifier
@@ -1005,7 +1015,7 @@ private fun DeletedRow(entry: Entry, onRecover: () -> Unit, onPurge: () -> Unit)
                     .testTag("fio-deleted-purge-${entry.id}")
                     .semantics { contentDescription = deletedRowPurgeButtonDescription() },
             ) {
-                Text("Excluir para sempre", fontSize = 13.sp, color = MaterialTheme.colorScheme.error)
+                Text(deletedRowPurgeButtonText(), fontSize = 13.sp, color = MaterialTheme.colorScheme.error)
             }
         }
     }
