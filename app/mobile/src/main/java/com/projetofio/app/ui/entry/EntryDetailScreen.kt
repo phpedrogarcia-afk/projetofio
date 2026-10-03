@@ -77,7 +77,7 @@ internal fun NoteScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(contentPadding)
-                .testTag("fio-note-screen"),
+                .testTag(noteScreenTestTag()),
             color = if (cosmic) MaterialTheme.colorScheme.background.copy(alpha = .84f) else fioScreenContainerColor(),
         ) {
             Column(
@@ -102,7 +102,7 @@ internal fun NoteScreen(
                             .heightIn(min = 48.dp)
                             .widthIn(min = 48.dp)
                             .padding(12.dp)
-                            .testTag("fio-note-back-button")
+                            .testTag(noteBackButtonTestTag())
                             .semantics { contentDescription = noteBackButtonDescription() },
                     )
                     Spacer(Modifier.weight(1f))
@@ -120,7 +120,7 @@ internal fun NoteScreen(
                                 .heightIn(min = 48.dp)
                                 .widthIn(min = 48.dp)
                                 .padding(12.dp)
-                                .testTag("fio-note-favorite-button")
+                                .testTag(noteFavoriteButtonTestTag())
                                 .semantics {
                                     contentDescription = noteFavoriteButtonDescription(entry.isFavorite)
                                 },
@@ -140,7 +140,7 @@ internal fun NoteScreen(
                                 .heightIn(min = 48.dp)
                                 .widthIn(min = 48.dp)
                                 .padding(12.dp)
-                                .testTag("fio-note-pin-button")
+                                .testTag(notePinButtonTestTag())
                                 .semantics {
                                     contentDescription = notePinnedButtonDescription(entry.isPinned)
                                 },
@@ -160,7 +160,7 @@ internal fun NoteScreen(
                             },
                             modifier = Modifier
                                 .heightIn(min = 48.dp)
-                                .testTag("fio-note-copy-button")
+                                .testTag(noteCopyButtonTestTag())
                                 .semantics {
                                     contentDescription = noteCopyButtonDescription()
                                 },
@@ -173,7 +173,7 @@ internal fun NoteScreen(
                                 onClick = onEdit,
                                 modifier = Modifier
                                     .heightIn(min = 48.dp)
-                                    .testTag("fio-note-edit-button")
+                                    .testTag(noteEditButtonTestTag())
                                     .semantics {
                                         contentDescription = noteEditButtonDescription()
                                     },
@@ -192,7 +192,7 @@ internal fun NoteScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(vertical = FioSpace.s5)
-                            .testTag("fio-note-lock-card"),
+                            .testTag(noteLockCardTestTag()),
                         shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -233,7 +233,7 @@ internal fun NoteScreen(
                                 text = noteDate(entry),
                                 style = if (cosmic) MaterialTheme.typography.titleMedium else MaterialTheme.typography.labelLarge,
                                 color = if (cosmic) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.testTag("fio-note-date"),
+                                modifier = Modifier.testTag(noteDateTestTag()),
                             )
                             Text(
                                 text = noteRelativeDate(entry),
@@ -241,7 +241,7 @@ internal fun NoteScreen(
                                 color = MaterialTheme.colorScheme.tertiary,
                                 modifier = Modifier
                                     .padding(top = FioSpace.s1)
-                                    .testTag("fio-note-relative-date"),
+                                    .testTag(noteRelativeDateTestTag()),
                             )
                             Spacer(Modifier.height(FioSpace.s6))
                             val paragraphs = entry.content.split("\n\n", limit = 2)
@@ -251,7 +251,7 @@ internal fun NoteScreen(
                                     style = MaterialTheme.typography.titleMedium.copy(
                                         color = MaterialTheme.colorScheme.onBackground,
                                     ),
-                                    modifier = Modifier.testTag("fio-note-content"),
+                                    modifier = Modifier.testTag(noteContentTestTag()),
                                 )
                                 if (paragraphs.size > 1) {
                                     Spacer(Modifier.height(FioSpace.s4))
@@ -266,7 +266,7 @@ internal fun NoteScreen(
                                     text = entry.content,
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onBackground,
-                                    modifier = Modifier.testTag("fio-note-content"),
+                                    modifier = Modifier.testTag(noteContentTestTag()),
                                 )
                             }
                         }
@@ -279,7 +279,7 @@ internal fun NoteScreen(
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier
-                            .testTag("fio-note-observations-title")
+                            .testTag(noteObservationsTitleTestTag())
                             .semantics { heading() },
                     )
                     Text(
@@ -336,7 +336,7 @@ internal fun NoteScreen(
                             placeholder = { Text(observationFieldPlaceholder(), style = MaterialTheme.typography.bodySmall) },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .testTag("fio-note-observation-field")
+                                .testTag(noteObservationFieldTestTag())
                                 .semantics {
                                     contentDescription = noteObservationFieldDescription()
                                 },
@@ -356,7 +356,7 @@ internal fun NoteScreen(
                                 enabled = observationText.isNotBlank(),
                                 modifier = Modifier
                                     .heightIn(min = 48.dp)
-                                    .testTag("fio-note-observation-save-button")
+                                    .testTag(noteObservationSaveButtonTestTag())
                                     .semantics {
                                         contentDescription = noteObservationSaveDescription()
                                     },
@@ -373,7 +373,7 @@ internal fun NoteScreen(
                             onClick = { showLockDialog = true },
                             modifier = Modifier
                                 .heightIn(min = 48.dp)
-                                .testTag("fio-note-lock-button")
+                                .testTag(noteLockButtonTestTag())
                                 .semantics {
                                     contentDescription = noteLockTriggerButtonDescription()
                                 },
@@ -390,7 +390,7 @@ internal fun NoteScreen(
                         onClick = onDelete,
                         modifier = Modifier
                             .heightIn(min = 48.dp)
-                            .testTag("fio-note-delete-button")
+                            .testTag(noteDeleteButtonTestTag())
                             .semantics {
                                 contentDescription = noteDeleteButtonDescription()
                             },
@@ -501,6 +501,26 @@ fun noteLockTriggerButtonText(): String = "🔒 Lacrar esta lembrança no tempo.
 
 fun noteDeleteButtonText(): String = "Excluir"
 
+fun noteScreenTestTag(): String = "fio-note-screen"
+fun noteBackButtonTestTag(): String = "fio-note-back-button"
+fun noteFavoriteButtonTestTag(): String = "fio-note-favorite-button"
+fun notePinButtonTestTag(): String = "fio-note-pin-button"
+fun noteCopyButtonTestTag(): String = "fio-note-copy-button"
+fun noteEditButtonTestTag(): String = "fio-note-edit-button"
+fun noteLockCardTestTag(): String = "fio-note-lock-card"
+fun noteDateTestTag(): String = "fio-note-date"
+fun noteRelativeDateTestTag(): String = "fio-note-relative-date"
+fun noteContentTestTag(): String = "fio-note-content"
+fun noteObservationsTitleTestTag(): String = "fio-note-observations-title"
+fun noteObservationFieldTestTag(): String = "fio-note-observation-field"
+fun noteObservationSaveButtonTestTag(): String = "fio-note-observation-save-button"
+fun noteLockButtonTestTag(): String = "fio-note-lock-button"
+fun noteDeleteButtonTestTag(): String = "fio-note-delete-button"
+fun editEntryDialogTestTag(): String = "fio-edit-entry-dialog"
+fun editEntryFieldTestTag(): String = "fio-edit-entry-field"
+fun editEntrySaveTestTag(): String = "fio-edit-entry-save"
+fun editEntryCancelTestTag(): String = "fio-edit-entry-cancel"
+
 
 internal fun formatNoteDate(createdAt: java.time.Instant, zoneName: String?): String {
     val zone = runCatching { ZoneId.of(zoneName ?: "UTC") }.getOrDefault(ZoneId.of("UTC"))
@@ -544,7 +564,7 @@ internal fun EditEntryDialog(entry: Entry, onDismiss: () -> Unit, onSave: (Strin
     var text by remember(entry.id) { mutableStateOf(entry.content) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        modifier = Modifier.testTag("fio-edit-entry-dialog"),
+        modifier = Modifier.testTag(editEntryDialogTestTag()),
         title = {
             Text(
                 editEntryDialogTitle(),
@@ -557,7 +577,7 @@ internal fun EditEntryDialog(entry: Entry, onDismiss: () -> Unit, onSave: (Strin
                 onValueChange = { text = it },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .testTag("fio-edit-entry-field")
+                    .testTag(editEntryFieldTestTag())
                     .semantics { contentDescription = editEntryFieldDescription() },
                 minLines = 6,
             )
@@ -568,7 +588,7 @@ internal fun EditEntryDialog(entry: Entry, onDismiss: () -> Unit, onSave: (Strin
                 enabled = text.isNotBlank(),
                 modifier = Modifier
                     .heightIn(min = 48.dp)
-                    .testTag("fio-edit-entry-save")
+                    .testTag(editEntrySaveTestTag())
                     .semantics { contentDescription = editEntrySaveDescription() },
             ) {
                 Text(editEntrySaveButtonText())
@@ -579,7 +599,7 @@ internal fun EditEntryDialog(entry: Entry, onDismiss: () -> Unit, onSave: (Strin
                 onClick = onDismiss,
                 modifier = Modifier
                     .heightIn(min = 48.dp)
-                    .testTag("fio-edit-entry-cancel")
+                    .testTag(editEntryCancelTestTag())
                     .semantics { contentDescription = editEntryCancelDescription() },
             ) { Text(editEntryCancelButtonText()) }
         },

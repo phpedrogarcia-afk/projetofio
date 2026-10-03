@@ -339,4 +339,98 @@ class NoteObservationsAndSemanticsTest {
             obs.copy(content = "   ")
         }
     }
+
+    @Test
+    fun noteScreenAndDialogTestTagsContract() {
+        assertEquals("fio-note-screen", noteScreenTestTag())
+        assertEquals("fio-note-back-button", noteBackButtonTestTag())
+        assertEquals("fio-note-favorite-button", noteFavoriteButtonTestTag())
+        assertEquals("fio-note-pin-button", notePinButtonTestTag())
+        assertEquals("fio-note-copy-button", noteCopyButtonTestTag())
+        assertEquals("fio-note-edit-button", noteEditButtonTestTag())
+        assertEquals("fio-note-lock-card", noteLockCardTestTag())
+        assertEquals("fio-note-date", noteDateTestTag())
+        assertEquals("fio-note-relative-date", noteRelativeDateTestTag())
+        assertEquals("fio-note-content", noteContentTestTag())
+        assertEquals("fio-note-observations-title", noteObservationsTitleTestTag())
+        assertEquals("fio-note-observation-field", noteObservationFieldTestTag())
+        assertEquals("fio-note-observation-save-button", noteObservationSaveButtonTestTag())
+        assertEquals("fio-note-lock-button", noteLockButtonTestTag())
+        assertEquals("fio-note-delete-button", noteDeleteButtonTestTag())
+        assertEquals("fio-edit-entry-dialog", editEntryDialogTestTag())
+        assertEquals("fio-edit-entry-field", editEntryFieldTestTag())
+        assertEquals("fio-edit-entry-save", editEntrySaveTestTag())
+        assertEquals("fio-edit-entry-cancel", editEntryCancelTestTag())
+    }
+
+    @Test
+    fun calculateRelativeDateFineGrainedBoundariesContract() {
+        val now = Instant.parse("2026-10-02T12:00:00Z")
+
+        // Exact day boundary (0 days -> hoje)
+        assertEquals("hoje", calculateRelativeDate(now, "UTC", now))
+
+        // Future drift (negative days -> hoje)
+        assertEquals("hoje", calculateRelativeDate(now.plusSeconds(86400 * 3), "UTC", now))
+
+        // Yesterday (1 day)
+        assertEquals("ontem", calculateRelativeDate(now.minusSeconds(86400), "UTC", now))
+
+        // Days range (2 to 29 days)
+        assertEquals("há 2 dias", calculateRelativeDate(now.minusSeconds(2 * 86400), "UTC", now))
+        assertEquals("há 15 dias", calculateRelativeDate(now.minusSeconds(15 * 86400), "UTC", now))
+        assertEquals("há 29 dias", calculateRelativeDate(now.minusSeconds(29 * 86400), "UTC", now))
+
+        // Months range (30 to 364 days)
+        assertEquals("há 1 mês", calculateRelativeDate(now.minusSeconds(30 * 86400), "UTC", now))
+        assertEquals("há 1 mês", calculateRelativeDate(now.minusSeconds(59 * 86400), "UTC", now))
+        assertEquals("há 2 meses", calculateRelativeDate(now.minusSeconds(60 * 86400), "UTC", now))
+        assertEquals("há 2 meses", calculateRelativeDate(now.minusSeconds(89 * 86400), "UTC", now))
+        assertEquals("há 3 meses", calculateRelativeDate(now.minusSeconds(90 * 86400), "UTC", now))
+        assertEquals("há 11 meses", calculateRelativeDate(now.minusSeconds(330 * 86400), "UTC", now))
+        assertEquals("há 12 meses", calculateRelativeDate(now.minusSeconds(360 * 86400), "UTC", now))
+        assertEquals("há 12 meses", calculateRelativeDate(now.minusSeconds(364 * 86400), "UTC", now))
+
+        // Years range (365+ days)
+        assertEquals("há 1 ano", calculateRelativeDate(now.minusSeconds(365 * 86400), "UTC", now))
+        assertEquals("há 1 ano", calculateRelativeDate(now.minusSeconds(729 * 86400), "UTC", now))
+        assertEquals("há 2 anos", calculateRelativeDate(now.minusSeconds(730 * 86400), "UTC", now))
+        assertEquals("há 3 anos", calculateRelativeDate(now.minusSeconds(1095 * 86400), "UTC", now))
+    }
+
+    @Test
+    fun noteLockedCardCopyAndExplanationContract() {
+        assertEquals("Lembrança lacrada", noteLockedCardTitle())
+        assertEquals("Abre em 15 de outubro de 2026", noteLockedCardOpensAtLabel("15 de outubro de 2026"))
+        assertEquals(
+            "Esta nota foi lacrada voluntariamente no tempo. O conteúdo permanece totalmente protegido e inacessível até a data de desbloqueio.",
+            noteLockedCardExplanation(),
+        )
+        assertEquals("🔒 Lacrar esta lembrança no tempo...", noteLockTriggerButtonText())
+    }
+
+    @Test
+    fun observationsHeaderAndDateLabelContract() {
+        assertEquals("Observações posteriores", observationsHeaderTitle())
+        assertEquals(
+            "Pensamentos adicionados depois, sem reescrever o texto original.",
+            observationsHeaderSubtitle(),
+        )
+        assertEquals("Nenhuma observação ainda.", observationsEmptyStateText())
+        assertEquals("Observado em 15 de agosto de 2026", observationDateLabel("15 de agosto de 2026"))
+        assertEquals("Adicionar uma nova observação...", observationFieldPlaceholder())
+        assertEquals("Guardar observação", noteObservationSaveButtonText())
+    }
+
+    @Test
+    fun noteScreenStaticCopyAndButtonTextContract() {
+        assertEquals("Voltar", noteBackButtonDescription())
+        assertEquals("Texto copiado", noteCopiedSnackbarMessage())
+        assertEquals("Copiar", noteCopyButtonText())
+        assertEquals("Editar", noteEditButtonText())
+        assertEquals("Excluir", noteDeleteButtonText())
+        assertEquals("Editar entrada", editEntryDialogTitle())
+        assertEquals("Guardar alterações", editEntrySaveButtonText())
+        assertEquals("Cancelar", editEntryCancelButtonText())
+    }
 }
