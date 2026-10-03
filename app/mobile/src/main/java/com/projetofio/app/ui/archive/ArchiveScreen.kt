@@ -133,7 +133,7 @@ internal fun ArchiveScreen(
     deleting?.let { entry ->
         AlertDialog(
             onDismissRequest = { deleting = null },
-            modifier = Modifier.testTag("fio-archive-delete-dialog"),
+            modifier = Modifier.testTag(archiveDeleteDialogTestTag()),
             title = {
                 Text(
                     archiveDeleteDialogTitle(),
@@ -146,7 +146,7 @@ internal fun ArchiveScreen(
                     onClick = { viewModel.deleteEntry(entry.id); deleting = null },
                     modifier = Modifier
                         .heightIn(min = 48.dp)
-                        .testTag("fio-archive-delete-confirm")
+                        .testTag(archiveDeleteConfirmTestTag())
                         .semantics { contentDescription = archiveDeleteConfirmDescription() },
                 ) {
                     Text(archiveDeleteConfirmText())
@@ -157,7 +157,7 @@ internal fun ArchiveScreen(
                     onClick = { deleting = null },
                     modifier = Modifier
                         .heightIn(min = 48.dp)
-                        .testTag("fio-archive-delete-dismiss")
+                        .testTag(archiveDeleteDismissTestTag())
                         .semantics { contentDescription = archiveDeleteDismissDescription() },
                 ) { Text(archiveDeleteDismissText()) }
             },
@@ -244,7 +244,7 @@ internal fun ArchiveScreenContent(
                             )
                             .defaultMinSize(minHeight = 48.dp)
                             .padding(horizontal = 12.dp, vertical = 6.dp)
-                            .testTag("fio-archive-toggle-list")
+                            .testTag(archiveToggleListTestTag())
                             .semantics { selected = false },
                         contentAlignment = Alignment.Center,
                     ) {
@@ -265,7 +265,7 @@ internal fun ArchiveScreenContent(
                             )
                             .defaultMinSize(minHeight = 48.dp)
                             .padding(horizontal = 12.dp, vertical = 6.dp)
-                            .testTag("fio-archive-toggle-universe")
+                            .testTag(archiveToggleUniverseTestTag())
                             .semantics { selected = true },
                         contentAlignment = Alignment.Center,
                     ) {
@@ -294,7 +294,7 @@ internal fun ArchiveScreenContent(
                         label = { Text(filter.label, style = MaterialTheme.typography.labelSmall) },
                         modifier = Modifier
                             .defaultMinSize(minHeight = 48.dp)
-                            .testTag("fio-archive-filter-${filter.name.lowercase()}")
+                            .testTag(archiveFilterChipTestTag(filter))
                             .semantics {
                                 contentDescription = archiveFilterChipDescription(filter.label, selectedFilter == filter)
                             },
@@ -356,7 +356,7 @@ internal fun ArchiveScreenContent(
                                 )
                                 .defaultMinSize(minHeight = 48.dp)
                                 .padding(horizontal = 12.dp, vertical = 6.dp)
-                                .testTag("fio-archive-toggle-list")
+                                .testTag(archiveToggleListTestTag())
                                 .semantics { selected = true },
                             contentAlignment = Alignment.Center,
                         ) {
@@ -376,7 +376,7 @@ internal fun ArchiveScreenContent(
                                 )
                                 .defaultMinSize(minHeight = 48.dp)
                                 .padding(horizontal = 12.dp, vertical = 6.dp)
-                                .testTag("fio-archive-toggle-universe")
+                                .testTag(archiveToggleUniverseTestTag())
                                 .semantics { selected = false },
                             contentAlignment = Alignment.Center,
                         ) {
@@ -431,7 +431,7 @@ internal fun ArchiveScreenContent(
                         placeholder = { Text(archiveSearchPlaceholder(), style = MaterialTheme.typography.bodyMedium, color = if (cosmic) MaterialTheme.colorScheme.onSurfaceVariant else SerenoTobaccoBrown.copy(alpha = 0.6f)) },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .testTag("fio-archive-search-field"),
+                            .testTag(archiveSearchFieldTestTag()),
                         shape = RoundedCornerShape(FioRadius.md),
                         leadingIcon = if (!cosmic) {
                             { SerenoIconSearch(size = 18.dp, tint = SerenoTobaccoBrown.copy(alpha = 0.65f)) }
@@ -461,7 +461,7 @@ internal fun ArchiveScreenContent(
                                         .heightIn(min = 48.dp)
                                         .widthIn(min = 48.dp)
                                         .padding(12.dp)
-                                        .testTag("fio-archive-search-clear")
+                                        .testTag(archiveSearchClearTestTag())
                                         .semantics {
                                             contentDescription = archiveSearchClearDescription()
                                         },
@@ -488,7 +488,7 @@ internal fun ArchiveScreenContent(
                             label = { Text(filter.label, style = MaterialTheme.typography.labelSmall) },
                             modifier = Modifier
                                 .defaultMinSize(minHeight = 48.dp)
-                                .testTag("fio-archive-filter-${filter.name.lowercase()}")
+                                .testTag(archiveFilterChipTestTag(filter))
                                 .semantics {
                                     contentDescription = archiveFilterChipDescription(filter.label, selectedFilter == filter)
                                 },
@@ -612,14 +612,14 @@ internal fun ArchiveRow(
             isPinned = entry.isPinned,
             onClick = onOpen,
             modifier = Modifier
-                .testTag("fio-archive-entry-${entry.id}")
+                .testTag(archiveEntryRowTestTag(entry.id))
                 .padding(vertical = 4.dp),
         )
         return
     }
     val shape = RoundedCornerShape(FioRadius.md)
     val rowModifier = Modifier
-        .testTag("fio-archive-entry-${entry.id}")
+        .testTag(archiveEntryRowTestTag(entry.id))
         .fillMaxWidth()
         .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.70f), shape)
         .border(0.6.dp, MaterialTheme.colorScheme.outlineVariant, shape)
@@ -823,6 +823,17 @@ internal fun archiveEmptyStateMessage(searchTerms: String): String =
     if (searchTerms.isNotBlank()) "Nenhuma lembrança encontrada para esta busca." else "Nenhuma lembrança nesta seção."
 
 internal fun archiveRowOpenLabel(): String = "Abrir lembrança"
+
+fun archiveDeleteDialogTestTag(): String = "fio-archive-delete-dialog"
+fun archiveDeleteConfirmTestTag(): String = "fio-archive-delete-confirm"
+fun archiveDeleteDismissTestTag(): String = "fio-archive-delete-dismiss"
+fun archiveToggleListTestTag(): String = "fio-archive-toggle-list"
+fun archiveToggleUniverseTestTag(): String = "fio-archive-toggle-universe"
+fun archiveFilterChipTestTag(filter: ArchiveFilter): String = "fio-archive-filter-${filter.name.lowercase()}"
+fun archiveFilterChipTestTag(filterName: String): String = "fio-archive-filter-${filterName.lowercase()}"
+fun archiveSearchFieldTestTag(): String = "fio-archive-search-field"
+fun archiveSearchClearTestTag(): String = "fio-archive-search-clear"
+fun archiveEntryRowTestTag(entryId: String): String = "fio-archive-entry-$entryId"
 
 // ===========================================================================
 // NOTE — reading an entry is a letter, not a row. Serif date, calm body.

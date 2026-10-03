@@ -648,5 +648,110 @@ class ArchiveFilteringAndSortingTest {
         // e5 (pinned) first; then e4 (4 days ago) before e3 (8 days ago); e1 and e2 excluded
         assertEquals(listOf("e5", "e4", "e3"), result.map { it.id })
     }
+
+    @Test
+    fun archiveScreenTestTagsContract() {
+        assertEquals("fio-archive-delete-dialog", archiveDeleteDialogTestTag())
+        assertEquals("fio-archive-delete-confirm", archiveDeleteConfirmTestTag())
+        assertEquals("fio-archive-delete-dismiss", archiveDeleteDismissTestTag())
+        assertEquals("fio-archive-toggle-list", archiveToggleListTestTag())
+        assertEquals("fio-archive-toggle-universe", archiveToggleUniverseTestTag())
+        assertEquals("fio-archive-filter-all", archiveFilterChipTestTag(ArchiveFilter.ALL))
+        assertEquals("fio-archive-filter-pinned", archiveFilterChipTestTag(ArchiveFilter.PINNED))
+        assertEquals("fio-archive-filter-favorites", archiveFilterChipTestTag(ArchiveFilter.FAVORITES))
+        assertEquals("fio-archive-filter-returned", archiveFilterChipTestTag(ArchiveFilter.RETURNED))
+        assertEquals("fio-archive-filter-custom", archiveFilterChipTestTag("CUSTOM"))
+        assertEquals("fio-archive-search-field", archiveSearchFieldTestTag())
+        assertEquals("fio-archive-search-clear", archiveSearchClearTestTag())
+        assertEquals("fio-archive-entry-abc-123", archiveEntryRowTestTag("abc-123"))
+    }
+
+    @Test
+    fun archiveToggleModeActionLabelsContract() {
+        assertEquals("Lista", archiveToggleModeLabel(ArchiveViewMode.LIST))
+        assertEquals("Universo", archiveToggleModeLabel(ArchiveViewMode.UNIVERSE))
+
+        assertEquals("Modo Lista selecionado", archiveToggleModeActionLabel(ArchiveViewMode.LIST, isSelected = true))
+        assertEquals("Alternar para modo Lista", archiveToggleModeActionLabel(ArchiveViewMode.LIST, isSelected = false))
+
+        assertEquals("Modo Universo selecionado", archiveToggleModeActionLabel(ArchiveViewMode.UNIVERSE, isSelected = true))
+        assertEquals("Alternar para modo Universo", archiveToggleModeActionLabel(ArchiveViewMode.UNIVERSE, isSelected = false))
+    }
+
+    @Test
+    fun archiveFilterEnumLabelsAndValuesContract() {
+        assertEquals("Todas", ArchiveFilter.ALL.label)
+        assertEquals("📌 Fixadas", ArchiveFilter.PINNED.label)
+        assertEquals("★ Favoritas", ArchiveFilter.FAVORITES.label)
+        assertEquals("Retornadas", ArchiveFilter.RETURNED.label)
+        assertEquals(4, ArchiveFilter.values().size)
+    }
+
+    @Test
+    fun archiveEntryCardDescriptionTalkBackContract() {
+        val lockedDesc = archiveEntryCardDescription(
+            title = "28 de setembro",
+            snippet = "Texto escondido",
+            isLocked = true,
+            isPinned = false,
+            isFavorite = false,
+            returnedCount = 0,
+        )
+        assertEquals("Lembrança lacrada de 28 de setembro", lockedDesc)
+
+        val fullDesc = archiveEntryCardDescription(
+            title = "28 de setembro",
+            snippet = "Manhã de chuva na janela.",
+            isLocked = false,
+            isPinned = true,
+            isFavorite = true,
+            returnedCount = 3,
+        )
+        assertTrue(fullDesc.contains("Abrir lembrança de 28 de setembro para ler ou editar."))
+        assertTrue(fullDesc.contains("Fixada no topo."))
+        assertTrue(fullDesc.contains("Marcada como favorita."))
+        assertTrue(fullDesc.contains("Manhã de chuva na janela."))
+        assertTrue(fullDesc.contains(". Já voltou 3 vez(es)"))
+    }
+
+    @Test
+    fun temporalDistanceFormattingBoundariesContract() {
+        val refDate = LocalDate.of(2026, 9, 28)
+
+        // Today (0 days)
+        val eToday = createEntry("today", daysAgo = 0)
+        assertEquals("Hoje", temporalDistance(eToday, refDate))
+
+        // Yesterday (1 day)
+        val eYesterday = createEntry("yesterday", daysAgo = 1)
+        assertEquals("Ontem", temporalDistance(eYesterday, refDate))
+
+        // Days range (2 to 29 days)
+        val e2Days = createEntry("2days", daysAgo = 2)
+        assertEquals("há 2 dias", temporalDistance(e2Days, refDate))
+
+        val e15Days = createEntry("15days", daysAgo = 15)
+        assertEquals("há 15 dias", temporalDistance(e15Days, refDate))
+
+        val e29Days = createEntry("29days", daysAgo = 29)
+        assertEquals("há 29 dias", temporalDistance(e29Days, refDate))
+
+        // Months range (30 to 364 days)
+        val e30Days = createEntry("30days", daysAgo = 30)
+        assertEquals("há 1 mês", temporalDistance(e30Days, refDate))
+
+        val e59Days = createEntry("59days", daysAgo = 59)
+        assertEquals("há 1 mês", temporalDistance(e59Days, refDate))
+
+        val e60Days = createEntry("60days", daysAgo = 60)
+        assertEquals("há 2 meses", temporalDistance(e60Days, refDate))
+
+        // Years range (365+ days)
+        val e365Days = createEntry("365days", daysAgo = 365)
+        assertEquals("há 1 ano", temporalDistance(e365Days, refDate))
+
+        val e730Days = createEntry("730days", daysAgo = 730)
+        assertEquals("há 2 anos", temporalDistance(e730Days, refDate))
+    }
 }
 
