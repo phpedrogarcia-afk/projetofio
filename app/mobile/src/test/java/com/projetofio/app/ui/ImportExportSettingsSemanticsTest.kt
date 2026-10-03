@@ -1,6 +1,7 @@
 package com.projetofio.app.ui
 
 import com.projetofio.app.application.ExportFormat
+import com.projetofio.app.application.ExportOutcome
 import com.projetofio.app.domain.AppLockMode
 import com.projetofio.app.domain.ImportIssueCode
 import java.time.Instant
@@ -255,5 +256,65 @@ class ImportExportSettingsSemanticsTest {
         // Markdown format
         assertEquals("Markdown (.md)", exportFormatOptionTitle(ExportFormat.MARKDOWN))
         assertEquals("Preserva melhor a estrutura para aplicativos compatíveis.", exportFormatOptionSubtitle(ExportFormat.MARKDOWN))
+    }
+
+    @Test
+    fun importAndExportSettingsTestTagsContract() {
+        assertEquals("fio-export-txt", exportTxtButtonTestTag())
+        assertEquals("fio-export-md", exportMdButtonTestTag())
+        assertEquals("fio-import-select-file-button", importSelectFileButtonTestTag())
+        assertEquals("fio-import-commit-button", importCommitButtonTestTag())
+        assertEquals("fio-import-cancel-button", importCancelButtonTestTag())
+        assertEquals("fio-import-batch-batch-alpha", importBatchCardTestTag("batch-alpha"))
+        assertEquals("fio-import-rollback-batch-alpha", importRollbackButtonTestTag("batch-alpha"))
+    }
+
+    @Test
+    fun importSettingsPageCopyAndExplanationsContract() {
+        assertEquals("Importar notas", importSettingsPageTitle())
+        assertEquals(
+            "O arquivo precisa ter datas explícitas. Notas repetidas são identificadas e não são importadas novamente.",
+            importSettingsPageExplanation(),
+        )
+        assertEquals("Escolher arquivo", importSelectFileButtonText(isImporting = false))
+        assertEquals("Preparando prévia…", importSelectFileButtonText(isImporting = true))
+        assertEquals("Escolher arquivo TXT ou Markdown para importar", importSelectFileButtonDescription(isImporting = false))
+        assertEquals("Preparando prévia da importação…", importSelectFileButtonDescription(isImporting = true))
+    }
+
+    @Test
+    fun importPreviewSummaryAndButtonLabelsContract() {
+        assertEquals(
+            "Prévia: 10 novas, 2 repetidas, 1 com problema.",
+            importPreviewSummaryText(importableCount = 10, duplicateCount = 2, issueCount = 1),
+        )
+        assertEquals(
+            "Prévia: 0 novas, 0 repetidas, 0 com problema.",
+            importPreviewSummaryText(importableCount = 0, duplicateCount = 0, issueCount = 0),
+        )
+        assertEquals("Importar 10", importCommitButtonText(10))
+        assertEquals("Importar 1", importCommitButtonText(1))
+        assertEquals("Confirmar importação de 10 novas notas", importCommitButtonDescription(10))
+        assertEquals("Cancelar prévia da importação", importCancelButtonDescription())
+    }
+
+    @Test
+    fun importBatchCardAndRollbackButtonSemanticsContract() {
+        assertEquals("15 notas importadas", importBatchCountSummary(15))
+        assertEquals("0 notas importadas", importBatchCountSummary(0))
+        assertEquals("Desfazer esta importação", importRollbackButtonText(isImporting = false))
+        assertEquals("Desfazendo…", importRollbackButtonText(isImporting = true))
+        assertEquals("Desfazer importação de 15 notas", importRollbackButtonDescription(15))
+    }
+
+    @Test
+    fun exportCoordinatorOutcomeAndFormatExtensionsContract() {
+        val outcomes = ExportOutcome.values().toList()
+        assertEquals(listOf(ExportOutcome.SUCCESS, ExportOutcome.CANCELLED, ExportOutcome.FAILED), outcomes)
+
+        assertEquals("txt", ExportFormat.PLAIN_TEXT.extension)
+        assertEquals("text/plain", ExportFormat.PLAIN_TEXT.mimeType)
+        assertEquals("md", ExportFormat.MARKDOWN.extension)
+        assertEquals("text/markdown", ExportFormat.MARKDOWN.mimeType)
     }
 }

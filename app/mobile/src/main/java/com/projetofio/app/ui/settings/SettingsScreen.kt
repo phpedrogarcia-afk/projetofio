@@ -602,7 +602,7 @@ internal fun ImportSettingsPage(
         contentPadding = PaddingValues(horizontal = FioSpace.s4, vertical = FioSpace.s5),
         verticalArrangement = Arrangement.spacedBy(FioSpace.s3),
     ) {
-        item { SettingsHeader("Importar notas", onBack, "Voltar aos Ajustes") }
+        item { SettingsHeader(importSettingsPageTitle(), onBack, "Voltar aos Ajustes") }
         item {
             Text(
                 "Traga notas de um arquivo TXT ou Markdown. O Fio mostra uma prévia antes de guardar qualquer coisa.",
@@ -611,7 +611,7 @@ internal fun ImportSettingsPage(
         }
         item {
             Text(
-                "O arquivo precisa ter datas explícitas. Notas repetidas são identificadas e não são importadas novamente.",
+                importSettingsPageExplanation(),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -622,16 +622,16 @@ internal fun ImportSettingsPage(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
-                    .testTag("fio-import-select-file-button")
+                    .testTag(importSelectFileButtonTestTag())
                     .semantics {
-                        contentDescription = if (state.importing) "Preparando prévia da importação…" else "Escolher arquivo TXT ou Markdown para importar"
+                        contentDescription = importSelectFileButtonDescription(state.importing)
                     },
-            ) { Text(if (state.importing) "Preparando prévia…" else "Escolher arquivo") }
+            ) { Text(importSelectFileButtonText(state.importing)) }
         }
         state.importPreview?.let { preview ->
             item {
                 Text(
-                    "Prévia: ${preview.importableCount} novas, ${preview.duplicateCount} repetidas, ${preview.issues.size} com problema.",
+                    importPreviewSummaryText(preview.importableCount, preview.duplicateCount, preview.issues.size),
                     fontWeight = FontWeight.SemiBold,
                 )
             }
@@ -661,18 +661,18 @@ internal fun ImportSettingsPage(
                         enabled = preview.canCommit && !state.importing,
                         modifier = Modifier
                             .heightIn(min = 48.dp)
-                            .testTag("fio-import-commit-button")
+                            .testTag(importCommitButtonTestTag())
                             .semantics {
-                                contentDescription = "Confirmar importação de ${preview.importableCount} novas notas"
+                                contentDescription = importCommitButtonDescription(preview.importableCount)
                             },
-                    ) { Text("Importar ${preview.importableCount}") }
+                    ) { Text(importCommitButtonText(preview.importableCount)) }
                     TextButton(
                         onClick = onCancelImportPreview,
                         modifier = Modifier
                             .heightIn(min = 48.dp)
-                            .testTag("fio-import-cancel-button")
+                            .testTag(importCancelButtonTestTag())
                             .semantics {
-                                contentDescription = "Cancelar prévia da importação"
+                                contentDescription = importCancelButtonDescription()
                             },
                     ) { Text("Cancelar") }
                 }
@@ -689,7 +689,7 @@ internal fun ImportSettingsPage(
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .testTag("fio-import-batch-${batch.id}"),
+                        .testTag(importBatchCardTestTag(batch.id)),
                 ) {
                     Column(Modifier.padding(16.dp)) {
                         Column(
@@ -697,7 +697,7 @@ internal fun ImportSettingsPage(
                                 contentDescription = importBatchCardDescription(batch.importedCount, batch.sourceFileName)
                             },
                         ) {
-                            Text("${batch.importedCount} notas importadas", fontWeight = FontWeight.SemiBold)
+                            Text(importBatchCountSummary(batch.importedCount), fontWeight = FontWeight.SemiBold)
                             Text(batch.sourceFileName ?: "O nome do arquivo não foi guardado")
                         }
                         TextButton(
@@ -705,11 +705,11 @@ internal fun ImportSettingsPage(
                             enabled = !state.importing,
                             modifier = Modifier
                                 .heightIn(min = 48.dp)
-                                .testTag("fio-import-rollback-${batch.id}")
+                                .testTag(importRollbackButtonTestTag(batch.id))
                                 .semantics {
-                                    contentDescription = "Desfazer importação de ${batch.importedCount} notas"
+                                    contentDescription = importRollbackButtonDescription(batch.importedCount)
                                 },
-                        ) { Text(if (state.importing) "Desfazendo…" else "Desfazer esta importação") }
+                        ) { Text(importRollbackButtonText(state.importing)) }
                     }
                 }
             }
@@ -756,7 +756,7 @@ internal fun ExportSettingsPage(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 72.dp)
-                        .testTag("fio-export-txt")
+                        .testTag(exportTxtButtonTestTag())
                         .semantics(mergeDescendants = true) {
                             contentDescription = exportButtonDescription(ExportFormat.PLAIN_TEXT)
                         },
@@ -775,7 +775,7 @@ internal fun ExportSettingsPage(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 72.dp)
-                        .testTag("fio-export-md")
+                        .testTag(exportMdButtonTestTag())
                         .semantics(mergeDescendants = true) {
                             contentDescription = exportButtonDescription(ExportFormat.MARKDOWN)
                         },
@@ -1160,6 +1160,32 @@ internal fun exportFormatOptionSubtitle(format: ExportFormat): String = when (fo
     ExportFormat.PLAIN_TEXT -> "Mais simples. Abre em praticamente qualquer lugar."
     ExportFormat.MARKDOWN -> "Preserva melhor a estrutura para aplicativos compatíveis."
 }
+
+fun exportTxtButtonTestTag(): String = "fio-export-txt"
+fun exportMdButtonTestTag(): String = "fio-export-md"
+fun importSelectFileButtonTestTag(): String = "fio-import-select-file-button"
+fun importCommitButtonTestTag(): String = "fio-import-commit-button"
+fun importCancelButtonTestTag(): String = "fio-import-cancel-button"
+fun importBatchCardTestTag(batchId: String): String = "fio-import-batch-$batchId"
+fun importRollbackButtonTestTag(batchId: String): String = "fio-import-rollback-$batchId"
+
+fun importSettingsPageTitle(): String = "Importar notas"
+fun importSettingsPageExplanation(): String =
+    "O arquivo precisa ter datas explícitas. Notas repetidas são identificadas e não são importadas novamente."
+fun importSelectFileButtonText(isImporting: Boolean): String =
+    if (isImporting) "Preparando prévia…" else "Escolher arquivo"
+fun importSelectFileButtonDescription(isImporting: Boolean): String =
+    if (isImporting) "Preparando prévia da importação…" else "Escolher arquivo TXT ou Markdown para importar"
+fun importCommitButtonText(importableCount: Int): String = "Importar $importableCount"
+fun importCommitButtonDescription(importableCount: Int): String = "Confirmar importação de $importableCount novas notas"
+fun importCancelButtonDescription(): String = "Cancelar prévia da importação"
+fun importPreviewSummaryText(importableCount: Int, duplicateCount: Int, issueCount: Int): String =
+    "Prévia: $importableCount novas, $duplicateCount repetidas, $issueCount com problema."
+fun importBatchCountSummary(importedCount: Int): String = "$importedCount notas importadas"
+fun importRollbackButtonText(isImporting: Boolean): String =
+    if (isImporting) "Desfazendo…" else "Desfazer esta importação"
+fun importRollbackButtonDescription(importedCount: Int): String =
+    "Desfazer importação de $importedCount notas"
 
 
 @Composable
