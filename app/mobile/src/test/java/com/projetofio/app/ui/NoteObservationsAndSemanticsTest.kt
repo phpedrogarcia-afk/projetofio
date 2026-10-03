@@ -178,4 +178,72 @@ class NoteObservationsAndSemanticsTest {
         val formattedSaoPaulo = formatNoteDate(instant, "America/Sao_Paulo")
         assertTrue(formattedSaoPaulo.contains("2 de outubro de 2026"))
     }
+
+    @Test
+    fun entryObservationConstructorRejectsWhitespaceOnlyStringsWithVariousControlChars() {
+        val now = Instant.parse("2026-10-02T12:00:00Z")
+        val base = EntryObservation("id-1", "entry-1", now, "Conteúdo legítimo")
+
+        // Carriage return + line feed
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            base.copy(content = "\r\n")
+        }
+
+        // Tabs and mixed whitespace
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            base.copy(id = " \t \r \n ")
+        }
+
+        // Form feed and vertical tabs
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            base.copy(entryId = "\u000C\t")
+        }
+    }
+
+    @Test
+    fun sortObservationsChronologicallyMultipleTiedTimestampsPreservesStableOrder() {
+        val obsA = sampleObservation("obs-a", 0, "Observação A")
+        val obsB = sampleObservation("obs-b", 0, "Observação B")
+        val obsC = sampleObservation("obs-c", 0, "Observação C")
+
+        val list1 = listOf(obsA, obsB, obsC)
+        val sorted1 = sortObservationsChronologically(list1)
+        assertEquals(listOf("obs-a", "obs-b", "obs-c"), sorted1.map { it.id })
+
+        val list2 = listOf(obsC, obsA, obsB)
+        val sorted2 = sortObservationsChronologically(list2)
+        assertEquals(listOf("obs-c", "obs-a", "obs-b"), sorted2.map { it.id })
+    }
+
+    @Test
+    fun calculateRelativeDateWithLeapDayAndYearEndBoundaries() {
+        // Leap year: Feb 29 to March 1 is 1 day (ontem)
+        val leapDay = Instant.parse("2028-02-29T12:00:00Z")
+        val marchFirst = Instant.parse("2028-03-01T12:00:00Z")
+        assertEquals("ontem", calculateRelativeDate(leapDay, "UTC", marchFirst))
+
+        // Feb 28 to March 1 in leap year is 2 days (há 2 dias)
+        val feb28 = Instant.parse("2028-02-28T12:00:00Z")
+        assertEquals("há 2 dias", calculateRelativeDate(feb28, "UTC", marchFirst))
+    }
+
+    @Test
+    fun observationTimelineItemDescriptionHandlesEmptyAndSingleWordContent() {
+        val singleWordDesc = observationTimelineItemDescription("Hoje, 10:00", "Silêncio")
+        assertEquals("Observação registrada em Hoje, 10:00: Silêncio", singleWordDesc)
+
+        val emptyDateDesc = observationTimelineItemDescription("", "Apenas uma observação")
+        assertEquals("Observação registrada em : Apenas uma observação", emptyDateDesc)
+    }
+
+    @Test
+    fun formatNoteDateDifferentLocalesAndCenturyBoundaries() {
+        val centuryEnd = Instant.parse("2099-12-31T23:59:59Z")
+        val formattedCentury = formatNoteDate(centuryEnd, "UTC")
+        assertTrue(formattedCentury.contains("31 de dezembro de 2099"))
+
+        val millenniumStart = Instant.parse("2000-01-01T00:00:00Z")
+        val formattedMillennium = formatNoteDate(millenniumStart, "UTC")
+        assertTrue(formattedMillennium.contains("1 de janeiro de 2000"))
+    }
 }
