@@ -246,4 +246,97 @@ class NoteObservationsAndSemanticsTest {
         val formattedMillennium = formatNoteDate(millenniumStart, "UTC")
         assertTrue(formattedMillennium.contains("1 de janeiro de 2000"))
     }
+
+    @Test
+    fun formatInstantNullHandlingTimezonesAndCrossMidnightShift() {
+        // Null instant returns empty string safely
+        assertEquals("", formatInstant(null, "UTC"))
+        assertEquals("", formatInstant(null, null))
+
+        // Cross-midnight timestamp: 2026-09-30T23:30:00Z
+        val crossMidnight = Instant.parse("2026-09-30T23:30:00Z")
+
+        // In America/Sao_Paulo (UTC-3), it is 20:30 on Sept 30
+        val formattedSp = formatInstant(crossMidnight, "America/Sao_Paulo")
+        assertTrue(formattedSp.contains("30 de setembro de 2026"))
+
+        // In Asia/Tokyo (UTC+9), it is 08:30 on Oct 1
+        val formattedTokyo = formatInstant(crossMidnight, "Asia/Tokyo")
+        assertTrue(formattedTokyo.contains("1 de outubro de 2026"))
+
+        // Corrupted or null timezone falls back safely to UTC without throwing
+        val formattedInvalid = formatInstant(crossMidnight, "Corrupt/Invalid_Zone")
+        assertTrue(formattedInvalid.contains("30 de setembro de 2026"))
+
+        val formattedNullZone = formatInstant(crossMidnight, null)
+        assertTrue(formattedNullZone.contains("30 de setembro de 2026"))
+    }
+
+    @Test
+    fun calculateRelativeDateExtremeLongevityDecadesAndFutureDrift() {
+        val now = Instant.parse("2026-10-02T12:00:00Z")
+
+        // Future clock drift (days <= 0) must return "hoje" and never a negative interval
+        val futureDate = now.plusSeconds(86400 * 5)
+        assertEquals("hoje", calculateRelativeDate(futureDate, "UTC", now))
+
+        // Extreme longevity: 10, 20 and 50 years ago
+        val tenYearsAgo = now.minusSeconds(3650L * 86400)
+        assertEquals("há 10 anos", calculateRelativeDate(tenYearsAgo, "UTC", now))
+
+        val twentyYearsAgo = now.minusSeconds(7300L * 86400)
+        assertEquals("há 20 anos", calculateRelativeDate(twentyYearsAgo, "UTC", now))
+
+        val fiftyYearsAgo = now.minusSeconds(18250L * 86400)
+        assertEquals("há 50 anos", calculateRelativeDate(fiftyYearsAgo, "UTC", now))
+    }
+
+    @Test
+    fun calculateRelativeDateTimezoneLocalizationShiftsDayBoundary() {
+        val createdAt = Instant.parse("2026-08-20T01:00:00Z")
+        val now = Instant.parse("2026-08-20T23:00:00Z")
+
+        // In UTC: both timestamps fall on 2026-08-20 -> "hoje"
+        assertEquals("hoje", calculateRelativeDate(createdAt, "UTC", now))
+
+        // In America/Sao_Paulo (UTC-3):
+        // createdAt local date is 2026-08-19 (22:00)
+        // now local date is 2026-08-20 (20:00)
+        // Days between is 1 -> "ontem"
+        assertEquals("ontem", calculateRelativeDate(createdAt, "America/Sao_Paulo", now))
+    }
+
+    @Test
+    fun observationTimelineItemDescriptionMultilineQuotesAndPunctuation() {
+        val multilineContent = "Linha 1: Recordação inicial.\n\"Entre aspas\": reflexão.\n✦ Símbolo e acentos: café, emoção."
+        val result = observationTimelineItemDescription("15 de agosto de 2026 às 14:00", multilineContent)
+
+        assertEquals("Observação registrada em 15 de agosto de 2026 às 14:00: $multilineContent", result)
+        assertTrue(result.contains("\"Entre aspas\""))
+        assertTrue(result.contains("café, emoção"))
+        assertTrue(result.contains("✦"))
+    }
+
+    @Test
+    fun entryObservationContractDefaultValuesAndImmutability() {
+        val now = Instant.parse("2026-10-02T12:00:00Z")
+        val obs = EntryObservation("id-123", "entry-456", now, "Observação de teste")
+
+        assertEquals(5, obs.schemaVersion)
+        assertEquals("id-123", obs.id)
+        assertEquals("entry-456", obs.entryId)
+        assertEquals(now, obs.createdAt)
+        assertEquals("Observação de teste", obs.content)
+
+        val modified = obs.copy(content = "Observação atualizada")
+        assertEquals("Observação atualizada", modified.content)
+        assertEquals(obs.id, modified.id)
+        assertEquals(obs.entryId, modified.entryId)
+        assertEquals(obs.createdAt, modified.createdAt)
+        assertEquals(obs.schemaVersion, modified.schemaVersion)
+
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            obs.copy(content = "   ")
+        }
+    }
 }
