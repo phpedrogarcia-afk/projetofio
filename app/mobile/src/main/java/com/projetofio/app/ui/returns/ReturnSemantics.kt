@@ -36,3 +36,9 @@ fun formatQuietHoursSentence(startMinute: Int, endMinute: Int): String {
     fun fmt(m: Int): String = "${(m / 60) % 24}h${(m % 60).let { if (it == 0) "00" else String.format(Locale.ROOT, "%02d", it) }}"
     return "sem avisos das ${fmt(startMinute)} às ${fmt(endMinute)}"
 }
+
+fun returnUnavailableErrorMessage(): String = "Esta devolução não está mais disponível."
+
+fun saveEntryErrorMessage(): String = "Não foi possível guardar agora. O texto continua no editor; tente novamente antes de fechar o Fio."
+
+fun localDataFailureErrorMessage(): String = "Os dados locais não puderam ser abertos com segurança. Nada foi apagado."

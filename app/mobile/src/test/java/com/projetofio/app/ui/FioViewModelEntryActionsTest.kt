@@ -5,6 +5,7 @@ import com.projetofio.app.application.ImportService
 import com.projetofio.app.application.ReturnNotificationGateway
 import com.projetofio.app.application.ReturnOpportunityScheduler
 import com.projetofio.app.application.TimeReturnsService
+import com.projetofio.app.domain.AgeBucket
 import com.projetofio.app.domain.AppLockMode
 import com.projetofio.app.domain.AppSettings
 import com.projetofio.app.domain.Draft
@@ -20,10 +21,14 @@ import com.projetofio.app.domain.ImportRollbackResult
 import com.projetofio.app.domain.LocalImportParser
 import com.projetofio.app.domain.ReturnAttempt
 import com.projetofio.app.domain.ReturnCancelReason
+import com.projetofio.app.domain.ReturnConsentState
+import com.projetofio.app.domain.ReturnMode
 import com.projetofio.app.domain.ReturnPolicy
 import com.projetofio.app.domain.ReturnRandom
 import com.projetofio.app.domain.ReturnRepository
+import com.projetofio.app.domain.ReturnState
 import com.projetofio.app.domain.TimeReturnEngine
+import java.io.IOException
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
@@ -54,6 +59,9 @@ class FioViewModelEntryActionsTest {
         deletedAt: Instant? = null,
         purgeAfter: Instant? = null,
         expiresAt: Instant? = null,
+        returnMode: ReturnMode = ReturnMode.ELIGIBLE,
+        lastReturnedAt: Instant? = null,
+        returnCount: Int = 0,
     ) = Entry(
         id = id,
         createdAt = clock.instant().minusSeconds(86400),
@@ -62,12 +70,34 @@ class FioViewModelEntryActionsTest {
         updatedAt = clock.instant().minusSeconds(86400),
         source = EntrySource.NATIVE,
         content = content,
+        returnMode = returnMode,
+        lastReturnedAt = lastReturnedAt,
+        returnCount = returnCount,
         isFavorite = isFavorite,
         isPinned = isPinned,
         lockedUntil = lockedUntil,
         deletedAt = deletedAt,
         purgeAfter = purgeAfter,
         expiresAt = expiresAt,
+    )
+
+    private fun sampleReturnAttempt(
+        id: String = "attempt-1",
+        entryId: String = "entry-1",
+        state: ReturnState = ReturnState.SCHEDULED,
+        windowStart: Instant = clock.instant().minusSeconds(3600),
+        windowEnd: Instant = clock.instant().plusSeconds(86400 * 7),
+        scheduledAt: Instant? = clock.instant().minusSeconds(3600),
+        ageBucket: AgeBucket = AgeBucket.DAYS_7_29,
+    ) = ReturnAttempt(
+        id = id,
+        entryId = entryId,
+        state = state,
+        createdAt = clock.instant().minusSeconds(86400),
+        scheduledAt = scheduledAt,
+        windowStart = windowStart,
+        windowEnd = windowEnd,
+        ageBucket = ageBucket,
     )
 
     @Test
@@ -513,6 +543,166 @@ class FioViewModelEntryActionsTest {
         assertEquals(AppLockMode.OFF, vm.state.value.settings.appLockMode)
     }
 
+    @Test
+    fun openReturnWithValidPendingAttemptLoadsOpenedReturnAndUpdatesEntryState() {
+        val repo = FakeEntryActionRepository()
+        repo.seedSettings(AppSettings(returnConsentState = ReturnConsentState.ENABLED))
+        val entry = sampleEntry()
+        val attempt = sampleReturnAttempt(entryId = entry.id)
+        repo.seed(listOf(entry))
+        repo.seedReturns(listOf(attempt))
+
+        val vm = createViewModel(repo, m2EngineeringEnabled = true)
+        ShadowLooper.idleMainLooper()
+
+        assertEquals(attempt.id, vm.state.value.pendingReturnId)
+
+        vm.openReturn(attempt.id)
+        ShadowLooper.idleMainLooper()
+
+        val opened = vm.state.value.openedReturn
+        assertNotNull(opened)
+        assertEquals(attempt.id, opened!!.attemptId)
+        assertEquals(entry.id, opened.entry.id)
+        assertNull(vm.state.value.returnError)
+
+        val updatedEntry = repo.findEntrySync(entry.id)
+        assertNotNull(updatedEntry)
+        assertEquals(1, updatedEntry!!.returnCount)
+        assertEquals(clock.instant(), updatedEntry.lastReturnedAt)
+        assertEquals(ReturnState.OPENED, repo.findReturnSync(attempt.id)?.state)
+    }
+
+    @Test
+    fun openReturnWithMissingOrExpiredAttemptSetsReturnErrorAndFailsClosed() {
+        val repo = FakeEntryActionRepository()
+        repo.seedSettings(AppSettings(returnConsentState = ReturnConsentState.ENABLED))
+        val entry = sampleEntry()
+        val expiredAttempt = sampleReturnAttempt(
+            id = "expired-att",
+            entryId = entry.id,
+            windowStart = clock.instant().minusSeconds(86400 * 2),
+            windowEnd = clock.instant().minusSeconds(60),
+        )
+        repo.seed(listOf(entry))
+        repo.seedReturns(listOf(expiredAttempt))
+
+        val vm = createViewModel(repo, m2EngineeringEnabled = true)
+        ShadowLooper.idleMainLooper()
+
+        // Attempting to open an unknown attempt id
+        vm.openReturn("non-existent-attempt")
+        ShadowLooper.idleMainLooper()
+
+        assertNull(vm.state.value.openedReturn)
+        assertEquals(returnUnavailableErrorMessage(), vm.state.value.returnError)
+
+        // Attempting to open an expired attempt
+        vm.openReturn(expiredAttempt.id)
+        ShadowLooper.idleMainLooper()
+
+        assertNull(vm.state.value.openedReturn)
+        assertEquals(returnUnavailableErrorMessage(), vm.state.value.returnError)
+    }
+
+    @Test
+    fun neverReturnOpenedPermanentlyMarksEntryNeverAndDismissesReturn() {
+        val repo = FakeEntryActionRepository()
+        repo.seedSettings(AppSettings(returnConsentState = ReturnConsentState.ENABLED))
+        val entry = sampleEntry()
+        val attempt = sampleReturnAttempt(entryId = entry.id)
+        repo.seed(listOf(entry))
+        repo.seedReturns(listOf(attempt))
+
+        val vm = createViewModel(repo, m2EngineeringEnabled = true)
+        ShadowLooper.idleMainLooper()
+
+        vm.openReturn(attempt.id)
+        ShadowLooper.idleMainLooper()
+        assertNotNull(vm.state.value.openedReturn)
+
+        // Invariant I-24 / ADR-043: user exclusion is permanent
+        vm.neverReturnOpened()
+        ShadowLooper.idleMainLooper()
+
+        assertNull(vm.state.value.openedReturn)
+        assertNull(vm.state.value.pendingReturnId)
+        assertNull(vm.state.value.returnError)
+
+        val updatedEntry = repo.findEntrySync(entry.id)
+        assertNotNull(updatedEntry)
+        assertEquals(ReturnMode.NEVER, updatedEntry!!.returnMode)
+        assertEquals(ReturnState.DISMISSED, repo.findReturnSync(attempt.id)?.state)
+    }
+
+    @Test
+    fun pauseAndResumeReturnsCyclesConsentStateAndRefreshesPendingReturns() {
+        val repo = FakeEntryActionRepository()
+        repo.seedSettings(AppSettings(returnConsentState = ReturnConsentState.ENABLED))
+        val entry = sampleEntry()
+        val attempt = sampleReturnAttempt(entryId = entry.id)
+        repo.seed(listOf(entry))
+        repo.seedReturns(listOf(attempt))
+
+        val vm = createViewModel(repo, m2EngineeringEnabled = true)
+        ShadowLooper.idleMainLooper()
+
+        assertEquals(ReturnConsentState.ENABLED, vm.state.value.settings.returnConsentState)
+        assertEquals(attempt.id, vm.state.value.pendingReturnId)
+
+        // Invariant I-21: Pause returns immediately clears pending returns and updates settings
+        vm.pauseReturns()
+        ShadowLooper.idleMainLooper()
+
+        assertEquals(ReturnConsentState.PAUSED, vm.state.value.settings.returnConsentState)
+        assertEquals(clock.instant(), vm.state.value.settings.returnsPausedAt)
+        assertNull(vm.state.value.pendingReturnId)
+
+        // Resume returns transitions back to ENABLED and clears paused timestamp
+        vm.resumeReturns()
+        ShadowLooper.idleMainLooper()
+
+        assertEquals(ReturnConsentState.ENABLED, vm.state.value.settings.returnConsentState)
+        assertNull(vm.state.value.settings.returnsPausedAt)
+    }
+
+    @Test
+    fun saveEntryFailureRetainsDraftContentAndSetsRecoverableError() {
+        val repo = FakeEntryActionRepository()
+        val vm = createViewModel(repo)
+        ShadowLooper.idleMainLooper()
+
+        // Simulate underlying storage failure (e.g. SQLite disk full / IO failure)
+        repo.failOnInsert = true
+        val valuableDraft = "Texto autobiográfico precioso que não pode sumir"
+        vm.onDraftChanged(valuableDraft)
+
+        vm.saveEntry()
+        ShadowLooper.idleMainLooper()
+
+        // Draft is safely preserved, save notice is false, error is presented
+        assertFalse(vm.state.value.saving)
+        assertFalse(vm.state.value.savedNotice)
+        assertEquals(valuableDraft, vm.state.value.draftText)
+        assertEquals(saveEntryErrorMessage(), vm.state.value.recoverableError)
+        assertEquals(0, vm.state.value.entries.size)
+
+        // Error can be dismissed by user
+        vm.dismissRecoverableError()
+        assertNull(vm.state.value.recoverableError)
+
+        // Once underlying storage failure is resolved, retry succeeds without loss
+        repo.failOnInsert = false
+        vm.saveEntry()
+        ShadowLooper.idleMainLooper()
+
+        assertTrue(vm.state.value.savedNotice)
+        assertEquals("", vm.state.value.draftText)
+        assertNull(vm.state.value.recoverableError)
+        assertEquals(1, vm.state.value.entries.size)
+        assertEquals(valuableDraft, vm.state.value.entries.first().content)
+    }
+
     private fun createViewModel(
         repo: FakeEntryActionRepository,
         m2EngineeringEnabled: Boolean = false,
@@ -592,7 +782,26 @@ class FioViewModelEntryActionsTest {
         override suspend fun loadDraft(): Draft? = null
         override suspend fun saveDraft(draft: Draft) = Unit
         override suspend fun clearDraft() = Unit
+        private var currentSettings = AppSettings()
+        private val returnHistory = mutableListOf<ReturnAttempt>()
+        var failOnInsert = false
+
+        fun seedSettings(settings: AppSettings) {
+            this.currentSettings = settings
+        }
+
+        fun seedReturns(attempts: List<ReturnAttempt>) {
+            returnHistory.clear()
+            returnHistory.addAll(attempts)
+        }
+
+        override suspend fun loadSettings(): AppSettings = currentSettings
+        override suspend fun saveSettings(settings: AppSettings) {
+            this.currentSettings = settings
+        }
+
         override suspend fun insertEntryAndClearDraft(entry: Entry) {
+            if (failOnInsert) throw IOException("Simulated storage failure / disk full")
             activeEntries[entry.id] = entry
             emitFlows()
         }
@@ -631,13 +840,6 @@ class FioViewModelEntryActionsTest {
         override suspend fun purgeExpired(nowMillis: Long): Int = 0
         override suspend fun processExpiredEphemeralEntries(nowMillis: Long): Int = 0
 
-        private var currentSettings = AppSettings()
-
-        override suspend fun loadSettings(): AppSettings = currentSettings
-        override suspend fun saveSettings(settings: AppSettings) {
-            this.currentSettings = settings
-        }
-
         override suspend fun setFavorite(id: String, isFavorite: Boolean) {
             val entry = activeEntries[id] ?: return
             activeEntries[id] = entry.copy(isFavorite = isFavorite)
@@ -673,14 +875,60 @@ class FioViewModelEntryActionsTest {
 
         override suspend fun loadReturnHistory(): List<ReturnAttempt> {
             reconcileCalled = true
-            return emptyList()
+            return returnHistory.toList()
         }
 
-        override suspend fun findReturn(id: String): ReturnAttempt? = null
-        override suspend fun loadReturnsForEntry(entryId: String): List<ReturnAttempt> = emptyList()
-        override suspend fun insertReturnIfNoPending(attempt: ReturnAttempt): Boolean = true
-        override suspend fun updateReturn(attempt: ReturnAttempt) = Unit
-        override suspend fun cancelPendingReturnsForEntry(id: String, atMillis: Long, reason: ReturnCancelReason): Int = 0
-        override suspend fun cancelAllPendingReturns(atMillis: Long, reason: ReturnCancelReason): Int = 0
+        fun findReturnSync(id: String): ReturnAttempt? = returnHistory.firstOrNull { it.id == id }
+        override suspend fun findReturn(id: String): ReturnAttempt? = findReturnSync(id)
+        override suspend fun loadReturnsForEntry(entryId: String): List<ReturnAttempt> =
+            returnHistory.filter { it.entryId == entryId }
+        override suspend fun insertReturnIfNoPending(attempt: ReturnAttempt): Boolean {
+            returnHistory.add(attempt)
+            return true
+        }
+        override suspend fun updateReturn(attempt: ReturnAttempt) {
+            val idx = returnHistory.indexOfFirst { it.id == attempt.id }
+            if (idx >= 0) {
+                returnHistory[idx] = attempt
+            } else {
+                returnHistory.add(attempt)
+            }
+        }
+        override suspend fun cancelPendingReturnsForEntry(id: String, atMillis: Long, reason: ReturnCancelReason): Int {
+            var count = 0
+            val updated = returnHistory.map { att ->
+                if (att.entryId == id && att.state in listOf(ReturnState.SCHEDULED, ReturnState.NOTIFIED)) {
+                    count++
+                    att.copy(
+                        state = ReturnState.CANCELLED,
+                        cancelledAt = Instant.ofEpochMilli(atMillis),
+                        cancelReason = reason,
+                    )
+                } else {
+                    att
+                }
+            }
+            returnHistory.clear()
+            returnHistory.addAll(updated)
+            return count
+        }
+        override suspend fun cancelAllPendingReturns(atMillis: Long, reason: ReturnCancelReason): Int {
+            var count = 0
+            val updated = returnHistory.map { att ->
+                if (att.state in listOf(ReturnState.SCHEDULED, ReturnState.NOTIFIED)) {
+                    count++
+                    att.copy(
+                        state = ReturnState.CANCELLED,
+                        cancelledAt = Instant.ofEpochMilli(atMillis),
+                        cancelReason = reason,
+                    )
+                } else {
+                    att
+                }
+            }
+            returnHistory.clear()
+            returnHistory.addAll(updated)
+            return count
+        }
     }
 }

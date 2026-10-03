@@ -207,7 +207,7 @@ class FioViewModel(
                     it.copy(
                         saving = false,
                         savedNotice = false,
-                        recoverableError = "Não foi possível guardar agora. O texto continua no editor; tente novamente antes de fechar o Fio.",
+                        recoverableError = saveEntryErrorMessage(),
                     )
                 }
             } finally {
@@ -396,7 +396,7 @@ class FioViewModel(
             it.copy(
                 openedReturn = opened,
                 pendingReturnId = if (opened == null) null else it.pendingReturnId,
-                returnError = if (opened == null) "Esta devolução não está mais disponível." else null,
+                returnError = if (opened == null) returnUnavailableErrorMessage() else null,
             )
         }
     }
@@ -431,7 +431,7 @@ class FioViewModel(
             it.copy(
                 loading = false,
                 archiveError = it.archiveError || archive,
-                recoverableError = "Os dados locais não puderam ser abertos com segurança. Nada foi apagado.",
+                recoverableError = localDataFailureErrorMessage(),
             )
         }
     }
