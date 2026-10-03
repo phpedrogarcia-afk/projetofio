@@ -167,5 +167,66 @@ fun firstSaveConfirmationCopy(): String = "Guardado. O tempo cuida do resto."
 
 fun standardSaveConfirmationCopy(): String = "Guardado."
 
+fun temporalLockDialogTitle(): String = "Lacrar no tempo"
+
+fun temporalLockDialogExplanation(): String =
+    "Ao lacrar, você não poderá abrir esta nota nem ler seu conteúdo até a data definida."
+
+fun temporalLockPresetSectionLabel(): String = "Duração do lacre:"
+
+fun temporalLockConfirmButtonText(): String = "Confirmar lacre"
+
+fun temporalLockRemoveButtonText(): String = "Remover lacre"
+
+fun temporalLockCancelButtonText(): String = "Cancelar"
+
+fun temporalLockExpirationConflictErrorMessage(): String =
+    "O lacre deve terminar antes da expiração da nota efêmera."
+
+fun temporalLockFutureDateErrorMessage(): String =
+    "O lacre exige uma data futura."
+
+fun temporalLockPickerHeadlineTitle(): String = "Escolher data do lacre"
+
+fun temporalLockPickerEmptyPlaceholder(): String = "Escolha um dia"
+
+fun temporalLockSummaryLabel(formattedDate: String): String = "Abre em: $formattedDate"
+
+fun ephemeralSummaryLabel(formattedDate: String): String = "Expira em: $formattedDate"
+
+fun temporalLockDialogTestTag(): String = "fio-temporal-lock-dialog"
+
+fun temporalLockPickerConfirmTestTag(): String = "fio-lock-picker-confirm"
+
+fun temporalLockPickerCancelTestTag(): String = "fio-lock-picker-cancel"
+
+fun temporalLockDatePickerHeadlineTestTag(): String = "fio-lock-date-picker-headline"
+
+fun temporalLockChipTestTag(days: Long): String = "fio-lock-chip-$days"
+
+fun temporalLockCustomDateButtonTestTag(): String = "fio-lock-custom-date-button"
+
+fun temporalLockSummaryTextTestTag(): String = "fio-lock-summary-text"
+
+fun temporalLockConfirmButtonTestTag(): String = "fio-lock-confirm-button"
+
+fun temporalLockRemoveButtonTestTag(): String = "fio-lock-remove-button"
+
+fun temporalLockCancelButtonTestTag(): String = "fio-lock-cancel-button"
+
+fun ephemeralDialogTestTag(): String = "fio-ephemeral-dialog"
+
+fun ephemeralChipTestTag(days: Long): String = "fio-ephemeral-chip-$days"
+
+fun ephemeralSummaryTextTestTag(): String = "fio-ephemeral-summary-text"
+
+fun ephemeralErrorNoticeTestTag(): String = "fio-ephemeral-error-notice"
+
+fun ephemeralConfirmButtonTestTag(): String = "fio-ephemeral-confirm-button"
+
+fun ephemeralRemoveButtonTestTag(): String = "fio-ephemeral-remove-button"
+
+fun ephemeralCancelButtonTestTag(): String = "fio-ephemeral-cancel-button"
+
 
 

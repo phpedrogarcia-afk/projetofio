@@ -83,7 +83,7 @@ internal fun TemporalLockDialog(
                     enabled = isPickerDateFuture,
                     modifier = Modifier
                         .heightIn(min = 48.dp)
-                        .testTag("fio-lock-picker-confirm")
+                        .testTag(temporalLockPickerConfirmTestTag())
                         .semantics {
                             contentDescription = temporalLockDatePickerConfirmDescription(selectedPickerDate != null)
                         },
@@ -96,7 +96,7 @@ internal fun TemporalLockDialog(
                     onClick = { showDatePicker = false },
                     modifier = Modifier
                         .heightIn(min = 48.dp)
-                        .testTag("fio-lock-picker-cancel")
+                        .testTag(temporalLockPickerCancelTestTag())
                         .semantics {
                             contentDescription = temporalLockDatePickerCancelDescription()
                         },
@@ -113,29 +113,29 @@ internal fun TemporalLockDialog(
                         .padding(horizontal = FioSpace.s5, vertical = FioSpace.s4),
                 ) {
                     Text(
-                        "Escolher data do lacre",
+                        temporalLockPickerHeadlineTitle(),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.semantics { heading() },
                     )
                     Text(
-                        selectedPickerDate?.format(formatter) ?: "Escolha um dia",
+                        selectedPickerDate?.format(formatter) ?: temporalLockPickerEmptyPlaceholder(),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier
                             .padding(top = FioSpace.s1)
-                            .testTag("fio-lock-date-picker-headline"),
+                            .testTag(temporalLockDatePickerHeadlineTestTag()),
                     )
                     if (selectedPickerDate != null && selectedPickerDate?.isAfter(today) == false) {
                         Text(
-                            "O lacre exige uma data futura.",
+                            temporalLockFutureDateErrorMessage(),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error,
                             modifier = Modifier.padding(top = FioSpace.s1),
                         )
                     } else if (selectedPickerDate != null && !isPickerBeforeExpiration) {
                         Text(
-                            "O lacre não pode ultrapassar ou igualar a validade da nota.",
+                            temporalLockExpirationConflictErrorMessage(),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error,
                             modifier = Modifier.padding(top = FioSpace.s1),
@@ -153,23 +153,23 @@ internal fun TemporalLockDialog(
     }
 
     AlertDialog(
-        modifier = Modifier.testTag("fio-temporal-lock-dialog"),
+        modifier = Modifier.testTag(temporalLockDialogTestTag()),
         onDismissRequest = onDismiss,
         title = {
             Text(
-                "Lacrar no tempo",
+                temporalLockDialogTitle(),
                 modifier = Modifier.semantics { heading() },
             )
         },
         text = {
             Column {
                 Text(
-                    text = "Ao lacrar, você não poderá abrir esta nota nem ler seu conteúdo até a data definida.",
+                    text = temporalLockDialogExplanation(),
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Spacer(Modifier.height(FioSpace.s4))
                 Text(
-                    text = "Duração do lacre:",
+                    text = temporalLockPresetSectionLabel(),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
                 )
@@ -193,7 +193,7 @@ internal fun TemporalLockDialog(
                             label = { Text(label, style = MaterialTheme.typography.labelSmall) },
                             modifier = Modifier
                                 .heightIn(min = 48.dp)
-                                .testTag("fio-lock-chip-$days")
+                                .testTag(temporalLockChipTestTag(days))
                                 .semantics {
                                     contentDescription = description
                                 },
@@ -206,7 +206,7 @@ internal fun TemporalLockDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 48.dp)
-                        .testTag("fio-lock-custom-date-button")
+                        .testTag(temporalLockCustomDateButtonTestTag())
                         .semantics {
                             contentDescription = temporalLockCustomDateDescription(customDate?.format(formatter))
                         },
@@ -218,11 +218,11 @@ internal fun TemporalLockDialog(
                 }
                 Spacer(Modifier.height(FioSpace.s3))
                 Text(
-                    text = "Abre em: ${chosenDate.format(formatter)}",
+                    text = temporalLockSummaryLabel(chosenDate.format(formatter)),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.tertiary,
                     modifier = Modifier
-                        .testTag("fio-lock-summary-text")
+                        .testTag(temporalLockSummaryTextTestTag())
                         .semantics {
                             contentDescription = "Lacre abrirá em: ${chosenDate.format(formatter)}"
                         },
@@ -230,7 +230,7 @@ internal fun TemporalLockDialog(
                 if (expiresAt != null && !isBeforeExpiration) {
                     Spacer(Modifier.height(FioSpace.s2))
                     Text(
-                        text = "O lacre deve terminar antes da expiração da nota efêmera.",
+                        text = temporalLockExpirationConflictErrorMessage(),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
                     )
@@ -246,12 +246,12 @@ internal fun TemporalLockDialog(
                 enabled = isFuture,
                 modifier = Modifier
                     .heightIn(min = 48.dp)
-                    .testTag("fio-lock-confirm-button")
+                    .testTag(temporalLockConfirmButtonTestTag())
                     .semantics {
                         contentDescription = temporalLockConfirmDescription(chosenDate.format(formatter))
                     },
             ) {
-                Text("Confirmar lacre")
+                Text(temporalLockConfirmButtonText())
             }
         },
         dismissButton = {
@@ -261,17 +261,17 @@ internal fun TemporalLockDialog(
                         onClick = { onSelect(null) },
                         modifier = Modifier
                             .heightIn(min = 48.dp)
-                            .testTag("fio-lock-remove-button")
+                            .testTag(temporalLockRemoveButtonTestTag())
                             .semantics { contentDescription = temporalLockRemoveDescription() },
-                    ) { Text("Remover lacre") }
+                    ) { Text(temporalLockRemoveButtonText()) }
                 }
                 TextButton(
                     onClick = onDismiss,
                     modifier = Modifier
                         .heightIn(min = 48.dp)
-                        .testTag("fio-lock-cancel-button")
+                        .testTag(temporalLockCancelButtonTestTag())
                         .semantics { contentDescription = temporalLockCancelDescription() },
-                ) { Text("Cancelar") }
+                ) { Text(temporalLockCancelButtonText()) }
             }
         },
     )

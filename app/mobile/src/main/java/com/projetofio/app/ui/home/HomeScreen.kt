@@ -1086,7 +1086,7 @@ internal fun HomeEphemeralDialog(
     val isAfterLock = validateEphemeralAgainstTemporalLock(instant, lockedUntil)
 
     AlertDialog(
-        modifier = Modifier.testTag("fio-ephemeral-dialog"),
+        modifier = Modifier.testTag(ephemeralDialogTestTag()),
         onDismissRequest = onDismiss,
         title = {
             Text(
@@ -1122,20 +1122,20 @@ internal fun HomeEphemeralDialog(
                             label = { Text(label, style = MaterialTheme.typography.labelSmall) },
                             modifier = Modifier
                                 .heightIn(min = 48.dp)
-                                .testTag("fio-ephemeral-chip-$days")
+                                .testTag(ephemeralChipTestTag(days))
                                 .semantics {
-                                    contentDescription = description
-                                },
+                                     contentDescription = description
+                                 },
                         )
                     }
                 }
                 Spacer(Modifier.height(FioSpace.s3))
                 Text(
-                    text = "Expira em: ${chosenDate.format(formatter)}",
+                    text = ephemeralSummaryLabel(chosenDate.format(formatter)),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.tertiary,
                     modifier = Modifier
-                        .testTag("fio-ephemeral-summary-text")
+                        .testTag(ephemeralSummaryTextTestTag())
                         .semantics {
                             contentDescription = "Nota expirará em: ${chosenDate.format(formatter)}"
                         },
@@ -1146,7 +1146,7 @@ internal fun HomeEphemeralDialog(
                         text = ephemeralLockConflictErrorMessage(),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.testTag("fio-ephemeral-error-notice"),
+                        modifier = Modifier.testTag(ephemeralErrorNoticeTestTag()),
                     )
                 }
             }
@@ -1159,7 +1159,7 @@ internal fun HomeEphemeralDialog(
                 enabled = isAfterLock,
                 modifier = Modifier
                     .heightIn(min = 48.dp)
-                    .testTag("fio-ephemeral-confirm-button")
+                    .testTag(ephemeralConfirmButtonTestTag())
                     .semantics {
                         contentDescription = ephemeralConfirmDescription(chosenDate.format(formatter))
                     },
@@ -1174,7 +1174,7 @@ internal fun HomeEphemeralDialog(
                         onClick = { onSelect(null) },
                         modifier = Modifier
                             .heightIn(min = 48.dp)
-                            .testTag("fio-ephemeral-remove-button")
+                            .testTag(ephemeralRemoveButtonTestTag())
                             .semantics { contentDescription = ephemeralRemoveDescription() },
                     ) { Text(ephemeralRemoveButtonText()) }
                 }
@@ -1182,7 +1182,7 @@ internal fun HomeEphemeralDialog(
                     onClick = onDismiss,
                     modifier = Modifier
                         .heightIn(min = 48.dp)
-                        .testTag("fio-ephemeral-cancel-button")
+                        .testTag(ephemeralCancelButtonTestTag())
                         .semantics { contentDescription = ephemeralCancelDescription() },
                 ) { Text(ephemeralCancelButtonText()) }
             }

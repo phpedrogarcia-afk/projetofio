@@ -614,6 +614,101 @@ class DialogSemanticsAndTouchTargetTest {
         assertTrue("Must state that Fio apenas deixará de escolhê-la para voltar", explanation.contains("deixará de escolhê-la para voltar"))
         assertFalse("Must never sound punitive or destructive", explanation.contains("apagar", ignoreCase = true))
     }
+
+    @Test
+    fun temporalLockDialogTestTagsContract() {
+        assertEquals("fio-temporal-lock-dialog", temporalLockDialogTestTag())
+        assertEquals("fio-lock-picker-confirm", temporalLockPickerConfirmTestTag())
+        assertEquals("fio-lock-picker-cancel", temporalLockPickerCancelTestTag())
+        assertEquals("fio-lock-date-picker-headline", temporalLockDatePickerHeadlineTestTag())
+        assertEquals("fio-lock-chip-7", temporalLockChipTestTag(7L))
+        assertEquals("fio-lock-chip-30", temporalLockChipTestTag(30L))
+        assertEquals("fio-lock-chip-90", temporalLockChipTestTag(90L))
+        assertEquals("fio-lock-chip-365", temporalLockChipTestTag(365L))
+        assertEquals("fio-lock-custom-date-button", temporalLockCustomDateButtonTestTag())
+        assertEquals("fio-lock-summary-text", temporalLockSummaryTextTestTag())
+        assertEquals("fio-lock-confirm-button", temporalLockConfirmButtonTestTag())
+        assertEquals("fio-lock-remove-button", temporalLockRemoveButtonTestTag())
+        assertEquals("fio-lock-cancel-button", temporalLockCancelButtonTestTag())
+    }
+
+    @Test
+    fun ephemeralDialogTestTagsContract() {
+        assertEquals("fio-ephemeral-dialog", ephemeralDialogTestTag())
+        assertEquals("fio-ephemeral-chip-2", ephemeralChipTestTag(2L))
+        assertEquals("fio-ephemeral-chip-7", ephemeralChipTestTag(7L))
+        assertEquals("fio-ephemeral-chip-30", ephemeralChipTestTag(30L))
+        assertEquals("fio-ephemeral-summary-text", ephemeralSummaryTextTestTag())
+        assertEquals("fio-ephemeral-error-notice", ephemeralErrorNoticeTestTag())
+        assertEquals("fio-ephemeral-confirm-button", ephemeralConfirmButtonTestTag())
+        assertEquals("fio-ephemeral-remove-button", ephemeralRemoveButtonTestTag())
+        assertEquals("fio-ephemeral-cancel-button", ephemeralCancelButtonTestTag())
+    }
+
+    @Test
+    fun temporalLockDialogCopyAndErrorMessagesContract() {
+        assertEquals("Lacrar no tempo", temporalLockDialogTitle())
+        assertEquals(
+            "Ao lacrar, você não poderá abrir esta nota nem ler seu conteúdo até a data definida.",
+            temporalLockDialogExplanation(),
+        )
+        assertEquals("Duração do lacre:", temporalLockPresetSectionLabel())
+        assertEquals("Confirmar lacre", temporalLockConfirmButtonText())
+        assertEquals("Remover lacre", temporalLockRemoveButtonText())
+        assertEquals("Cancelar", temporalLockCancelButtonText())
+        assertEquals(
+            "O lacre deve terminar antes da expiração da nota efêmera.",
+            temporalLockExpirationConflictErrorMessage(),
+        )
+        assertEquals("O lacre exige uma data futura.", temporalLockFutureDateErrorMessage())
+        assertEquals("Escolher data do lacre", temporalLockPickerHeadlineTitle())
+        assertEquals("Escolha um dia", temporalLockPickerEmptyPlaceholder())
+        assertEquals("Abre em: 15 de outubro de 2026", temporalLockSummaryLabel("15 de outubro de 2026"))
+    }
+
+    @Test
+    fun ephemeralDialogCopyAndLabelsContract() {
+        assertEquals("Nota efêmera", ephemeralDialogTitle())
+        assertEquals(
+            "Notas efêmeras são pensamentos com prazo. Após expirarem, são movidas com segurança para os Excluídos recentemente (onde ficam por 30 dias para recuperação).",
+            ephemeralDialogExplanation(),
+        )
+        assertEquals("Tempo de permanência:", ephemeralDialogPresetSectionLabel())
+        assertEquals("Confirmar validade", ephemeralConfirmButtonText())
+        assertEquals("Tornar permanente", ephemeralRemoveButtonText())
+        assertEquals("Cancelar", ephemeralCancelButtonText())
+        assertEquals(
+            "A validade da nota deve ser posterior ao término do lacre temporal.",
+            ephemeralLockConflictErrorMessage(),
+        )
+        assertEquals("Expira em: 20 de outubro de 2026", ephemeralSummaryLabel("20 de outubro de 2026"))
+    }
+
+    @Test
+    fun temporalLockAndEphemeralTalkBackDescriptionsExhaustiveContract() {
+        assertEquals("Lacrar por 1 semana", temporalLockPresetDescription("1 semana"))
+        assertEquals("Lacrar por 3 meses", temporalLockPresetDescription("3 meses"))
+        assertEquals("Confirmar lacre temporal para 05/10/2026", temporalLockConfirmDescription("05/10/2026"))
+        assertEquals("Remover lacre temporal existente", temporalLockRemoveDescription())
+        assertEquals("Cancelar lacre temporal", temporalLockCancelDescription())
+        assertEquals("Abrir calendário para escolher outra data", temporalLockCustomDateDescription(null))
+        assertEquals(
+            "Data personalizada escolhida: 12/10/2026",
+            temporalLockCustomDateDescription("12/10/2026"),
+        )
+        assertEquals("Confirmar data escolhida no calendário", temporalLockDatePickerConfirmDescription(true))
+        assertEquals(
+            "Selecione uma data no calendário para confirmar",
+            temporalLockDatePickerConfirmDescription(false),
+        )
+        assertEquals("Fechar calendário sem alterar a data", temporalLockDatePickerCancelDescription())
+
+        assertEquals("Validade de 2 dias", ephemeralPresetDescription("2 dias"))
+        assertEquals("Validade de 1 mês", ephemeralPresetDescription("1 mês"))
+        assertEquals("Confirmar validade efêmera até 10/10/2026", ephemeralConfirmDescription("10/10/2026"))
+        assertEquals("Remover validade efêmera e tornar nota permanente", ephemeralRemoveDescription())
+        assertEquals("Cancelar validade efêmera", ephemeralCancelDescription())
+    }
 }
 
 
