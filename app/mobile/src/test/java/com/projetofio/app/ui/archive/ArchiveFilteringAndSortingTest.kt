@@ -459,5 +459,124 @@ class ArchiveFilteringAndSortingTest {
         assertFalse(lockedDesc.contains("voltou"))
         assertFalse(lockedDesc.contains("café"))
     }
+
+    @Test
+    fun formatArchiveShortDateHandlesTimezonesLeapYearsAndNulls() {
+        // Null instant safe check
+        assertEquals("", formatArchiveShortDate(null, "UTC"))
+
+        // Standard instant
+        val standard = Instant.parse("2026-09-28T12:00:00Z")
+        assertEquals("28 de set.", formatArchiveShortDate(standard, "UTC"))
+
+        // Leap year: Feb 29
+        val leapDate = Instant.parse("2024-02-29T12:00:00Z")
+        assertEquals("29 de fev.", formatArchiveShortDate(leapDate, "UTC"))
+
+        // Cross-midnight timezone shift: 2026-09-30T23:30:00Z
+        val edgeDate = Instant.parse("2026-09-30T23:30:00Z")
+        assertEquals("30 de set.", formatArchiveShortDate(edgeDate, "America/Sao_Paulo")) // UTC-3 -> 20:30 on 30th
+        assertEquals("1 de out.", formatArchiveShortDate(edgeDate, "Asia/Tokyo")) // UTC+9 -> 08:30 on 1st
+
+        // Corrupted / blank timezone fallback
+        assertEquals("30 de set.", formatArchiveShortDate(edgeDate, "Corrupted/Zone"))
+        assertEquals("30 de set.", formatArchiveShortDate(edgeDate, "   "))
+        assertEquals("30 de set.", formatArchiveShortDate(edgeDate, null))
+    }
+
+    @Test
+    fun archiveLockedSnippetSerenoAndCosmicPreserveFormatAndFailClosed() {
+        val lockInstant = Instant.parse("2026-10-15T12:00:00Z")
+
+        val serenoSnippet = archiveLockedSnippetSereno(lockInstant, "UTC")
+        assertEquals("Lembrança lacrada · Abre em 15 de out.", serenoSnippet)
+
+        val cosmicSnippet = archiveLockedSnippetCosmic(lockInstant, "UTC")
+        assertEquals("🔒 Lembrança lacrada · Abre em 15 de out.", cosmicSnippet)
+
+        // Null lock instant produces clean fallback without crashing
+        val serenoNull = archiveLockedSnippetSereno(null, "UTC")
+        assertEquals("Lembrança lacrada · Abre em ", serenoNull)
+
+        val cosmicNull = archiveLockedSnippetCosmic(null, "UTC")
+        assertEquals("🔒 Lembrança lacrada · Abre em ", cosmicNull)
+
+        // Strict invariant check: never contains interpretive text
+        assertFalse(serenoSnippet.contains("conteúdo"))
+        assertFalse(cosmicSnippet.contains("conteúdo"))
+    }
+
+    @Test
+    fun archiveSerenoDateSubtitleFormatsSingleAndMultipleReturnsFactual() {
+        // Zero returns (default state)
+        assertEquals("há 3 dias", archiveSerenoDateSubtitle("há 3 dias", 0))
+
+        // Single return
+        assertEquals("Ontem · Já voltou 1x", archiveSerenoDateSubtitle("Ontem", 1))
+
+        // Multiple returns
+        assertEquals("há 2 meses · Já voltou 5x", archiveSerenoDateSubtitle("há 2 meses", 5))
+
+        // Large number of returns
+        assertEquals("há 1 ano · Já voltou 42x", archiveSerenoDateSubtitle("há 1 ano", 42))
+
+        // Defensive negative count
+        assertEquals("Hoje", archiveSerenoDateSubtitle("Hoje", -1))
+    }
+
+    @Test
+    fun filterAndSortArchiveEntriesCompositeFiltersWithMultiplePinnedAndFavorites() {
+        // e1: Pinned and Favorite, 10 days ago
+        val e1 = createEntry("e1", daysAgo = 10, isPinned = true, isFavorite = true)
+        // e2: Pinned only, 5 days ago
+        val e2 = createEntry("e2", daysAgo = 5, isPinned = true, isFavorite = false)
+        // e3: Favorite only, 2 days ago
+        val e3 = createEntry("e3", daysAgo = 2, isPinned = false, isFavorite = true)
+        // e4: Regular, 1 day ago
+        val e4 = createEntry("e4", daysAgo = 1, isPinned = false, isFavorite = false)
+        // e5: Favorite only, 8 days ago
+        val e5 = createEntry("e5", daysAgo = 8, isPinned = false, isFavorite = true)
+
+        val allEntries = listOf(e1, e2, e3, e4, e5)
+
+        // ALL filter: Pinned first (e2 [5d], then e1 [10d]), then unpinned (e4 [1d], e3 [2d], e5 [8d])
+        val resultAll = filterAndSortArchiveEntries(allEntries, ArchiveFilter.ALL, "", null)
+        assertEquals(listOf("e2", "e1", "e4", "e3", "e5"), resultAll.map { it.id })
+
+        // PINNED filter: Only e2 and e1
+        val resultPinned = filterAndSortArchiveEntries(allEntries, ArchiveFilter.PINNED, "", null)
+        assertEquals(listOf("e2", "e1"), resultPinned.map { it.id })
+
+        // FAVORITES filter: e1 (pinned favorite) first, then e3 (2d) and e5 (8d)
+        val resultFavorites = filterAndSortArchiveEntries(allEntries, ArchiveFilter.FAVORITES, "", null)
+        assertEquals(listOf("e1", "e3", "e5"), resultFavorites.map { it.id })
+    }
+
+    @Test
+    fun temporalDistanceLeapYearBoundaryTransitions() {
+        fun entryAt(instantStr: String): Entry =
+            createEntry("test", daysAgo = 0).copy(
+                originalCreatedAt = Instant.parse(instantStr),
+                originalTimeZone = "UTC",
+            )
+
+        // Leap year 2024: Feb 29 to March 1 is 1 day (Ontem)
+        val leapRefMarch1 = LocalDate.of(2024, 3, 1)
+        val feb29Entry = entryAt("2024-02-29T12:00:00Z")
+        assertEquals("Ontem", temporalDistance(feb29Entry, leapRefMarch1))
+
+        // Leap year 2024: Feb 29 to March 2 is 2 days
+        val leapRefMarch2 = LocalDate.of(2024, 3, 2)
+        assertEquals("há 2 dias", temporalDistance(feb29Entry, leapRefMarch2))
+
+        // Non-leap year 2025: Feb 28 to March 1 is 1 day (Ontem)
+        val nonLeapRefMarch1 = LocalDate.of(2025, 3, 1)
+        val feb28Entry = entryAt("2025-02-28T12:00:00Z")
+        assertEquals("Ontem", temporalDistance(feb28Entry, nonLeapRefMarch1))
+
+        // Non-leap year 2025: Feb 28 to March 2 is 2 days
+        val nonLeapRefMarch2 = LocalDate.of(2025, 3, 2)
+        assertEquals("há 2 dias", temporalDistance(feb28Entry, nonLeapRefMarch2))
+    }
 }
 

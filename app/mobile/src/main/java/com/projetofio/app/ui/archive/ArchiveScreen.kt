@@ -598,15 +598,11 @@ internal fun ArchiveRow(
     val matchedText = searchHit?.matchedSnippet ?: entry.content
     if (!cosmic) {
         val snippet = if (entry.isLocked()) {
-            "Lembrança lacrada · Abre em ${formatDate(entry.lockedUntil, entry.originalTimeZone)}"
+            archiveLockedSnippetSereno(entry.lockedUntil, entry.originalTimeZone)
         } else {
             matchedText
         }
-        val dateText = if (searchHit != null && searchHit.returnedCount > 0) {
-            "${temporalDistance(entry)} · Já voltou ${searchHit.returnedCount}x"
-        } else {
-            temporalDistance(entry)
-        }
+        val dateText = archiveSerenoDateSubtitle(temporalDistance(entry), searchHit?.returnedCount ?: 0)
         SerenoFileCard(
             title = displayDay(entry),
             snippet = snippet,
@@ -695,7 +691,7 @@ internal fun ArchiveRow(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = "🔒 Lembrança lacrada · Abre em ${formatDate(entry.lockedUntil, entry.originalTimeZone)}",
+                            text = archiveLockedSnippetCosmic(entry.lockedUntil, entry.originalTimeZone),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
                         )
@@ -721,12 +717,25 @@ internal fun ArchiveRow(
     }
 }
 
-private fun formatDate(instant: java.time.Instant?, zoneName: String?): String {
+internal fun formatArchiveShortDate(instant: java.time.Instant?, zoneName: String?): String {
     if (instant == null) return ""
     val zone = runCatching { ZoneId.of(zoneName ?: "UTC") }.getOrDefault(ZoneId.of("UTC"))
     val formatter = DateTimeFormatter.ofPattern("d 'de' MMM", Locale.forLanguageTag("pt-BR"))
     return formatter.format(instant.atZone(zone).toLocalDate())
 }
+
+internal fun archiveLockedSnippetSereno(lockedUntil: java.time.Instant?, zoneName: String?): String =
+    "Lembrança lacrada · Abre em ${formatArchiveShortDate(lockedUntil, zoneName)}"
+
+internal fun archiveLockedSnippetCosmic(lockedUntil: java.time.Instant?, zoneName: String?): String =
+    "🔒 Lembrança lacrada · Abre em ${formatArchiveShortDate(lockedUntil, zoneName)}"
+
+internal fun archiveSerenoDateSubtitle(temporalDist: String, returnedCount: Int): String =
+    if (returnedCount > 0) {
+        "$temporalDist · Já voltou ${returnedCount}x"
+    } else {
+        temporalDist
+    }
 
 internal fun filterAndSortArchiveEntries(
     entries: List<Entry>,
