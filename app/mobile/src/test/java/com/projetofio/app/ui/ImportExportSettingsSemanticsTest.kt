@@ -1,6 +1,7 @@
 package com.projetofio.app.ui
 
 import com.projetofio.app.application.ExportFormat
+import com.projetofio.app.domain.AppLockMode
 import com.projetofio.app.domain.ImportIssueCode
 import java.time.Instant
 import org.junit.Assert.assertEquals
@@ -172,5 +173,87 @@ class ImportExportSettingsSemanticsTest {
         assertEquals("O arquivo contém controles não suportados.", importIssueLabel(ImportIssueCode.CONTROL_CONTENT))
         assertEquals("A leitura ultrapassou o limite de segurança.", importIssueLabel(ImportIssueCode.TIME_LIMIT))
         assertEquals("Arquivos compactados não são aceitos.", importIssueLabel(ImportIssueCode.UNSUPPORTED_CONTAINER))
+    }
+
+    @Test
+    fun appLockSummaryAndChoiceLabelContract() {
+        // Summaries
+        assertEquals("O Fio não pede desbloqueio ao abrir.", appLockSummary(AppLockMode.OFF))
+        assertEquals("O Fio pede desbloqueio sempre que é aberto.", appLockSummary(AppLockMode.IMMEDIATE))
+        assertEquals("O Fio pede após 1 minuto fora do app.", appLockSummary(AppLockMode.ONE_MINUTE))
+        assertEquals("O Fio pede após 5 minutos fora do app.", appLockSummary(AppLockMode.FIVE_MINUTES))
+
+        // Choice labels
+        assertEquals("Não pedir desbloqueio", appLockChoiceLabel(AppLockMode.OFF))
+        assertEquals("Pedir sempre que abrir", appLockChoiceLabel(AppLockMode.IMMEDIATE))
+        assertEquals("Pedir após 1 minuto fora", appLockChoiceLabel(AppLockMode.ONE_MINUTE))
+        assertEquals("Pedir após 5 minutos fora", appLockChoiceLabel(AppLockMode.FIVE_MINUTES))
+    }
+
+    @Test
+    fun deletedEntriesSummarySingularPluralZeroContract() {
+        assertEquals("Nenhuma nota esperando exclusão definitiva.", deletedEntriesSummary(0))
+        assertEquals("1 nota pode ser recuperada por até 30 dias.", deletedEntriesSummary(1))
+        assertEquals("2 notas podem ser recuperadas por até 30 dias.", deletedEntriesSummary(2))
+        assertEquals("15 notas podem ser recuperadas por até 30 dias.", deletedEntriesSummary(15))
+        assertEquals("100 notas podem ser recuperadas por até 30 dias.", deletedEntriesSummary(100))
+    }
+
+    @Test
+    fun settingsPrivacyFooterNoticeEngineeringFlagsContract() {
+        val fullyEnabled = settingsPrivacyFooterNotice(m2Enabled = true, m3Enabled = true)
+        assertEquals("Suas notas ficam neste aparelho. Não há conta, sincronização ou análise das suas palavras.", fullyEnabled)
+        assertFalse(fullyEnabled.contains("alguns recursos ainda não estão disponíveis"))
+
+        val m2Disabled = settingsPrivacyFooterNotice(m2Enabled = false, m3Enabled = true)
+        assertTrue(m2Disabled.contains("Nesta instalação, alguns recursos ainda não estão disponíveis."))
+
+        val m3Disabled = settingsPrivacyFooterNotice(m2Enabled = true, m3Enabled = false)
+        assertTrue(m3Disabled.contains("Nesta instalação, alguns recursos ainda não estão disponíveis."))
+
+        val bothDisabled = settingsPrivacyFooterNotice(m2Enabled = false, m3Enabled = false)
+        assertTrue(bothDisabled.contains("Nesta instalação, alguns recursos ainda não estão disponíveis."))
+    }
+
+    @Test
+    fun privacySettingsPageCopyAndNoAuthNoticeContract() {
+        assertEquals("Proteção ao abrir", privacySettingsTitle())
+        assertEquals(
+            "Escolha quando o Fio deve pedir a impressão digital, o rosto ou o código configurado no seu Android.",
+            privacySettingsSubtitle(),
+        )
+        assertEquals(
+            "O conteúdo também fica oculto na tela de aplicativos recentes. Isso não substitui o bloqueio do próprio aparelho.",
+            privacySettingsExplanation(),
+        )
+        assertEquals(
+            "Para ativar esta proteção, primeiro configure um bloqueio de tela no Android.",
+            privacySettingsNoAuthNotice(),
+        )
+    }
+
+    @Test
+    fun exportSettingsPageCopyAndFormatOptionsContract() {
+        assertEquals("Exportar uma cópia", exportSettingsPageTitle())
+        assertEquals(
+            "Crie um único arquivo com todas as suas notas, em ordem de data. Você poderá abrir esse arquivo sem o Fio.",
+            exportSettingsPageExplanation(),
+        )
+        assertEquals(
+            "A cópia ficará no local que você escolher e não terá a proteção do Fio. O conteúdo não é enviado para nós.",
+            exportSettingsPageSecurityWarning(),
+        )
+        assertEquals(
+            "Se estiver em dúvida, escolha Texto (.txt).",
+            exportSettingsPageRecommendation(),
+        )
+
+        // Plain Text format
+        assertEquals("Texto (.txt)", exportFormatOptionTitle(ExportFormat.PLAIN_TEXT))
+        assertEquals("Mais simples. Abre em praticamente qualquer lugar.", exportFormatOptionSubtitle(ExportFormat.PLAIN_TEXT))
+
+        // Markdown format
+        assertEquals("Markdown (.md)", exportFormatOptionTitle(ExportFormat.MARKDOWN))
+        assertEquals("Preserva melhor a estrutura para aplicativos compatíveis.", exportFormatOptionSubtitle(ExportFormat.MARKDOWN))
     }
 }

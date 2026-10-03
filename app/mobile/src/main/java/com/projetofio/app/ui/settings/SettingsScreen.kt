@@ -312,11 +312,7 @@ internal fun SettingsOverview(
         item {
             SettingsNavigationRow(
                 title = "Excluídos recentemente",
-                summary = when (state.deletedEntries.size) {
-                    0 -> "Nenhuma nota esperando exclusão definitiva."
-                    1 -> "1 nota pode ser recuperada por até 30 dias."
-                    else -> "${state.deletedEntries.size} notas podem ser recuperadas por até 30 dias."
-                },
+                summary = deletedEntriesSummary(state.deletedEntries.size),
                 icon = R.drawable.ic_deleted,
                 onClick = { onOpen(SettingsPage.DELETED) },
                 testTag = "fio-settings-nav-deleted",
@@ -328,12 +324,7 @@ internal fun SettingsOverview(
                 verticalAlignment = Alignment.Bottom,
             ) {
                 Text(
-                    buildString {
-                        append("Suas notas ficam neste aparelho. Não há conta, sincronização ou análise das suas palavras.")
-                        if (!state.m2EngineeringEnabled || !state.m3EngineeringEnabled) {
-                            append(" Nesta instalação, alguns recursos ainda não estão disponíveis.")
-                        }
-                    },
+                    settingsPrivacyFooterNotice(state.m2EngineeringEnabled, state.m3EngineeringEnabled),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
@@ -449,23 +440,23 @@ internal fun PrivacySettingsPage(
         contentPadding = PaddingValues(horizontal = FioSpace.s4, vertical = FioSpace.s5),
         verticalArrangement = Arrangement.spacedBy(FioSpace.s3),
     ) {
-        item { SettingsHeader("Proteção ao abrir", onBack, "Voltar aos Ajustes") }
+        item { SettingsHeader(privacySettingsTitle(), onBack, "Voltar aos Ajustes") }
         item {
             Text(
-                "Escolha quando o Fio deve pedir a impressão digital, o rosto ou o código configurado no seu Android.",
+                privacySettingsSubtitle(),
                 style = MaterialTheme.typography.bodyLarge,
             )
         }
         item {
             Text(
-                "O conteúdo também fica oculto na tela de aplicativos recentes. Isso não substitui o bloqueio do próprio aparelho.",
+                privacySettingsExplanation(),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         if (!authenticationAvailable) {
             item {
                 Text(
-                    "Para ativar esta proteção, primeiro configure um bloqueio de tela no Android.",
+                    privacySettingsNoAuthNotice(),
                     color = MaterialTheme.colorScheme.error,
                 )
             }
@@ -739,22 +730,22 @@ internal fun ExportSettingsPage(
         contentPadding = PaddingValues(horizontal = FioSpace.s4, vertical = FioSpace.s5),
         verticalArrangement = Arrangement.spacedBy(FioSpace.s3),
     ) {
-        item { SettingsHeader("Exportar uma cópia", onBack, "Voltar aos Ajustes") }
+        item { SettingsHeader(exportSettingsPageTitle(), onBack, "Voltar aos Ajustes") }
         item {
             Text(
-                "Crie um único arquivo com todas as suas notas, em ordem de data. Você poderá abrir esse arquivo sem o Fio.",
+                exportSettingsPageExplanation(),
                 style = MaterialTheme.typography.bodyLarge,
             )
         }
         item {
             Text(
-                "A cópia ficará no local que você escolher e não terá a proteção do Fio. O conteúdo não é enviado para nós.",
+                exportSettingsPageSecurityWarning(),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         item {
             Text(
-                "Se estiver em dúvida, escolha Texto (.txt).",
+                exportSettingsPageRecommendation(),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -771,9 +762,9 @@ internal fun ExportSettingsPage(
                         },
                 ) {
                     Column(Modifier.fillMaxWidth()) {
-                        Text("Texto (.txt)", style = MaterialTheme.typography.titleSmall)
+                        Text(exportFormatOptionTitle(ExportFormat.PLAIN_TEXT), style = MaterialTheme.typography.titleSmall)
                         Text(
-                            "Mais simples. Abre em praticamente qualquer lugar.",
+                            exportFormatOptionSubtitle(ExportFormat.PLAIN_TEXT),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -790,9 +781,9 @@ internal fun ExportSettingsPage(
                         },
                 ) {
                     Column(Modifier.fillMaxWidth()) {
-                        Text("Markdown (.md)", style = MaterialTheme.typography.titleSmall)
+                        Text(exportFormatOptionTitle(ExportFormat.MARKDOWN), style = MaterialTheme.typography.titleSmall)
                         Text(
-                            "Preserva melhor a estrutura para aplicativos compatíveis.",
+                            exportFormatOptionSubtitle(ExportFormat.MARKDOWN),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -950,7 +941,7 @@ private fun SettingsNavigationRow(
     }
 }
 
-private fun appLockSummary(mode: AppLockMode): String = when (mode) {
+internal fun appLockSummary(mode: AppLockMode): String = when (mode) {
     AppLockMode.OFF -> "O Fio não pede desbloqueio ao abrir."
     AppLockMode.IMMEDIATE -> "O Fio pede desbloqueio sempre que é aberto."
     AppLockMode.ONE_MINUTE -> "O Fio pede após 1 minuto fora do app."
@@ -1071,10 +1062,10 @@ internal fun importIssueLabel(code: ImportIssueCode): String = when (code) {
 private fun AppLockChoices(selected: AppLockMode, enabled: Boolean, onChoose: (AppLockMode) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(FioSpace.s1), modifier = Modifier.padding(top = FioSpace.s2)) {
         listOf(
-            AppLockMode.OFF to "Não pedir desbloqueio",
-            AppLockMode.IMMEDIATE to "Pedir sempre que abrir",
-            AppLockMode.ONE_MINUTE to "Pedir após 1 minuto fora",
-            AppLockMode.FIVE_MINUTES to "Pedir após 5 minutos fora",
+            AppLockMode.OFF to appLockChoiceLabel(AppLockMode.OFF),
+            AppLockMode.IMMEDIATE to appLockChoiceLabel(AppLockMode.IMMEDIATE),
+            AppLockMode.ONE_MINUTE to appLockChoiceLabel(AppLockMode.ONE_MINUTE),
+            AppLockMode.FIVE_MINUTES to appLockChoiceLabel(AppLockMode.FIVE_MINUTES),
         ).forEach { (mode, label) ->
             val isSelected = mode == selected
             Surface(
@@ -1116,6 +1107,59 @@ private fun AppLockChoices(selected: AppLockMode, enabled: Boolean, onChoose: (A
 
 internal fun appLockChoiceContentDescription(label: String, isSelected: Boolean): String =
     "$label. ${if (isSelected) "Selecionado atualmente." else "Não selecionado."}"
+
+internal fun appLockChoiceLabel(mode: AppLockMode): String = when (mode) {
+    AppLockMode.OFF -> "Não pedir desbloqueio"
+    AppLockMode.IMMEDIATE -> "Pedir sempre que abrir"
+    AppLockMode.ONE_MINUTE -> "Pedir após 1 minuto fora"
+    AppLockMode.FIVE_MINUTES -> "Pedir após 5 minutos fora"
+}
+
+internal fun deletedEntriesSummary(count: Int): String = when (count) {
+    0 -> "Nenhuma nota esperando exclusão definitiva."
+    1 -> "1 nota pode ser recuperada por até 30 dias."
+    else -> "$count notas podem ser recuperadas por até 30 dias."
+}
+
+internal fun settingsPrivacyFooterNotice(m2Enabled: Boolean, m3Enabled: Boolean): String =
+    buildString {
+        append("Suas notas ficam neste aparelho. Não há conta, sincronização ou análise das suas palavras.")
+        if (!m2Enabled || !m3Enabled) {
+            append(" Nesta instalação, alguns recursos ainda não estão disponíveis.")
+        }
+    }
+
+internal fun privacySettingsTitle(): String = "Proteção ao abrir"
+
+internal fun privacySettingsSubtitle(): String =
+    "Escolha quando o Fio deve pedir a impressão digital, o rosto ou o código configurado no seu Android."
+
+internal fun privacySettingsExplanation(): String =
+    "O conteúdo também fica oculto na tela de aplicativos recentes. Isso não substitui o bloqueio do próprio aparelho."
+
+internal fun privacySettingsNoAuthNotice(): String =
+    "Para ativar esta proteção, primeiro configure um bloqueio de tela no Android."
+
+internal fun exportSettingsPageTitle(): String = "Exportar uma cópia"
+
+internal fun exportSettingsPageExplanation(): String =
+    "Crie um único arquivo com todas as suas notas, em ordem de data. Você poderá abrir esse arquivo sem o Fio."
+
+internal fun exportSettingsPageSecurityWarning(): String =
+    "A cópia ficará no local que você escolher e não terá a proteção do Fio. O conteúdo não é enviado para nós."
+
+internal fun exportSettingsPageRecommendation(): String =
+    "Se estiver em dúvida, escolha Texto (.txt)."
+
+internal fun exportFormatOptionTitle(format: ExportFormat): String = when (format) {
+    ExportFormat.PLAIN_TEXT -> "Texto (.txt)"
+    ExportFormat.MARKDOWN -> "Markdown (.md)"
+}
+
+internal fun exportFormatOptionSubtitle(format: ExportFormat): String = when (format) {
+    ExportFormat.PLAIN_TEXT -> "Mais simples. Abre em praticamente qualquer lugar."
+    ExportFormat.MARKDOWN -> "Preserva melhor a estrutura para aplicativos compatíveis."
+}
 
 
 @Composable
