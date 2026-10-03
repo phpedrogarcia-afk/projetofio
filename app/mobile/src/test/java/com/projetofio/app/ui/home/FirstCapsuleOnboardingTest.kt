@@ -144,4 +144,87 @@ class FirstCapsuleOnboardingTest {
         assertEquals(fixedInstant, updated.createdAt)
         assertEquals("Clarice Ghiraldelli", updated.fullName)
     }
+
+    @Test
+    fun userProfileInitialsWithDiacriticsAndComplexNames() {
+        val erica = UserProfile(firstName = "Érica", lastName = "Álvares", email = "erica@exemplo.com")
+        assertEquals("ÉÁ", erica.initials)
+
+        val angela = UserProfile(firstName = "Ângela", lastName = "Óbidos", email = "angela@exemplo.com")
+        assertEquals("ÂÓ", angela.initials)
+
+        val icaro = UserProfile(firstName = "Ícaro", lastName = "Úrsula", email = "icaro@exemplo.com")
+        assertEquals("ÍÚ", icaro.initials)
+
+        val cedilha = UserProfile(firstName = "çalo", lastName = "ñunes", email = "galo@exemplo.com")
+        assertEquals("ÇÑ", cedilha.initials)
+
+        val trimmed = UserProfile(firstName = "  Érico  ", lastName = "   ", email = "erico@exemplo.com")
+        assertEquals("É", trimmed.initials)
+    }
+
+    @Test
+    fun resolveSaveConfirmationCopyBoundaryAtZeroOneTwo() {
+        // Pre-insert state: entryCount = 0
+        assertEquals(
+            "Guardado. O tempo cuida do resto.",
+            resolveSaveConfirmationCopy(ReturnConsentState.NOT_CONFIGURED, 0, savedNotice = true),
+        )
+
+        // Post-insert state: entryCount = 1
+        assertEquals(
+            "Guardado. O tempo cuida do resto.",
+            resolveSaveConfirmationCopy(ReturnConsentState.NOT_CONFIGURED, 1, savedNotice = true),
+        )
+
+        // Second entry onward: entryCount = 2 transitions permanently to concise copy
+        assertEquals(
+            "Guardado.",
+            resolveSaveConfirmationCopy(ReturnConsentState.NOT_CONFIGURED, 2, savedNotice = true),
+        )
+    }
+
+    @Test
+    fun resolveSaveConfirmationCopyStrictnessAcrossAllConsentStates() {
+        // When consent is already ENABLED prior to any save, poetic notice is suppressed
+        assertEquals(
+            "Guardado.",
+            resolveSaveConfirmationCopy(ReturnConsentState.ENABLED, 0, savedNotice = true),
+        )
+        assertEquals(
+            "Guardado.",
+            resolveSaveConfirmationCopy(ReturnConsentState.ENABLED, 1, savedNotice = true),
+        )
+
+        // When consent is PAUSED, poetic notice is also suppressed
+        assertEquals(
+            "Guardado.",
+            resolveSaveConfirmationCopy(ReturnConsentState.PAUSED, 0, savedNotice = true),
+        )
+        assertEquals(
+            "Guardado.",
+            resolveSaveConfirmationCopy(ReturnConsentState.PAUSED, 1, savedNotice = true),
+        )
+    }
+
+    @Test
+    fun userProfileInitialsOnlyLastNameGiven() {
+        val profileOnlyLast = UserProfile(firstName = "   ", lastName = "Machado", email = "machado@exemplo.com")
+        assertEquals("M", profileOnlyLast.initials)
+
+        val profileEmptyFirst = UserProfile(firstName = "", lastName = "Guimarães", email = "guimaraes@exemplo.com")
+        assertEquals("G", profileEmptyFirst.initials)
+    }
+
+    @Test
+    fun userProfileInitialsSingleCharacterNamesAndNumbers() {
+        val singleLetter = UserProfile(firstName = "A", lastName = "B", email = "ab@exemplo.com")
+        assertEquals("AB", singleLetter.initials)
+
+        val singleFirstOnly = UserProfile(firstName = "Z", lastName = "", email = "z@exemplo.com")
+        assertEquals("Z", singleFirstOnly.initials)
+
+        val numericAlias = UserProfile(firstName = "7", lastName = "9", email = "79@exemplo.com")
+        assertEquals("79", numericAlias.initials)
+    }
 }
