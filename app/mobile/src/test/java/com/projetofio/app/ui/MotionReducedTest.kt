@@ -240,4 +240,81 @@ class MotionReducedTest {
         val midnightFormatted = displayDate(midnightEntry)
         assertTrue(midnightFormatted.contains("00:00") || midnightFormatted.contains("0:00"))
     }
+
+    @Test
+    fun calculatePatinaAgeDaysWithExtremeLongevityAndLeapYears() {
+        val now = baseInstant
+        val fiveYearsAgo = now.minusSeconds(86400L * 1825)
+        val twentyYearsAgo = now.minusSeconds(86400L * 7300)
+
+        assertEquals(1825, calculatePatinaAgeDays(firstEntryAt = fiveYearsAgo, now = now))
+        assertEquals(7300, calculatePatinaAgeDays(firstEntryAt = twentyYearsAgo, now = now))
+    }
+
+    @Test
+    fun shouldShowPatinaLeafCompleteFullBloomAtAndAbove180Days() {
+        for (age in listOf(180, 365, 1000)) {
+            assertTrue("Base leaf must show at age $age", shouldShowPatinaLeaf(0, age))
+            assertTrue("Leaf 1 must show at age $age", shouldShowPatinaLeaf(1, age))
+            assertTrue("Leaf 2 must show at age $age", shouldShowPatinaLeaf(2, age))
+            assertTrue("Leaf 3 must show at age $age", shouldShowPatinaLeaf(3, age))
+
+            assertFalse("Leaf 4 must never show at age $age", shouldShowPatinaLeaf(4, age))
+            assertFalse("Leaf -1 must never show at age $age", shouldShowPatinaLeaf(-1, age))
+        }
+    }
+
+    @Test
+    fun isMotionOrTalkBackSuppressedFloatingPointBoundaries() {
+        // Exact float zero and negative zero
+        assertTrue(isMotionOrTalkBackSuppressed(0.0f, isTalkBackActive = false))
+        assertTrue(isMotionOrTalkBackSuppressed(-0.0f, isTalkBackActive = false))
+
+        // Infinitesimal positive scale does NOT suppress motion when TalkBack is off
+        assertFalse(isMotionOrTalkBackSuppressed(Float.MIN_VALUE, isTalkBackActive = false))
+        assertFalse(isMotionOrTalkBackSuppressed(0.0001f, isTalkBackActive = false))
+
+        // TalkBack active always suppresses regardless of scale
+        assertTrue(isMotionOrTalkBackSuppressed(Float.MIN_VALUE, isTalkBackActive = true))
+        assertTrue(isMotionOrTalkBackSuppressed(0.0001f, isTalkBackActive = true))
+    }
+
+    @Test
+    fun displayDateFallbackWhenTimeZoneIsWhitespaceOrCorrupt() {
+        val entryWhitespace = Entry(
+            id = "e_ws",
+            createdAt = baseInstant,
+            originalCreatedAt = baseInstant,
+            originalTimeZone = "   ",
+            updatedAt = baseInstant,
+            source = EntrySource.NATIVE,
+            content = "Nota com fuso em branco",
+        )
+        val formattedWs = displayDate(entryWhitespace)
+        assertTrue(formattedWs.contains("2026"))
+        assertTrue(formattedWs.contains("28"))
+
+        val entryCorrupt = entryWhitespace.copy(originalTimeZone = "Null/Island_Nowhere")
+        val formattedCorrupt = displayDate(entryCorrupt)
+        assertTrue(formattedCorrupt.contains("2026"))
+        assertTrue(formattedCorrupt.contains("28"))
+    }
+
+    @Test
+    fun displayDaySingleDigitDayFormattingAndPortugueseMonthCasing() {
+        val mayFifthInstant = Instant.parse("2026-05-05T10:00:00Z")
+        val mayEntry = Entry(
+            id = "may5",
+            createdAt = mayFifthInstant,
+            originalCreatedAt = mayFifthInstant,
+            originalTimeZone = "UTC",
+            updatedAt = mayFifthInstant,
+            source = EntrySource.NATIVE,
+            content = "Quinto dia de maio",
+        )
+        val formatted = displayDay(mayEntry)
+        assertEquals("5 de maio de 2026", formatted)
+        assertTrue("Day must be '5', not '05'", formatted.startsWith("5 de"))
+        assertTrue("Month must be lowercase 'maio'", formatted.contains("maio"))
+    }
 }
