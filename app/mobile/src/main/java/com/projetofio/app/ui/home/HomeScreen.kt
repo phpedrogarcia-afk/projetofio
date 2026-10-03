@@ -1221,5 +1221,5 @@ internal fun resolveSaveConfirmationCopy(
 ): String {
     val isFirstSave = returnConsentState == ReturnConsentState.NOT_CONFIGURED &&
         entryCount <= 1 && savedNotice
-    return if (isFirstSave) "Guardado. O tempo cuida do resto." else "Guardado."
+    return if (isFirstSave) firstSaveConfirmationCopy() else standardSaveConfirmationCopy()
 }

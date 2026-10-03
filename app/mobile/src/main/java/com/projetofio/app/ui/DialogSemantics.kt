@@ -143,4 +143,29 @@ fun neverReturnConfirmText(): String = "Não devolver"
 
 fun neverReturnDismissText(): String = "Cancelar"
 
+fun onboardingDialogTestTag(): String = "fio-onboarding-dialog"
+
+fun onboardingFirstNameTestTag(): String = "fio-onboarding-firstname"
+
+fun onboardingLastNameTestTag(): String = "fio-onboarding-lastname"
+
+fun onboardingEmailTestTag(): String = "fio-onboarding-email"
+
+fun onboardingErrorTestTag(): String = "fio-onboarding-error"
+
+fun onboardingSubmitButtonTestTag(): String = "fio-onboarding-submit-button"
+
+fun onboardingDismissButtonTestTag(): String = "fio-onboarding-dismiss-button"
+
+fun onboardingFirstNameLabel(): String = "Nome"
+
+fun onboardingLastNameLabel(): String = "Sobrenome"
+
+fun onboardingEmailLabel(): String = "Email"
+
+fun firstSaveConfirmationCopy(): String = "Guardado. O tempo cuida do resto."
+
+fun standardSaveConfirmationCopy(): String = "Guardado."
+
+
 

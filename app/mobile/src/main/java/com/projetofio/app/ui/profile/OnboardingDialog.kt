@@ -1,11 +1,21 @@
 package com.projetofio.app.ui.profile
 
 import com.projetofio.app.ui.onboardingDialogSubtitle
+import com.projetofio.app.ui.onboardingDialogTestTag
 import com.projetofio.app.ui.onboardingDialogTitle
 import com.projetofio.app.ui.onboardingDismissButtonDescription
+import com.projetofio.app.ui.onboardingDismissButtonTestTag
 import com.projetofio.app.ui.onboardingDismissButtonText
+import com.projetofio.app.ui.onboardingEmailLabel
+import com.projetofio.app.ui.onboardingEmailTestTag
+import com.projetofio.app.ui.onboardingErrorTestTag
 import com.projetofio.app.ui.onboardingFieldDescription
+import com.projetofio.app.ui.onboardingFirstNameLabel
+import com.projetofio.app.ui.onboardingFirstNameTestTag
+import com.projetofio.app.ui.onboardingLastNameLabel
+import com.projetofio.app.ui.onboardingLastNameTestTag
 import com.projetofio.app.ui.onboardingSubmitButtonDescription
+import com.projetofio.app.ui.onboardingSubmitButtonTestTag
 import com.projetofio.app.ui.onboardingSubmitButtonText
 import com.projetofio.app.ui.onboardingValidationErrorMessage
 import androidx.compose.foundation.background
@@ -85,7 +95,7 @@ internal fun OnboardingDialog(
     ) {
         Box(
             modifier = Modifier
-                .testTag("fio-onboarding-dialog")
+                .testTag(onboardingDialogTestTag())
                 .fillMaxWidth(0.92f)
                 .padding(vertical = FioSpace.s4)
                 .background(
@@ -177,15 +187,15 @@ internal fun OnboardingDialog(
                         firstName = it
                         errorMessage = null
                     },
-                    label = { Text("Nome") },
+                    label = { Text(onboardingFirstNameLabel()) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                     colors = textFieldColors,
                     shape = RoundedCornerShape(FioRadius.md),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .testTag("fio-onboarding-firstname")
-                        .semantics { contentDescription = onboardingFieldDescription("Nome") },
+                        .testTag(onboardingFirstNameTestTag())
+                        .semantics { contentDescription = onboardingFieldDescription(onboardingFirstNameLabel()) },
                 )
 
                 Spacer(Modifier.height(FioSpace.s3))
@@ -196,15 +206,15 @@ internal fun OnboardingDialog(
                         lastName = it
                         errorMessage = null
                     },
-                    label = { Text("Sobrenome") },
+                    label = { Text(onboardingLastNameLabel()) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                     colors = textFieldColors,
                     shape = RoundedCornerShape(FioRadius.md),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .testTag("fio-onboarding-lastname")
-                        .semantics { contentDescription = onboardingFieldDescription("Sobrenome") },
+                        .testTag(onboardingLastNameTestTag())
+                        .semantics { contentDescription = onboardingFieldDescription(onboardingLastNameLabel()) },
                 )
 
                 Spacer(Modifier.height(FioSpace.s3))
@@ -215,15 +225,15 @@ internal fun OnboardingDialog(
                         email = it
                         errorMessage = null
                     },
-                    label = { Text("Email") },
+                    label = { Text(onboardingEmailLabel()) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                     colors = textFieldColors,
                     shape = RoundedCornerShape(FioRadius.md),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .testTag("fio-onboarding-email")
-                        .semantics { contentDescription = onboardingFieldDescription("Email") },
+                        .testTag(onboardingEmailTestTag())
+                        .semantics { contentDescription = onboardingFieldDescription(onboardingEmailLabel()) },
                 )
 
                 errorMessage?.let { error ->
@@ -233,7 +243,7 @@ internal fun OnboardingDialog(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
                         modifier = Modifier
-                            .testTag("fio-onboarding-error")
+                            .testTag(onboardingErrorTestTag())
                             .semantics { liveRegion = LiveRegionMode.Polite },
                     )
                 }
@@ -271,7 +281,7 @@ internal fun OnboardingDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 50.dp)
-                        .testTag("fio-onboarding-submit-button")
+                        .testTag(onboardingSubmitButtonTestTag())
                         .semantics {
                             contentDescription = onboardingSubmitButtonDescription(initialProfile == null)
                         },
@@ -293,7 +303,7 @@ internal fun OnboardingDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 48.dp)
-                        .testTag("fio-onboarding-dismiss-button")
+                        .testTag(onboardingDismissButtonTestTag())
                         .semantics {
                             contentDescription = onboardingDismissButtonDescription(initialProfile == null)
                         },

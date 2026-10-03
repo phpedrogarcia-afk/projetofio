@@ -318,4 +318,81 @@ class FirstCapsuleOnboardingTest {
             resolveSaveConfirmationCopy(ReturnConsentState.NOT_CONFIGURED, -999, savedNotice = true),
         )
     }
+
+    @Test
+    fun firstSaveAndStandardSaveConfirmationCopyContract() {
+        // Invariants ADR-044 & ADR-014: Poetic first capsule vs restrained standard confirmation
+        assertEquals("Guardado. O tempo cuida do resto.", firstSaveConfirmationCopy())
+        assertEquals("Guardado.", standardSaveConfirmationCopy())
+
+        assertTrue(firstSaveConfirmationCopy().startsWith("Guardado."))
+        assertTrue(firstSaveConfirmationCopy().contains("O tempo cuida do resto."))
+        assertEquals(9, standardSaveConfirmationCopy().length)
+    }
+
+    @Test
+    fun onboardingDialogTestTagsContract() {
+        assertEquals("fio-onboarding-dialog", onboardingDialogTestTag())
+        assertEquals("fio-onboarding-firstname", onboardingFirstNameTestTag())
+        assertEquals("fio-onboarding-lastname", onboardingLastNameTestTag())
+        assertEquals("fio-onboarding-email", onboardingEmailTestTag())
+        assertEquals("fio-onboarding-error", onboardingErrorTestTag())
+        assertEquals("fio-onboarding-submit-button", onboardingSubmitButtonTestTag())
+        assertEquals("fio-onboarding-dismiss-button", onboardingDismissButtonTestTag())
+    }
+
+    @Test
+    fun onboardingFieldLabelsAndDescriptionsContract() {
+        assertEquals("Nome", onboardingFirstNameLabel())
+        assertEquals("Sobrenome", onboardingLastNameLabel())
+        assertEquals("Email", onboardingEmailLabel())
+
+        assertEquals("Campo de texto para Nome", onboardingFieldDescription(onboardingFirstNameLabel()))
+        assertEquals("Campo de texto para Sobrenome", onboardingFieldDescription(onboardingLastNameLabel()))
+        assertEquals("Campo de texto para Email", onboardingFieldDescription(onboardingEmailLabel()))
+    }
+
+    @Test
+    fun firstCapsuleOnboardingConsentStateSuppressionContract() {
+        // Invariant ADR-044: First capsule copy only occurs when consent is unconfigured and count <= 1
+        for (state in ReturnConsentState.entries) {
+            for (count in listOf(0, 1, 2, 5, 50)) {
+                val copy = resolveSaveConfirmationCopy(state, count, savedNotice = true)
+                if (state == ReturnConsentState.NOT_CONFIGURED && count <= 1) {
+                    assertEquals(firstSaveConfirmationCopy(), copy)
+                } else {
+                    assertEquals(standardSaveConfirmationCopy(), copy)
+                }
+            }
+        }
+
+        // When savedNotice is false, standard copy is always returned
+        for (state in ReturnConsentState.entries) {
+            val copy = resolveSaveConfirmationCopy(state, 0, savedNotice = false)
+            assertEquals(standardSaveConfirmationCopy(), copy)
+        }
+    }
+
+    @Test
+    fun userProfileSanitizationAndImmutabilityContract() {
+        val profile = UserProfile(
+            firstName = "  Ágatha  ",
+            lastName = "  Søren  ",
+            email = "  agatha@fio.local  ",
+        )
+        val sanitized = profile.copy(
+            firstName = profile.firstName.trim(),
+            lastName = profile.lastName.trim(),
+            email = profile.email.trim(),
+        )
+
+        assertEquals("Ágatha", sanitized.firstName)
+        assertEquals("Søren", sanitized.lastName)
+        assertEquals("agatha@fio.local", sanitized.email)
+        assertEquals("Ágatha Søren", sanitized.fullName)
+        assertEquals("ÁS", sanitized.initials)
+
+        // Original object was untouched
+        assertEquals("  Ágatha  ", profile.firstName)
+    }
 }
