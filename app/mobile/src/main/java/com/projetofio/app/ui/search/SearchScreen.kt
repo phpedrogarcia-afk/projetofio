@@ -106,7 +106,7 @@ internal fun SearchScreen(
     deleting?.let { entry ->
         AlertDialog(
             onDismissRequest = { deleting = null },
-            modifier = Modifier.testTag("fio-search-delete-dialog"),
+            modifier = Modifier.testTag(searchDeleteDialogTestTag()),
             title = {
                 Text(
                     archiveDeleteDialogTitle(),
@@ -119,7 +119,7 @@ internal fun SearchScreen(
                     onClick = { viewModel.deleteEntry(entry.id); deleting = null },
                     modifier = Modifier
                         .heightIn(min = 48.dp)
-                        .testTag("fio-search-delete-confirm")
+                        .testTag(searchDeleteConfirmTestTag())
                         .semantics {
                             contentDescription = archiveDeleteConfirmDescription()
                         },
@@ -132,7 +132,7 @@ internal fun SearchScreen(
                     onClick = { deleting = null },
                     modifier = Modifier
                         .heightIn(min = 48.dp)
-                        .testTag("fio-search-delete-dismiss")
+                        .testTag(searchDeleteDismissTestTag())
                         .semantics {
                             contentDescription = archiveDeleteDismissDescription()
                         },
@@ -187,7 +187,7 @@ internal fun SearchScreenContent(
                     onClick = onOpenSettings,
                     modifier = Modifier
                         .heightIn(min = 48.dp)
-                        .testTag("fio-search-settings-button")
+                        .testTag(searchSettingsButtonTestTag())
                         .semantics {
                             contentDescription = searchSettingsButtonDescription()
                         },

@@ -32,7 +32,15 @@ import com.projetofio.app.ui.searchScreenTitleDescription
 import com.projetofio.app.ui.searchScreenTitleText
 import com.projetofio.app.ui.searchSealedCountSummary
 import com.projetofio.app.ui.searchSealedNoticeTestTag
+import com.projetofio.app.domain.ReturnedFilter
+import com.projetofio.app.domain.SearchExecutionSettings
+import com.projetofio.app.domain.SearchScope
+import com.projetofio.app.domain.SealedSearchBehavior
+import com.projetofio.app.ui.searchDeleteConfirmTestTag
+import com.projetofio.app.ui.searchDeleteDialogTestTag
+import com.projetofio.app.ui.searchDeleteDismissTestTag
 import com.projetofio.app.ui.searchSettingsButtonDescription
+import com.projetofio.app.ui.searchSettingsButtonTestTag
 import com.projetofio.app.ui.searchSettingsButtonText
 import com.projetofio.app.ui.searchSubtitleText
 import com.projetofio.app.ui.searchSuggestionClickLabel
@@ -606,6 +614,85 @@ class SearchSemanticsTest {
         val summary = searchResultSummaryDescription(result.hits.size, result.sealedCount)
         assertEquals("1 resultado. 2 notas seladas permaneceram ocultas.", summary)
         org.junit.Assert.assertFalse(summary.contains("confidenciais"))
+    }
+
+    @Test
+    fun searchSettingsAndDialogTestTagsContract() {
+        assertEquals("fio-search-settings-button", searchSettingsButtonTestTag())
+        assertEquals("fio-search-delete-dialog", searchDeleteDialogTestTag())
+        assertEquals("fio-search-delete-confirm", searchDeleteConfirmTestTag())
+        assertEquals("fio-search-delete-dismiss", searchDeleteDismissTestTag())
+    }
+
+    @Test
+    fun searchFieldAndTrailingClearButtonContract() {
+        assertEquals("fio-search-field", searchFieldTestTag())
+        assertEquals("fio-search-clear-button", searchClearButtonTestTag())
+        assertEquals("Buscar nos seus pensamentos…", searchFieldPlaceholder())
+        assertEquals("✕", searchFieldClearButtonSymbol())
+        assertEquals("Limpar busca", searchFieldClearButtonDescription())
+        assertEquals("Ajustes", searchSettingsButtonText())
+        assertEquals("Abrir Ajustes", searchSettingsButtonDescription())
+    }
+
+    @Test
+    fun searchResultHitRowAccessibleMergingAndRoleContract() {
+        assertEquals("Abrir lembrança", searchHitRowClickLabel())
+        assertEquals("Buscar por devaneios", searchSuggestionClickLabel("devaneios"))
+
+        val hitRowNoReturn = searchHitRowDescription("03 de out. de 2026", "Anotação rápida", 0)
+        assertEquals("03 de out. de 2026. Anotação rápida", hitRowNoReturn)
+
+        val hitRowSingleReturn = searchHitRowDescription("03 de out. de 2026", "Anotação rápida", 1)
+        assertEquals("03 de out. de 2026. Anotação rápida. Já voltou 1 vez", hitRowSingleReturn)
+
+        val hitRowMultipleReturns = searchHitRowDescription("03 de out. de 2026", "Anotação rápida", 4)
+        assertEquals("03 de out. de 2026. Anotação rápida. Já voltou 4 vezes", hitRowMultipleReturns)
+    }
+
+    @Test
+    fun searchExecutionSettingsAndSealedBehaviorContract() {
+        val defaultSettings = SearchExecutionSettings()
+        assertEquals(SealedSearchBehavior.COUNT_ONLY, defaultSettings.sealedBehavior)
+
+        val sealedBehaviors = SealedSearchBehavior.values().toList()
+        assertEquals(listOf(SealedSearchBehavior.HIDDEN, SealedSearchBehavior.COUNT_ONLY), sealedBehaviors)
+
+        val scopes = SearchScope.values().toList()
+        assertEquals(listOf(SearchScope.ALL, SearchScope.EXCLUDE_SEALED, SearchScope.SEALED_ONLY), scopes)
+
+        val returnedFilters = ReturnedFilter.values().toList()
+        assertEquals(listOf(ReturnedFilter.ANY, ReturnedFilter.EVER_RETURNED, ReturnedFilter.NEVER_RETURNED), returnedFilters)
+    }
+
+    @Test
+    fun searchHitCompositeDateAndSnippetExtractionContract() {
+        val instant = Instant.parse("2026-10-03T14:30:00Z")
+        val entry = Entry(
+            id = "hit-e1",
+            content = "Lembrança de uma tarde calma de primavera",
+            createdAt = instant,
+            updatedAt = instant,
+            originalCreatedAt = instant,
+            originalTimeZone = "America/Sao_Paulo",
+        )
+        val hit = SearchHit(
+            entry = entry,
+            matchedSnippet = "tarde calma",
+            matchedAtOriginalDate = entry.originalCreatedAt,
+            returnedCount = 2,
+            lastReturnedAt = instant.plusSeconds(3600),
+        )
+
+        assertEquals("hit-e1", hit.entry.id)
+        assertEquals("tarde calma", hit.matchedSnippet)
+        assertEquals(instant, hit.matchedAtOriginalDate)
+        assertEquals(2, hit.returnedCount)
+        assertEquals(instant.plusSeconds(3600), hit.lastReturnedAt)
+
+        // Exact content preservation without summary or emotional interpretation (Invariant I-01 / I-27)
+        assertTrue(entry.content.contains(hit.matchedSnippet))
+        assertEquals(entry.originalCreatedAt, hit.matchedAtOriginalDate)
     }
 }
 

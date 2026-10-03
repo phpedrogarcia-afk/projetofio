@@ -107,3 +107,11 @@ fun searchSuggestionTestTag(tag: String): String = "fio-search-suggestion-$tag"
 
 fun searchHitRowTestTag(entryId: String): String = "fio-search-hit-row-$entryId"
 
+fun searchSettingsButtonTestTag(): String = "fio-search-settings-button"
+
+fun searchDeleteDialogTestTag(): String = "fio-search-delete-dialog"
+
+fun searchDeleteConfirmTestTag(): String = "fio-search-delete-confirm"
+
+fun searchDeleteDismissTestTag(): String = "fio-search-delete-dismiss"
+
