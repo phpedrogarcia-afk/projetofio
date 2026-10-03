@@ -143,7 +143,7 @@ class FioViewModel(
                             it.copy(
                                 searchLoading = false,
                                 searchResult = null,
-                                searchError = "A busca não pôde ser concluída com segurança. Nada foi apagado.",
+                                searchError = searchErrorMessage(),
                             )
                         }
                     }

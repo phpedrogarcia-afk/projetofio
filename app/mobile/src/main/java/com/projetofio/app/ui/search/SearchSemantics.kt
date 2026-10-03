@@ -62,3 +62,5 @@ fun searchPhilosophicalFooter(): String =
     "O Fio encontra suas palavras como foram guardadas.\nEle não responde por você nem interpreta o que viveu."
 
 fun searchFieldPlaceholder(): String = "Buscar nos seus pensamentos…"
+
+fun searchErrorMessage(): String = "A busca não pôde ser concluída com segurança. Nada foi apagado."

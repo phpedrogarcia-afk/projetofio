@@ -283,6 +283,166 @@ class FioViewModelSearchTest {
         assertEquals("termo confidencial", searchService.lastQuery?.terms)
     }
 
+    @Test
+    fun searchErrorRecoveryOnNextQueryTransition() {
+        val searchService = FakeSearchService(failSearch = true)
+        val repo = FakeRepository()
+        val vm = createViewModel(repo, searchService)
+        ShadowLooper.idleMainLooper()
+
+        vm.onSearchChanged("erro")
+        ShadowLooper.idleMainLooper(400, TimeUnit.MILLISECONDS)
+
+        assertEquals("A busca não pôde ser concluída com segurança. Nada foi apagado.", vm.state.value.searchError)
+        assertFalse(vm.state.value.searchLoading)
+
+        // User changes query and service recovers
+        searchService.failSearch = false
+        vm.onSearchChanged("recuperado")
+
+        // Immediately on typing: error cleared, loading true
+        assertNull(vm.state.value.searchError)
+        assertTrue(vm.state.value.searchLoading)
+
+        ShadowLooper.idleMainLooper(400, TimeUnit.MILLISECONDS)
+
+        // After debounce: search completed without error
+        assertNull(vm.state.value.searchError)
+        assertFalse(vm.state.value.searchLoading)
+        assertNotNull(vm.state.value.searchResult)
+        assertEquals("recuperado", searchService.lastQuery?.terms)
+    }
+
+    @Test
+    fun sequentialSearchesTransitionGracefullyThroughEmptyAndSealedResults() {
+        val entry1 = Entry(
+            id = "e1",
+            content = "Primeira nota",
+            createdAt = clock.instant(),
+            updatedAt = clock.instant(),
+            originalCreatedAt = clock.instant(),
+            originalTimeZone = "UTC",
+        )
+        val entry2 = Entry(
+            id = "e2",
+            content = "Segunda nota",
+            createdAt = clock.instant(),
+            updatedAt = clock.instant(),
+            originalCreatedAt = clock.instant(),
+            originalTimeZone = "UTC",
+        )
+        val hit1 = SearchHit(entry1, "Primeira", clock.instant(), 0, null)
+        val hit2 = SearchHit(entry2, "Segunda", clock.instant(), 1, clock.instant())
+
+        val searchService = FakeSearchService(
+            resultProvider = { query ->
+                when (query.terms) {
+                    "duplo" -> SearchResult(query, listOf(hit1, hit2), 2, 0, 10L)
+                    "vazio" -> SearchResult(query, emptyList(), 0, 4, 8L)
+                    "único" -> SearchResult(query, listOf(hit1), 1, 0, 6L)
+                    else -> SearchResult(query, emptyList(), 0, 0, 5L)
+                }
+            }
+        )
+        val repo = FakeRepository()
+        val vm = createViewModel(repo, searchService)
+        ShadowLooper.idleMainLooper()
+
+        // 1. First query: 2 hits
+        vm.onSearchChanged("duplo")
+        ShadowLooper.idleMainLooper(400, TimeUnit.MILLISECONDS)
+        val res1 = vm.state.value.searchResult
+        assertNotNull(res1)
+        assertEquals(2, res1?.hits?.size)
+        assertEquals(0, res1?.sealedCount)
+
+        // 2. Second query: 0 hits, 4 sealed
+        vm.onSearchChanged("vazio")
+        ShadowLooper.idleMainLooper(400, TimeUnit.MILLISECONDS)
+        val res2 = vm.state.value.searchResult
+        assertNotNull(res2)
+        assertEquals(0, res2?.hits?.size)
+        assertEquals(4, res2?.sealedCount)
+
+        // 3. Third query: 1 hit, 0 sealed
+        vm.onSearchChanged("único")
+        ShadowLooper.idleMainLooper(400, TimeUnit.MILLISECONDS)
+        val res3 = vm.state.value.searchResult
+        assertNotNull(res3)
+        assertEquals(1, res3?.hits?.size)
+        assertEquals(0, res3?.sealedCount)
+    }
+
+    @Test
+    fun searchQueryHandlesCompositeUnicodeEmojisAndWhitespaceTrimming() {
+        val searchService = FakeSearchService()
+        val repo = FakeRepository()
+        val vm = createViewModel(repo, searchService)
+        ShadowLooper.idleMainLooper()
+
+        val rawInput = "  \n  🕊️ ✦ esperança & reflexão  \t  "
+        vm.onSearchChanged(rawInput)
+        ShadowLooper.idleMainLooper(400, TimeUnit.MILLISECONDS)
+
+        assertEquals(rawInput, vm.state.value.searchTerms)
+        assertEquals("🕊️ ✦ esperança & reflexão", searchService.lastQuery?.terms)
+        assertFalse(vm.state.value.searchLoading)
+        assertNull(vm.state.value.searchError)
+    }
+
+    @Test
+    fun distinctionBetweenNoResultsFoundAndBlankQueryState() {
+        val searchService = FakeSearchService(
+            resultProvider = { query ->
+                SearchResult(query, emptyList(), totalMatched = 0, sealedCount = 0, elapsedMillis = 4L)
+            }
+        )
+        val repo = FakeRepository()
+        val vm = createViewModel(repo, searchService)
+        ShadowLooper.idleMainLooper()
+
+        // Non-blank query that yields 0 hits
+        vm.onSearchChanged("inexistente")
+        ShadowLooper.idleMainLooper(400, TimeUnit.MILLISECONDS)
+
+        val nonBlankState = vm.state.value
+        assertEquals("inexistente", nonBlankState.searchTerms)
+        assertNotNull(nonBlankState.searchResult)
+        assertTrue(nonBlankState.searchResult!!.hits.isEmpty())
+        assertFalse(nonBlankState.searchLoading)
+
+        // Clear query -> searchResult becomes null (distinguishing empty search from no results)
+        vm.clearSearch()
+        ShadowLooper.idleMainLooper()
+
+        val clearedState = vm.state.value
+        assertEquals("", clearedState.searchTerms)
+        assertNull(clearedState.searchResult)
+        assertFalse(clearedState.searchLoading)
+    }
+
+    @Test
+    fun clearingSearchBeforeDebounceCancelsPendingExecution() {
+        val searchService = FakeSearchService()
+        val repo = FakeRepository()
+        val vm = createViewModel(repo, searchService)
+        ShadowLooper.idleMainLooper()
+
+        vm.onSearchChanged("palavra")
+        // Advance only 150ms (less than 300ms debounce)
+        ShadowLooper.idleMainLooper(150, TimeUnit.MILLISECONDS)
+
+        // User clears search before debounce completes
+        vm.clearSearch()
+        ShadowLooper.idleMainLooper(400, TimeUnit.MILLISECONDS)
+
+        assertEquals("", vm.state.value.searchTerms)
+        assertNull(vm.state.value.searchResult)
+        assertFalse(vm.state.value.searchLoading)
+        assertEquals("Pending search must not execute after clearing", 0, searchService.searchCallCount)
+        assertNull(searchService.lastQuery)
+    }
+
     private fun createViewModel(repo: FakeRepository, searchService: SearchService?): FioViewModel {
         val fioService = FioService(repo, clock, IdGenerator { "fio-id" })
         val timeReturnsService = TimeReturnsService(
@@ -315,8 +475,8 @@ class FioViewModelSearchTest {
     }
 
     private class FakeSearchService(
-        private val failSearch: Boolean = false,
-        private val resultProvider: ((SearchQuery) -> SearchResult)? = null,
+        var failSearch: Boolean = false,
+        var resultProvider: ((SearchQuery) -> SearchResult)? = null,
     ) : SearchService {
         var searchCallCount = 0
         var lastQuery: SearchQuery? = null
