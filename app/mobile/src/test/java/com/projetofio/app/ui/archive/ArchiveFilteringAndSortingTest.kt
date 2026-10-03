@@ -578,5 +578,75 @@ class ArchiveFilteringAndSortingTest {
         val nonLeapRefMarch2 = LocalDate.of(2025, 3, 2)
         assertEquals("há 2 dias", temporalDistance(feb28Entry, nonLeapRefMarch2))
     }
+
+    @Test
+    fun archiveToggleModeSemanticsAndActionLabelsContract() {
+        assertEquals("Lista", archiveToggleModeLabel(ArchiveViewMode.LIST))
+        assertEquals("Universo", archiveToggleModeLabel(ArchiveViewMode.UNIVERSE))
+
+        // Selected state labels
+        assertEquals("Modo Lista selecionado", archiveToggleModeActionLabel(ArchiveViewMode.LIST, isSelected = true))
+        assertEquals("Modo Universo selecionado", archiveToggleModeActionLabel(ArchiveViewMode.UNIVERSE, isSelected = true))
+
+        // Unselected / switch action labels
+        assertEquals("Alternar para modo Lista", archiveToggleModeActionLabel(ArchiveViewMode.LIST, isSelected = false))
+        assertEquals("Alternar para modo Universo", archiveToggleModeActionLabel(ArchiveViewMode.UNIVERSE, isSelected = false))
+    }
+
+    @Test
+    fun archiveEmptyStateMessageContract() {
+        // Blank search terms fall back to default section message
+        assertEquals("Nenhuma lembrança nesta seção.", archiveEmptyStateMessage(""))
+        assertEquals("Nenhuma lembrança nesta seção.", archiveEmptyStateMessage("   "))
+        assertEquals("Nenhuma lembrança nesta seção.", archiveEmptyStateMessage("\t\n"))
+
+        // Non-blank search terms indicate search result empty message
+        assertEquals("Nenhuma lembrança encontrada para esta busca.", archiveEmptyStateMessage("palavra"))
+        assertEquals("Nenhuma lembrança encontrada para esta busca.", archiveEmptyStateMessage("  fio  "))
+    }
+
+    @Test
+    fun archiveUniverseBannerAndCountCopyContract() {
+        assertEquals("Seu universo", archiveUniverseBannerTitle())
+        assertEquals("0 fios guardados", archiveUniverseFiosCount(0))
+        assertEquals("1 fios guardados", archiveUniverseFiosCount(1))
+        assertEquals("2 fios guardados", archiveUniverseFiosCount(2))
+        assertEquals("42 fios guardados", archiveUniverseFiosCount(42))
+        assertEquals("1000 fios guardados", archiveUniverseFiosCount(1000))
+    }
+
+    @Test
+    fun archiveStaticCopyAndAccessibilitySemanticsContract() {
+        assertEquals("Arquivo", archiveScreenTitle())
+        assertEquals("Tela Arquivo", archiveScreenDescription())
+        assertEquals("Buscar nas suas palavras...", archiveSearchPlaceholder())
+        assertEquals("Limpar busca", archiveSearchClearDescription())
+        assertEquals("O Arquivo não pôde ser aberto com segurança. Nada foi apagado.", archiveErrorExplanation())
+        assertEquals("Abrir lembrança", archiveRowOpenLabel())
+    }
+
+    @Test
+    fun filterAndSortArchiveEntriesReturnedFilterZeroVsNullInteraction() {
+        // e1: returnCount = 0, lastReturnedAt = null -> excluded
+        val e1 = createEntry("e1", daysAgo = 1, returnCount = 0, lastReturnedAt = null)
+        // e2: returnCount = 0, lastReturnedAt = null, isPinned = true -> excluded even though pinned
+        val e2 = createEntry("e2", daysAgo = 2, returnCount = 0, lastReturnedAt = null, isPinned = true)
+        // e3: returnCount = 0, but lastReturnedAt != null -> included (returned)
+        val e3 = createEntry("e3", daysAgo = 8, returnCount = 0, lastReturnedAt = baseInstant.minusSeconds(86400 * 2))
+        // e4: returnCount = 1, lastReturnedAt = null -> included (returned)
+        val e4 = createEntry("e4", daysAgo = 4, returnCount = 1, lastReturnedAt = null)
+        // e5: returnCount = 5, lastReturnedAt != null, isPinned = true -> included and pinned to top
+        val e5 = createEntry("e5", daysAgo = 10, returnCount = 5, lastReturnedAt = baseInstant, isPinned = true)
+
+        val result = filterAndSortArchiveEntries(
+            entries = listOf(e1, e2, e3, e4, e5),
+            filter = ArchiveFilter.RETURNED,
+            searchTerms = "",
+            matchingIds = null,
+        )
+
+        // e5 (pinned) first; then e4 (4 days ago) before e3 (8 days ago); e1 and e2 excluded
+        assertEquals(listOf("e5", "e4", "e3"), result.map { it.id })
+    }
 }
 

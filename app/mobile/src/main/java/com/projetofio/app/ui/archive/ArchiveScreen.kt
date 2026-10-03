@@ -212,11 +212,11 @@ internal fun ArchiveScreenContent(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
-                    "Arquivo",
+                    archiveScreenTitle(),
                     style = MaterialTheme.typography.headlineMedium,
                     modifier = Modifier.semantics {
                         heading()
-                        contentDescription = "Tela Arquivo"
+                        contentDescription = archiveScreenDescription()
                     },
                 )
                 // Toggle Button
@@ -239,7 +239,7 @@ internal fun ArchiveScreenContent(
                             .clip(RoundedCornerShape(12.dp))
                             .clickable(
                                 onClick = { onViewModeChanged(ArchiveViewMode.LIST) },
-                                onClickLabel = "Alternar para modo Lista",
+                                onClickLabel = archiveToggleModeActionLabel(ArchiveViewMode.LIST, isSelected = false),
                                 role = Role.Tab,
                             )
                             .defaultMinSize(minHeight = 48.dp)
@@ -249,7 +249,7 @@ internal fun ArchiveScreenContent(
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            "Lista",
+                            archiveToggleModeLabel(ArchiveViewMode.LIST),
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -260,7 +260,7 @@ internal fun ArchiveScreenContent(
                             .background(if (cosmic) Color(0xD91E4447) else MaterialTheme.colorScheme.primaryContainer)
                             .clickable(
                                 onClick = {},
-                                onClickLabel = "Modo Universo selecionado",
+                                onClickLabel = archiveToggleModeActionLabel(ArchiveViewMode.UNIVERSE, isSelected = true),
                                 role = Role.Tab,
                             )
                             .defaultMinSize(minHeight = 48.dp)
@@ -270,7 +270,7 @@ internal fun ArchiveScreenContent(
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            "Universo",
+                            archiveToggleModeLabel(ArchiveViewMode.UNIVERSE),
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
                             color = if (cosmic) CosmicGoldSoft else MaterialTheme.colorScheme.onPrimaryContainer,
                         )
@@ -323,11 +323,11 @@ internal fun ArchiveScreenContent(
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Text(
-                        "Arquivo",
+                        archiveScreenTitle(),
                         style = MaterialTheme.typography.headlineMedium,
                         modifier = Modifier.semantics {
                             heading()
-                            contentDescription = "Tela Arquivo"
+                            contentDescription = archiveScreenDescription()
                         },
                     )
                     // Toggle Button
@@ -351,7 +351,7 @@ internal fun ArchiveScreenContent(
                                 .background(if (cosmic) Color(0xD91E4447) else MaterialTheme.colorScheme.primaryContainer)
                                 .clickable(
                                     onClick = {},
-                                    onClickLabel = "Modo Lista selecionado",
+                                    onClickLabel = archiveToggleModeActionLabel(ArchiveViewMode.LIST, isSelected = true),
                                     role = Role.Tab,
                                 )
                                 .defaultMinSize(minHeight = 48.dp)
@@ -361,7 +361,7 @@ internal fun ArchiveScreenContent(
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
-                                "Lista",
+                                archiveToggleModeLabel(ArchiveViewMode.LIST),
                                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
                                 color = if (cosmic) CosmicGoldSoft else MaterialTheme.colorScheme.onPrimaryContainer,
                             )
@@ -371,7 +371,7 @@ internal fun ArchiveScreenContent(
                                 .clip(RoundedCornerShape(12.dp))
                                 .clickable(
                                     onClick = { onViewModeChanged(ArchiveViewMode.UNIVERSE) },
-                                    onClickLabel = "Alternar para modo Universo",
+                                    onClickLabel = archiveToggleModeActionLabel(ArchiveViewMode.UNIVERSE, isSelected = false),
                                     role = Role.Tab,
                                 )
                                 .defaultMinSize(minHeight = 48.dp)
@@ -381,7 +381,7 @@ internal fun ArchiveScreenContent(
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
-                                "Universo",
+                                archiveToggleModeLabel(ArchiveViewMode.UNIVERSE),
                                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -408,14 +408,14 @@ internal fun ArchiveScreenContent(
                         ) {
                             Column {
                                 Text(
-                                    text = "Seu universo",
+                                    text = archiveUniverseBannerTitle(),
                                     fontFamily = Fraunces,
                                     fontSize = 17.sp,
                                     color = SerenoPaperCream,
                                 )
                                 Spacer(Modifier.height(4.dp))
                                 Text(
-                                    text = "${state.entries.size} fios guardados",
+                                    text = archiveUniverseFiosCount(state.entries.size),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = SerenoMutedSage,
                                 )
@@ -428,7 +428,7 @@ internal fun ArchiveScreenContent(
                     androidx.compose.material3.OutlinedTextField(
                         value = state.searchTerms,
                         onValueChange = { onSearchChanged(it) },
-                        placeholder = { Text("Buscar nas suas palavras...", style = MaterialTheme.typography.bodyMedium, color = if (cosmic) MaterialTheme.colorScheme.onSurfaceVariant else SerenoTobaccoBrown.copy(alpha = 0.6f)) },
+                        placeholder = { Text(archiveSearchPlaceholder(), style = MaterialTheme.typography.bodyMedium, color = if (cosmic) MaterialTheme.colorScheme.onSurfaceVariant else SerenoTobaccoBrown.copy(alpha = 0.6f)) },
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("fio-archive-search-field"),
@@ -455,7 +455,7 @@ internal fun ArchiveScreenContent(
                                     text = "✕",
                                     modifier = Modifier
                                         .clickable(
-                                            onClickLabel = "Limpar busca",
+                                            onClickLabel = archiveSearchClearDescription(),
                                             role = Role.Button,
                                         ) { onSearchChanged("") }
                                         .heightIn(min = 48.dp)
@@ -463,7 +463,7 @@ internal fun ArchiveScreenContent(
                                         .padding(12.dp)
                                         .testTag("fio-archive-search-clear")
                                         .semantics {
-                                            contentDescription = "Limpar busca"
+                                            contentDescription = archiveSearchClearDescription()
                                         },
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = if (cosmic) MaterialTheme.colorScheme.onSurfaceVariant else SerenoTobaccoBrownDark,
@@ -509,13 +509,13 @@ internal fun ArchiveScreenContent(
                 }
             }
             if (state.archiveError) {
-                item { Text("O Arquivo não pôde ser aberto com segurança. Nada foi apagado.", color = MaterialTheme.colorScheme.error) }
+                item { Text(archiveErrorExplanation(), color = MaterialTheme.colorScheme.error) }
             } else {
                 if (!state.loading && !state.searchLoading && displayedEntries.isEmpty()) {
                     item {
                         Column(modifier = Modifier.padding(vertical = FioSpace.s6), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
-                                text = if (state.searchTerms.isNotBlank()) "Nenhuma lembrança encontrada para esta busca." else "Nenhuma lembrança nesta seção.",
+                                text = archiveEmptyStateMessage(state.searchTerms),
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(top = FioSpace.s4),
@@ -625,7 +625,7 @@ internal fun ArchiveRow(
         .border(0.6.dp, MaterialTheme.colorScheme.outlineVariant, shape)
         .clickable(
             onClick = onOpen,
-            onClickLabel = "Abrir lembrança",
+            onClickLabel = archiveRowOpenLabel(),
             role = Role.Button,
         )
         .padding(
@@ -785,6 +785,44 @@ internal fun archiveEntryCardDescription(
         }
     }
 }
+
+internal fun archiveScreenTitle(): String = "Arquivo"
+
+internal fun archiveScreenDescription(): String = "Tela Arquivo"
+
+internal fun archiveToggleModeLabel(mode: ArchiveViewMode): String = when (mode) {
+    ArchiveViewMode.LIST -> "Lista"
+    ArchiveViewMode.UNIVERSE -> "Universo"
+}
+
+internal fun archiveToggleModeActionLabel(mode: ArchiveViewMode, isSelected: Boolean): String =
+    if (isSelected) {
+        when (mode) {
+            ArchiveViewMode.LIST -> "Modo Lista selecionado"
+            ArchiveViewMode.UNIVERSE -> "Modo Universo selecionado"
+        }
+    } else {
+        when (mode) {
+            ArchiveViewMode.LIST -> "Alternar para modo Lista"
+            ArchiveViewMode.UNIVERSE -> "Alternar para modo Universo"
+        }
+    }
+
+internal fun archiveUniverseBannerTitle(): String = "Seu universo"
+
+internal fun archiveUniverseFiosCount(count: Int): String = "$count fios guardados"
+
+internal fun archiveSearchPlaceholder(): String = "Buscar nas suas palavras..."
+
+internal fun archiveSearchClearDescription(): String = "Limpar busca"
+
+internal fun archiveErrorExplanation(): String =
+    "O Arquivo não pôde ser aberto com segurança. Nada foi apagado."
+
+internal fun archiveEmptyStateMessage(searchTerms: String): String =
+    if (searchTerms.isNotBlank()) "Nenhuma lembrança encontrada para esta busca." else "Nenhuma lembrança nesta seção."
+
+internal fun archiveRowOpenLabel(): String = "Abrir lembrança"
 
 // ===========================================================================
 // NOTE — reading an entry is a letter, not a row. Serif date, calm body.
