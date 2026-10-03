@@ -16,6 +16,7 @@ import com.projetofio.app.domain.ImportBatch
 import com.projetofio.app.domain.ImportCommit
 import com.projetofio.app.domain.ImportRepository
 import com.projetofio.app.domain.ImportRollbackResult
+import com.projetofio.app.domain.ImportSource
 import com.projetofio.app.domain.LocalImportParser
 import com.projetofio.app.domain.ReturnAttempt
 import com.projetofio.app.domain.ReturnCancelReason
@@ -30,6 +31,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -77,7 +81,175 @@ class FioViewModelImportTest {
         assertEquals("Não foi possível desfazer esse lote. Nada foi apagado.", state.importMessage)
     }
 
-    private fun createViewModel(repo: FakeRepository): FioViewModel {
+    @Test
+    fun previewImportSuccessAndCancelClearsPreviewSafely() {
+        val repo = FakeRepository()
+        val vm = createViewModel(repo)
+        ShadowLooper.idleMainLooper()
+
+        val content = "Memória importada com segurança"
+        val sampleMarkdown = """
+            # Fio — exportação local
+
+            - Formato: fio-export-v1
+            - Exportado em: 2026-08-13T12:00:00Z
+
+            ---
+
+            ## 2026-08-10T14:00:00Z
+
+            ID: `import-sample-1`
+            Tamanho UTF-8: ${content.toByteArray().size} bytes
+
+            $content
+        """.trimIndent()
+
+        vm.previewImport(sampleMarkdown.toByteArray(), ImportSource.MARKDOWN, "notas.md")
+        ShadowLooper.idleMainLooper()
+
+        val stateAfterPreview = vm.state.value
+        assertFalse(stateAfterPreview.importing)
+        assertNotNull(stateAfterPreview.importPreview)
+        assertEquals(1, stateAfterPreview.importPreview!!.importableCount)
+        assertEquals(0, stateAfterPreview.importPreview!!.duplicateCount)
+        assertNull(stateAfterPreview.importMessage)
+
+        // Cancel preview
+        vm.cancelImportPreview()
+        ShadowLooper.idleMainLooper()
+
+        val stateAfterCancel = vm.state.value
+        assertNull(stateAfterCancel.importPreview)
+        assertNull(stateAfterCancel.importMessage)
+    }
+
+    @Test
+    fun commitImportSuccessUpdatesBatchesAndSetsConfirmationNotice() {
+        val repo = FakeRepository()
+        val vm = createViewModel(repo)
+        ShadowLooper.idleMainLooper()
+
+        val content = "Memória importada com segurança"
+        val sampleMarkdown = """
+            # Fio — exportação local
+
+            - Formato: fio-export-v1
+            - Exportado em: 2026-08-13T12:00:00Z
+
+            ---
+
+            ## 2026-08-10T14:00:00Z
+
+            ID: `import-sample-2`
+            Tamanho UTF-8: ${content.toByteArray().size} bytes
+
+            $content
+        """.trimIndent()
+
+        vm.previewImport(sampleMarkdown.toByteArray(), ImportSource.MARKDOWN, "notas.md")
+        ShadowLooper.idleMainLooper()
+        assertNotNull(vm.state.value.importPreview)
+
+        vm.commitImport()
+        ShadowLooper.idleMainLooper()
+
+        val stateAfterCommit = vm.state.value
+        assertFalse(stateAfterCommit.importing)
+        assertNull(stateAfterCommit.importPreview)
+        assertEquals("1 entradas importadas.", stateAfterCommit.importMessage)
+        assertEquals(1, stateAfterCommit.importBatches.size)
+        assertEquals(1, repo.activeFlow.value.size)
+        assertEquals("Memória importada com segurança", repo.activeFlow.value.first().content)
+    }
+
+    @Test
+    fun commitImportFailureSetsSafeFailureNoticeAndPreservesIntegrity() {
+        val repo = FakeRepository(failCommit = true)
+        val vm = createViewModel(repo)
+        ShadowLooper.idleMainLooper()
+
+        val content = "Memória importada com segurança"
+        val sampleMarkdown = """
+            # Fio — exportação local
+
+            - Formato: fio-export-v1
+            - Exportado em: 2026-08-13T12:00:00Z
+
+            ---
+
+            ## 2026-08-10T14:00:00Z
+
+            ID: `import-sample-3`
+            Tamanho UTF-8: ${content.toByteArray().size} bytes
+
+            $content
+        """.trimIndent()
+
+        vm.previewImport(sampleMarkdown.toByteArray(), ImportSource.MARKDOWN, "notas.md")
+        ShadowLooper.idleMainLooper()
+        assertNotNull(vm.state.value.importPreview)
+
+        vm.commitImport()
+        ShadowLooper.idleMainLooper()
+
+        val state = vm.state.value
+        assertFalse(state.importing)
+        assertEquals("A importação falhou. O Arquivo não foi alterado.", state.importMessage)
+        assertTrue(repo.activeFlow.value.isEmpty())
+    }
+
+    @Test
+    fun importReadFailedSetsReassuringSafeNoticeWithoutCrashing() {
+        val repo = FakeRepository()
+        val vm = createViewModel(repo)
+        ShadowLooper.idleMainLooper()
+
+        vm.importReadFailed()
+        ShadowLooper.idleMainLooper()
+
+        val state = vm.state.value
+        assertFalse(state.importing)
+        assertNull(state.importPreview)
+        assertEquals("Não foi possível abrir esse arquivo. Nada foi importado.", state.importMessage)
+    }
+
+    @Test
+    fun previewImportDisabledWhenM3EngineeringDisabled() {
+        val repo = FakeRepository()
+        // Production safety: local import disabled when m3EngineeringEnabled is false
+        val vm = createViewModel(repo, m3EngineeringEnabled = false)
+        ShadowLooper.idleMainLooper()
+
+        val content = "Memória importada com segurança"
+        val sampleMarkdown = """
+            # Fio — exportação local
+
+            - Formato: fio-export-v1
+            - Exportado em: 2026-08-13T12:00:00Z
+
+            ---
+
+            ## 2026-08-10T14:00:00Z
+
+            ID: `import-sample-5`
+            Tamanho UTF-8: ${content.toByteArray().size} bytes
+
+            $content
+        """.trimIndent()
+
+        vm.previewImport(sampleMarkdown.toByteArray(), ImportSource.MARKDOWN, "notas.md")
+        ShadowLooper.idleMainLooper()
+
+        val state = vm.state.value
+        assertFalse(state.importing)
+        assertNull(state.importPreview)
+        assertNull(state.importMessage)
+    }
+
+    private fun createViewModel(
+        repo: FakeRepository,
+        m3EngineeringEnabled: Boolean = true,
+    ): FioViewModel {
         val fioService = FioService(repo, clock, IdGenerator { "fio-id" })
         val timeReturnsService = TimeReturnsService(
             entries = repo,
@@ -96,14 +268,14 @@ class FioViewModelImportTest {
             parser = LocalImportParser(),
             clock = clock,
             ids = IdGenerator { "import-id" },
-            engineeringEnabled = true,
+            engineeringEnabled = m3EngineeringEnabled,
         )
         return FioViewModel(
             service = fioService,
             timeReturns = timeReturnsService,
             localImport = importService,
             m2EngineeringEnabled = false,
-            m3EngineeringEnabled = true,
+            m3EngineeringEnabled = m3EngineeringEnabled,
         )
     }
 
@@ -119,11 +291,14 @@ class FioViewModelImportTest {
         override fun cancel(returnId: String) = Unit
     }
 
-    private class FakeRepository(private val failRollback: Boolean = false) :
-        FioRepository, ImportRepository, ReturnRepository {
+    private class FakeRepository(
+        private val failRollback: Boolean = false,
+        private val failCommit: Boolean = false,
+    ) : FioRepository, ImportRepository, ReturnRepository {
         val activeFlow = MutableStateFlow<List<Entry>>(emptyList())
         val deletedFlow = MutableStateFlow<List<Entry>>(emptyList())
         var rollbackResult = ImportRollbackResult(emptyList(), emptyList(), 0)
+        val batches = mutableListOf<ImportBatch>()
 
         override fun observeActiveEntries(): Flow<List<Entry>> = activeFlow
         override fun observeDeletedEntries(): Flow<List<Entry>> = deletedFlow
@@ -147,8 +322,14 @@ class FioViewModelImportTest {
         override suspend fun loadObservations(entryId: String): List<EntryObservation> = emptyList()
         override fun observeObservations(entryId: String): Flow<List<EntryObservation>> = MutableStateFlow(emptyList())
 
-        override suspend fun commitImport(commit: ImportCommit) = Unit
-        override suspend fun loadImportBatches(): List<ImportBatch> = emptyList()
+        override suspend fun commitImport(commit: ImportCommit) {
+            if (failCommit) error("Simulated database failure during commitImport")
+            batches.add(commit.batch)
+            activeFlow.value = activeFlow.value + commit.entries
+        }
+
+        override suspend fun loadImportBatches(): List<ImportBatch> = batches.toList()
+
         override suspend fun rollbackImport(batchId: String, atMillis: Long, purgeAfterMillis: Long): ImportRollbackResult {
             if (failRollback) error("Simulated rollback failure")
             return rollbackResult
