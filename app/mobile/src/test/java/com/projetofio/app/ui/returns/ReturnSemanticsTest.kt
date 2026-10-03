@@ -6,7 +6,21 @@ import com.projetofio.app.domain.ReturnAttempt
 import com.projetofio.app.domain.ReturnCancelReason
 import com.projetofio.app.domain.ReturnConsentState
 import com.projetofio.app.domain.ReturnState
+import com.projetofio.app.domain.SilenceReason
+import com.projetofio.app.domain.TimeReturnDecision
 import com.projetofio.app.ui.formatQuietHoursSentence
+import com.projetofio.app.ui.neverReturnDialogTitleText
+import com.projetofio.app.ui.returnCloseButtonTestTag
+import com.projetofio.app.ui.returnContentTestTag
+import com.projetofio.app.ui.returnDateTestTag
+import com.projetofio.app.ui.returnNeverButtonTestTag
+import com.projetofio.app.ui.returnNeverCancelTestTag
+import com.projetofio.app.ui.returnNeverConfirmTestTag
+import com.projetofio.app.ui.returnNeverDialogTestTag
+import com.projetofio.app.ui.returnPolicyButtonDescription
+import com.projetofio.app.ui.returnPolicyButtonTestTag
+import com.projetofio.app.ui.returnScreenTestTag
+import com.projetofio.app.ui.returnTitleTestTag
 import com.projetofio.app.ui.localDataFailureErrorMessage
 import com.projetofio.app.ui.neverReturnButtonDescription
 import com.projetofio.app.ui.neverReturnButtonText
@@ -290,5 +304,86 @@ class ReturnSemanticsTest {
         val localDataError = localDataFailureErrorMessage()
         assertTrue(localDataError.contains("Os dados locais não puderam ser abertos com segurança"))
         assertTrue(localDataError.contains("Nada foi apagado"))
+    }
+
+    @Test
+    fun returnScreenAndNeverDialogTestTagsContract() {
+        assertEquals("fio-return-screen", returnScreenTestTag())
+        assertEquals("fio-return-title", returnTitleTestTag())
+        assertEquals("fio-return-date", returnDateTestTag())
+        assertEquals("fio-return-content", returnContentTestTag())
+        assertEquals("fio-return-close-button", returnCloseButtonTestTag())
+        assertEquals("fio-return-never-button", returnNeverButtonTestTag())
+        assertEquals("fio-return-never-dialog", returnNeverDialogTestTag())
+        assertEquals("fio-return-never-confirm", returnNeverConfirmTestTag())
+        assertEquals("fio-return-never-cancel", returnNeverCancelTestTag())
+        assertEquals("fio-return-policy", returnPolicyButtonTestTag())
+    }
+
+    @Test
+    fun neverReturnDialogCopyAndSemanticsContract() {
+        assertEquals("Não devolver esta nota novamente?", neverReturnDialogTitleText())
+        assertEquals("Não devolver esta nota novamente?", neverReturnDialogTitleDescription())
+        assertEquals("Não devolver esta nota novamente", neverReturnButtonText())
+        assertEquals("Não devolver esta nota novamente", neverReturnButtonDescription())
+        assertEquals("Confirmar que esta nota não deve voltar novamente", neverReturnConfirmDescription())
+        assertEquals("Cancelar e permitir que a nota possa voltar no futuro", neverReturnDismissDescription())
+    }
+
+    @Test
+    fun returnPolicyButtonDescriptionAndTagContract() {
+        assertEquals("fio-return-policy", returnPolicyButtonTestTag())
+        assertEquals("Quando pode voltar: Algum dia. Toque para alterar.", returnPolicyButtonDescription("Algum dia"))
+        assertEquals("Quando pode voltar: A partir de 1 semana. Toque para alterar.", returnPolicyButtonDescription("A partir de 1 semana"))
+        assertEquals("Quando pode voltar: Nunca. Toque para alterar.", returnPolicyButtonDescription("Nunca"))
+    }
+
+    @Test
+    fun timeReturnEngineBootstrapAgeAndBucketBoundaryContract() {
+        val buckets = AgeBucket.values().toList()
+        assertEquals(
+            listOf(
+                AgeBucket.DAYS_7_29,
+                AgeBucket.DAYS_30_89,
+                AgeBucket.DAYS_90_179,
+                AgeBucket.DAYS_180_364,
+                AgeBucket.DAYS_365_729,
+                AgeBucket.DAYS_730_PLUS,
+            ),
+            buckets,
+        )
+
+        val reasons = SilenceReason.values().toList()
+        assertEquals(
+            listOf(
+                SilenceReason.CONSENT_DISABLED,
+                SilenceReason.PENDING_RETURN,
+                SilenceReason.FREQUENCY_CAP,
+                SilenceReason.BOOTSTRAP_WAIT,
+                SilenceReason.NO_ELIGIBLE_ENTRY,
+            ),
+            reasons,
+        )
+    }
+
+    @Test
+    fun timeReturnDecisionSelectedAndSilentContract() {
+        val now = Instant.parse("2026-10-03T10:00:00Z")
+        val windowEnd = now.plusSeconds(86400)
+        val selected = TimeReturnDecision.Selected(
+            entryId = "entry-alpha",
+            ageBucket = AgeBucket.DAYS_30_89,
+            deliveryAt = now,
+            windowEnd = windowEnd,
+        )
+
+        assertEquals("entry-alpha", selected.entryId)
+        assertEquals(AgeBucket.DAYS_30_89, selected.ageBucket)
+        assertEquals(now, selected.deliveryAt)
+        assertEquals(windowEnd, selected.windowEnd)
+        assertEquals(86400L, selected.windowEnd.epochSecond - selected.deliveryAt.epochSecond)
+
+        val silent = TimeReturnDecision.Silent(SilenceReason.NO_ELIGIBLE_ENTRY)
+        assertEquals(SilenceReason.NO_ELIGIBLE_ENTRY, silent.reason)
     }
 }

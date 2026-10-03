@@ -87,3 +87,28 @@ fun returnsNotificationPermissionDeniedNotice(): String =
 
 fun returnsOpenPendingButtonText(): String = "Abrir lembrança disponível"
 
+fun returnScreenTestTag(): String = "fio-return-screen"
+
+fun returnTitleTestTag(): String = "fio-return-title"
+
+fun returnDateTestTag(): String = "fio-return-date"
+
+fun returnContentTestTag(): String = "fio-return-content"
+
+fun returnCloseButtonTestTag(): String = "fio-return-close-button"
+
+fun returnNeverButtonTestTag(): String = "fio-return-never-button"
+
+fun returnNeverDialogTestTag(): String = "fio-return-never-dialog"
+
+fun returnNeverConfirmTestTag(): String = "fio-return-never-confirm"
+
+fun returnNeverCancelTestTag(): String = "fio-return-never-cancel"
+
+fun returnPolicyButtonTestTag(): String = "fio-return-policy"
+
+fun returnPolicyButtonDescription(policyLabel: String): String =
+    "Quando pode voltar: $policyLabel. Toque para alterar."
+
+fun neverReturnDialogTitleText(): String = "Não devolver esta nota novamente?"
+

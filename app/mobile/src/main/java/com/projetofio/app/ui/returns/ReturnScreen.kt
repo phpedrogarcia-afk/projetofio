@@ -48,7 +48,7 @@ internal fun ReturnScreen(
     val scrollState = rememberScrollState()
 
     Surface(
-        modifier = modifier.fillMaxSize().testTag("fio-return-screen"),
+        modifier = modifier.fillMaxSize().testTag(returnScreenTestTag()),
         color = fioScreenContainerColor(),
     ) {
         Column(
@@ -67,7 +67,7 @@ internal fun ReturnScreen(
                     returnScreenTitleText(),
                     style = MaterialTheme.typography.headlineMedium,
                     modifier = Modifier
-                        .testTag("fio-return-title")
+                        .testTag(returnTitleTestTag())
                         .semantics {
                             heading()
                             contentDescription = returnScreenTitleDescription()
@@ -78,7 +78,7 @@ internal fun ReturnScreen(
                     style = FioDisplayDate,
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier
-                        .testTag("fio-return-date")
+                        .testTag(returnDateTestTag())
                         .semantics {
                             contentDescription = returnDateDescription(displayDate(entry))
                         },
@@ -87,7 +87,7 @@ internal fun ReturnScreen(
                     Text(
                         entry.content,
                         style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.testTag("fio-return-content"),
+                        modifier = Modifier.testTag(returnContentTestTag()),
                     )
                 }
             }
@@ -103,7 +103,7 @@ internal fun ReturnScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 48.dp)
-                        .testTag("fio-return-close-button")
+                        .testTag(returnCloseButtonTestTag())
                         .semantics {
                             contentDescription = returnCloseButtonDescription()
                         },
@@ -115,7 +115,7 @@ internal fun ReturnScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 48.dp)
-                        .testTag("fio-return-never-button")
+                        .testTag(returnNeverButtonTestTag())
                         .semantics {
                             contentDescription = neverReturnButtonDescription()
                         },
@@ -141,11 +141,11 @@ internal fun NeverReturnConfirmDialog(
     onDismiss: () -> Unit,
 ) {
     AlertDialog(
-        modifier = Modifier.testTag("fio-return-never-dialog"),
+        modifier = Modifier.testTag(returnNeverDialogTestTag()),
         onDismissRequest = onDismiss,
         title = {
             Text(
-                "Não devolver esta nota novamente?",
+                neverReturnDialogTitleText(),
                 modifier = Modifier.semantics {
                     heading()
                     contentDescription = neverReturnDialogTitleDescription()
@@ -160,7 +160,7 @@ internal fun NeverReturnConfirmDialog(
                 onClick = onConfirm,
                 modifier = Modifier
                     .heightIn(min = 48.dp)
-                    .testTag("fio-return-never-confirm")
+                    .testTag(returnNeverConfirmTestTag())
                     .semantics {
                         contentDescription = neverReturnConfirmDescription()
                     },
@@ -171,7 +171,7 @@ internal fun NeverReturnConfirmDialog(
                 onClick = onDismiss,
                 modifier = Modifier
                     .heightIn(min = 48.dp)
-                    .testTag("fio-return-never-cancel")
+                    .testTag(returnNeverCancelTestTag())
                     .semantics {
                         contentDescription = neverReturnDismissDescription()
                     },

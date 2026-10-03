@@ -386,10 +386,10 @@ internal fun HomeScreenContent(
                     ),
                     RoundedCornerShape(14.dp),
                 )
-                .testTag("fio-return-policy")
+                .testTag(returnPolicyButtonTestTag())
                 .semantics {
                     role = Role.Button
-                    contentDescription = "Quando pode voltar: $policyLabel. Toque para alterar."
+                    contentDescription = returnPolicyButtonDescription(policyLabel)
                 }
                 .padding(horizontal = FioSpace.s3, vertical = FioSpace.s2),
             verticalAlignment = Alignment.CenterVertically,
