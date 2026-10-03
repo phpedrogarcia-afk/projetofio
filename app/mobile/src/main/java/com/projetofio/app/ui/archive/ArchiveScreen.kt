@@ -560,7 +560,7 @@ enum class ArchiveFilter(val label: String) {
     RETURNED("Retornadas"),
 }
 
-private fun groupKey(entry: Entry): String {
+internal fun groupKey(entry: Entry): String {
     val zone = runCatching { ZoneId.of(entry.originalTimeZone ?: "UTC") }.getOrDefault(ZoneId.of("UTC"))
     val local = entry.originalCreatedAt.atZone(zone).toLocalDate()
     val monthLabel = DateTimeFormatter.ofPattern("MMMM 'de' yyyy", Locale.forLanguageTag("pt-BR"))
@@ -568,10 +568,10 @@ private fun groupKey(entry: Entry): String {
     return monthLabel.replaceFirstChar { it.uppercase(Locale.forLanguageTag("pt-BR")) }
 }
 
-private fun temporalDistance(entry: Entry): String {
+internal fun temporalDistance(entry: Entry, referenceDate: LocalDate? = null): String {
     val zone = runCatching { ZoneId.of(entry.originalTimeZone ?: "UTC") }.getOrDefault(ZoneId.of("UTC"))
     val then = entry.originalCreatedAt.atZone(zone).toLocalDate()
-    val now = LocalDate.now(zone)
+    val now = referenceDate ?: LocalDate.now(zone)
     val days = ChronoUnit.DAYS.between(then, now)
     return when {
         days <= 0 -> "Hoje"

@@ -3,7 +3,9 @@ package com.projetofio.app.ui
 import com.projetofio.app.domain.Entry
 import com.projetofio.app.domain.EntrySource
 import java.time.Instant
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -289,6 +291,173 @@ class ArchiveFilteringAndSortingTest {
             val emptySearch = filterAndSortArchiveEntries(emptyList(), filter, "busca", setOf("id1"))
             assertTrue("Search on empty entries must return empty list", emptySearch.isEmpty())
         }
+    }
+
+    @Test
+    fun groupKeyCapitalizationTimezonesAndCorruptedZoneFallback() {
+        // September 2026 UTC
+        val e1 = createEntry("e1", daysAgo = 0) // 2026-09-28T12:00:00Z UTC
+        assertEquals("Setembro de 2026", groupKey(e1))
+
+        // Leap year February 2024
+        val leapDate = Instant.parse("2024-02-29T15:00:00Z")
+        val eLeap = e1.copy(originalCreatedAt = leapDate, originalTimeZone = "UTC")
+        assertEquals("Fevereiro de 2024", groupKey(eLeap))
+
+        // Future milestone January 2030
+        val futureDate = Instant.parse("2030-01-01T00:00:00Z")
+        val eFuture = e1.copy(originalCreatedAt = futureDate, originalTimeZone = "UTC")
+        assertEquals("Janeiro de 2030", groupKey(eFuture))
+
+        // Cross-midnight timezone shifting:
+        // 2026-09-30T23:30:00Z -> 20:30 on Sept 30 in America/Sao_Paulo (UTC-3), but 08:30 on Oct 1 in Asia/Tokyo (UTC+9)
+        val edgeInstant = Instant.parse("2026-09-30T23:30:00Z")
+        val eSaoPaulo = e1.copy(originalCreatedAt = edgeInstant, originalTimeZone = "America/Sao_Paulo")
+        assertEquals("Setembro de 2026", groupKey(eSaoPaulo))
+
+        val eTokyo = e1.copy(originalCreatedAt = edgeInstant, originalTimeZone = "Asia/Tokyo")
+        assertEquals("Outubro de 2026", groupKey(eTokyo))
+
+        // Corrupted or whitespace timezone falls back safely to UTC
+        val eCorrupt = e1.copy(originalCreatedAt = edgeInstant, originalTimeZone = "Invalid/Malformed_Zone")
+        assertEquals("Setembro de 2026", groupKey(eCorrupt))
+
+        val eBlankZone = e1.copy(originalCreatedAt = edgeInstant, originalTimeZone = "   ")
+        assertEquals("Setembro de 2026", groupKey(eBlankZone))
+
+        val eNullZone = e1.copy(originalCreatedAt = edgeInstant, originalTimeZone = null)
+        assertEquals("Setembro de 2026", groupKey(eNullZone))
+    }
+
+    @Test
+    fun temporalDistanceExactBoundariesFromTodayToMultiYearDecades() {
+        val refDate = LocalDate.of(2026, 10, 15)
+        fun entryAt(instantStr: String, tz: String = "UTC"): Entry =
+            createEntry("test", daysAgo = 0).copy(
+                originalCreatedAt = Instant.parse(instantStr),
+                originalTimeZone = tz,
+            )
+
+        // Today (same day)
+        assertEquals("Hoje", temporalDistance(entryAt("2026-10-15T10:00:00Z"), refDate))
+        // Future clock drift (days <= 0)
+        assertEquals("Hoje", temporalDistance(entryAt("2026-10-16T10:00:00Z"), refDate))
+
+        // Yesterday (days == 1)
+        assertEquals("Ontem", temporalDistance(entryAt("2026-10-14T10:00:00Z"), refDate))
+
+        // Days 2 to 29
+        assertEquals("há 2 dias", temporalDistance(entryAt("2026-10-13T10:00:00Z"), refDate))
+        assertEquals("há 29 dias", temporalDistance(entryAt("2026-09-16T10:00:00Z"), refDate))
+
+        // Months boundary: 30 days -> singular "mês"
+        assertEquals("há 1 mês", temporalDistance(entryAt("2026-09-15T10:00:00Z"), refDate))
+        assertEquals("há 1 mês", temporalDistance(entryAt("2026-08-17T10:00:00Z"), refDate)) // 59 days
+
+        // 60 days -> plural "meses"
+        assertEquals("há 2 meses", temporalDistance(entryAt("2026-08-16T10:00:00Z"), refDate))
+
+        // 364 days -> 12 meses
+        assertEquals("há 12 meses", temporalDistance(entryAt("2025-10-16T10:00:00Z"), refDate))
+
+        // Years boundary: 365 days -> singular "ano"
+        assertEquals("há 1 ano", temporalDistance(entryAt("2025-10-15T10:00:00Z"), refDate))
+        assertEquals("há 1 ano", temporalDistance(entryAt("2024-10-16T10:00:00Z"), refDate)) // 729 days
+
+        // 730 days -> 2 anos
+        assertEquals("há 2 anos", temporalDistance(entryAt("2024-10-15T10:00:00Z"), refDate))
+
+        // Extreme longevity: 10 and 20 years (3650 and 7300 days)
+        val tenYearsEntry = entryAt("${refDate.minusDays(3650)}T10:00:00Z")
+        assertEquals("há 10 anos", temporalDistance(tenYearsEntry, refDate))
+        val twentyYearsEntry = entryAt("${refDate.minusDays(7300)}T10:00:00Z")
+        assertEquals("há 20 anos", temporalDistance(twentyYearsEntry, refDate))
+
+        // Corrupted timezone safely evaluated via UTC fallback
+        val corruptTz = entryAt("2026-10-14T10:00:00Z", tz = "Invalid/Nonexistent")
+        assertEquals("Ontem", temporalDistance(corruptTz, refDate))
+    }
+
+    @Test
+    fun archiveFilterLabelsAndExhaustiveEnumContract() {
+        assertEquals("Todas", ArchiveFilter.ALL.label)
+        assertEquals("📌 Fixadas", ArchiveFilter.PINNED.label)
+        assertEquals("★ Favoritas", ArchiveFilter.FAVORITES.label)
+        assertEquals("Retornadas", ArchiveFilter.RETURNED.label)
+
+        assertEquals(4, ArchiveFilter.values().size)
+        assertEquals(ArchiveFilter.ALL, ArchiveFilter.valueOf("ALL"))
+        assertEquals(ArchiveFilter.PINNED, ArchiveFilter.valueOf("PINNED"))
+        assertEquals(ArchiveFilter.FAVORITES, ArchiveFilter.valueOf("FAVORITES"))
+        assertEquals(ArchiveFilter.RETURNED, ArchiveFilter.valueOf("RETURNED"))
+
+        val viewModes = ArchiveViewMode.values().map { it.name }
+        assertEquals(listOf("LIST", "UNIVERSE"), viewModes)
+    }
+
+    @Test
+    fun filterAndSortArchiveEntriesSearchFiltersOutNonExistentMatchingIdsAndPreservesPinnedPriority() {
+        val e1 = createEntry("e1", daysAgo = 10, isPinned = true)
+        val e2 = createEntry("e2", daysAgo = 1, isPinned = false)
+        val e3 = createEntry("e3", daysAgo = 2, isPinned = true)
+        val e4 = createEntry("e4", daysAgo = 5, isPinned = false)
+
+        // Matching IDs includes existing IDs plus phantom/deleted IDs
+        val matchingIdsWithPhantoms = setOf("e1", "e2", "e3", "e4", "deleted_ghost_99", "unrelated_id_100")
+
+        val result = filterAndSortArchiveEntries(
+            entries = listOf(e1, e2, e3, e4),
+            filter = ArchiveFilter.ALL,
+            searchTerms = "termo_pesquisado",
+            matchingIds = matchingIdsWithPhantoms,
+        )
+
+        // Pinned: e3 (2 days ago), e1 (10 days ago)
+        // Unpinned: e2 (1 day ago), e4 (5 days ago)
+        // Phantom IDs discarded
+        assertEquals(listOf("e3", "e1", "e2", "e4"), result.map { it.id })
+    }
+
+    @Test
+    fun archiveEntryCardDescriptionMultilingualMultilineSpecialCharsAndLockInvariance() {
+        val multilineSnippet = """
+            Pensamento da manhã:
+            "O silêncio é uma resposta."
+            ✦ Mais observações & notas com acentuação: café, maçã, coração.
+        """.trimIndent()
+
+        val regularDesc = archiveEntryCardDescription(
+            title = "12 de mai.",
+            snippet = multilineSnippet,
+            isLocked = false,
+            isPinned = true,
+            isFavorite = true,
+            returnedCount = 2,
+        )
+
+        assertTrue(regularDesc.startsWith("Abrir lembrança de 12 de mai. para ler ou editar. "))
+        assertTrue(regularDesc.contains("Fixada no topo. "))
+        assertTrue(regularDesc.contains("Marcada como favorita. "))
+        assertTrue(regularDesc.contains("\"O silêncio é uma resposta.\""))
+        assertTrue(regularDesc.contains("café, maçã, coração"))
+        assertTrue(regularDesc.endsWith(". Já voltou 2 vez(es)"))
+
+        // Absolute fail-closed invariant: locked entry must NEVER leak multiline snippet or flags
+        val lockedDesc = archiveEntryCardDescription(
+            title = "12 de mai.",
+            snippet = multilineSnippet,
+            isLocked = true,
+            isPinned = true,
+            isFavorite = true,
+            returnedCount = 100,
+        )
+
+        assertEquals("Lembrança lacrada de 12 de mai.", lockedDesc)
+        assertFalse(lockedDesc.contains("silêncio"))
+        assertFalse(lockedDesc.contains("Fixada"))
+        assertFalse(lockedDesc.contains("favorita"))
+        assertFalse(lockedDesc.contains("voltou"))
+        assertFalse(lockedDesc.contains("café"))
     }
 }
 
