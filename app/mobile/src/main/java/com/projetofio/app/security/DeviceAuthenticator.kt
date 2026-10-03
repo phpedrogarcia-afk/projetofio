@@ -37,9 +37,19 @@ class DeviceAuthenticator(
         val prompt = BiometricPrompt(activity, ContextCompat.getMainExecutor(activity), callback)
         val info = BiometricPrompt.PromptInfo.Builder()
             .setTitle(title)
-            .setSubtitle("Use a proteção configurada no seu dispositivo")
+            .setSubtitle(deviceAuthPromptSubtitle())
             .setAllowedAuthenticators(authenticators)
             .build()
         prompt.authenticate(info)
     }
 }
+
+fun deviceAuthPromptSubtitle(): String = "Use a proteção configurada no seu dispositivo"
+
+fun deviceAuthOpenFioTitle(): String = "Abrir o Fio"
+
+fun deviceAuthConfirmIdentityTitle(): String = "Confirmar identidade"
+
+fun deviceAuthConfirmActionTitle(): String = "Confirmar ação protegida"
+
+

@@ -32,6 +32,8 @@ import kotlinx.coroutines.withContext
 import com.projetofio.app.domain.AppLockMode
 import com.projetofio.app.domain.NotificationPermissionObserved
 import com.projetofio.app.security.DeviceAuthenticator
+import com.projetofio.app.security.deviceAuthConfirmActionTitle
+import com.projetofio.app.security.deviceAuthOpenFioTitle
 import com.projetofio.app.security.AppLockPolicy
 import com.projetofio.app.ui.FioApp
 import com.projetofio.app.ui.FioViewModel
@@ -217,7 +219,7 @@ class MainActivity : FragmentActivity() {
         if (authenticationInFlight) return
         authenticationInFlight = true
         authenticator.authenticate(
-            title = "Abrir o Fio",
+            title = deviceAuthOpenFioTitle(),
             onSuccess = {
                 authenticationInFlight = false
                 backgroundStartedAt = null
@@ -239,7 +241,7 @@ class MainActivity : FragmentActivity() {
                 onSuccess()
             } else {
                 authenticator.authenticate(
-                    title = "Confirmar ação protegida",
+                    title = deviceAuthConfirmActionTitle(),
                     onSuccess = onSuccess,
                 )
             }

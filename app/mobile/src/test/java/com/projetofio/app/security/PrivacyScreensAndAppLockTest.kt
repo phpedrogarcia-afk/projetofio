@@ -11,8 +11,18 @@ import com.projetofio.app.ui.lockedReviewButtonText
 import com.projetofio.app.ui.lockedScreenSubtitle
 import com.projetofio.app.ui.lockedUnlockButtonDescription
 import com.projetofio.app.ui.lockedUnlockButtonText
+import com.projetofio.app.ui.disableLockConfirmDescription
+import com.projetofio.app.ui.disableLockDismissDescription
+import com.projetofio.app.ui.lockedDisableConfirmTestTag
+import com.projetofio.app.ui.lockedDisableDialogTestTag
+import com.projetofio.app.ui.lockedDisableDismissTestTag
+import com.projetofio.app.ui.lockedReviewButtonTestTag
+import com.projetofio.app.ui.lockedScreenTestTag
+import com.projetofio.app.ui.lockedUnlockButtonTestTag
 import com.projetofio.app.ui.privacyCoverContentDescription
+import com.projetofio.app.ui.privacyCoverTestTag
 import com.projetofio.app.ui.safeOpenFailureMessage
+import com.projetofio.app.ui.safeOpenFailureTestTag
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -293,5 +303,77 @@ class PrivacyScreensAndAppLockTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun deviceAuthTitlesAndPromptSubtitleContract() {
+        assertEquals("Abrir o Fio", deviceAuthOpenFioTitle())
+        assertEquals("Confirmar ação protegida", deviceAuthConfirmActionTitle())
+        assertEquals("Confirmar identidade", deviceAuthConfirmIdentityTitle())
+        assertEquals("Use a proteção configurada no seu dispositivo", deviceAuthPromptSubtitle())
+    }
+
+    @Test
+    fun privacyScreensAndDialogTestTagsContract() {
+        assertEquals("fio-privacy-cover", privacyCoverTestTag())
+        assertEquals("fio-locked-screen", lockedScreenTestTag())
+        assertEquals("fio-locked-unlock-button", lockedUnlockButtonTestTag())
+        assertEquals("fio-locked-review-button", lockedReviewButtonTestTag())
+        assertEquals("fio-locked-disable-dialog", lockedDisableDialogTestTag())
+        assertEquals("fio-locked-disable-confirm", lockedDisableConfirmTestTag())
+        assertEquals("fio-locked-disable-dismiss", lockedDisableDismissTestTag())
+        assertEquals("fio-safe-open-failure", safeOpenFailureTestTag())
+    }
+
+    @Test
+    fun lockedScreenSubtitleExhaustiveContract() {
+        // Invariant I-18: Subtitle reflects biometric availability clearly
+        val availableSubtitle = lockedScreenSubtitle(authenticationAvailable = true)
+        val unavailableSubtitle = lockedScreenSubtitle(authenticationAvailable = false)
+
+        assertEquals("Protegido pelo bloqueio do seu aparelho.", availableSubtitle)
+        assertEquals("A autenticação do aparelho não está disponível.", unavailableSubtitle)
+
+        assertFalse(availableSubtitle.contains("senha") || availableSubtitle.contains("PIN"))
+        assertTrue(unavailableSubtitle.contains("não está disponível"))
+    }
+
+    @Test
+    fun disableLockDescriptionsInDialogSemanticsContract() {
+        // Invariant I-18: Dialog accessibility copy communicates security status
+        assertEquals("Desativar bloqueio adicional e continuar", disableLockConfirmDescription())
+        assertEquals("Manter o Fio bloqueado", disableLockDismissDescription())
+        assertEquals("Desativar e continuar", lockedDisableConfirmText())
+        assertEquals("Manter bloqueado", lockedDisableDismissText())
+
+        val dialogMsg = lockedDisableDialogMessage()
+        assertTrue(dialogMsg.contains("cifrado no armazenamento"))
+    }
+
+    @Test
+    fun appLockGracePeriodBoundaryAndElapsedCalculationsContract() {
+        val startedAt = 10_000L
+
+        // ONE_MINUTE: exactly at 59_999 vs 60_000
+        assertFalse(policy.shouldLock(AppLockMode.ONE_MINUTE, startedAt, startedAt + 59_999L))
+        assertEquals(1L, policy.remainingGracePeriodMillis(AppLockMode.ONE_MINUTE, startedAt, startedAt + 59_999L))
+
+        assertTrue(policy.shouldLock(AppLockMode.ONE_MINUTE, startedAt, startedAt + 60_000L))
+        assertEquals(0L, policy.remainingGracePeriodMillis(AppLockMode.ONE_MINUTE, startedAt, startedAt + 60_000L))
+
+        // FIVE_MINUTES: exactly at 299_999 vs 300_000
+        assertFalse(policy.shouldLock(AppLockMode.FIVE_MINUTES, startedAt, startedAt + 299_999L))
+        assertEquals(1L, policy.remainingGracePeriodMillis(AppLockMode.FIVE_MINUTES, startedAt, startedAt + 299_999L))
+
+        assertTrue(policy.shouldLock(AppLockMode.FIVE_MINUTES, startedAt, startedAt + 300_000L))
+        assertEquals(0L, policy.remainingGracePeriodMillis(AppLockMode.FIVE_MINUTES, startedAt, startedAt + 300_000L))
+
+        // IMMEDIATE: 0 elapsed is already locked
+        assertTrue(policy.shouldLock(AppLockMode.IMMEDIATE, startedAt, startedAt))
+        assertEquals(0L, policy.remainingGracePeriodMillis(AppLockMode.IMMEDIATE, startedAt, startedAt))
+
+        // OFF: never locked
+        assertFalse(policy.shouldLock(AppLockMode.OFF, startedAt, startedAt + 1_000_000L))
+        assertEquals(Long.MAX_VALUE, policy.remainingGracePeriodMillis(AppLockMode.OFF, startedAt, startedAt + 1_000_000L))
     }
 }

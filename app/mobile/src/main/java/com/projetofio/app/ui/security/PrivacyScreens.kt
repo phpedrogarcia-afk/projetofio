@@ -37,7 +37,7 @@ fun PrivacyCover() {
     Surface(
         modifier = Modifier
             .fillMaxSize()
-            .testTag("fio-privacy-cover")
+            .testTag(privacyCoverTestTag())
             .semantics(mergeDescendants = true) {
                 contentDescription = privacyCoverContentDescription()
             },
@@ -59,7 +59,7 @@ fun LockedScreen(
     if (confirmDisable) {
         AlertDialog(
             onDismissRequest = { confirmDisable = false },
-            modifier = Modifier.testTag("fio-locked-disable-dialog"),
+            modifier = Modifier.testTag(lockedDisableDialogTestTag()),
             title = {
                 Text(
                     lockedDisableDialogTitle(),
@@ -72,7 +72,7 @@ fun LockedScreen(
                     onClick = { confirmDisable = false; onDisableUnavailableLock() },
                     modifier = Modifier
                         .heightIn(min = 48.dp)
-                        .testTag("fio-locked-disable-confirm")
+                        .testTag(lockedDisableConfirmTestTag())
                         .semantics { contentDescription = disableLockConfirmDescription() },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
                 ) { Text(lockedDisableConfirmText()) }
@@ -82,7 +82,7 @@ fun LockedScreen(
                     onClick = { confirmDisable = false },
                     modifier = Modifier
                         .heightIn(min = 48.dp)
-                        .testTag("fio-locked-disable-dismiss")
+                        .testTag(lockedDisableDismissTestTag())
                         .semantics { contentDescription = disableLockDismissDescription() },
                 ) { Text(lockedDisableDismissText()) }
             },
@@ -91,7 +91,7 @@ fun LockedScreen(
     Surface(
         modifier = Modifier
             .fillMaxSize()
-            .testTag("fio-locked-screen"),
+            .testTag(lockedScreenTestTag()),
         color = fioScreenContainerColor(),
     ) {
         Column(
@@ -114,7 +114,7 @@ fun LockedScreen(
                     modifier = Modifier
                         .padding(top = FioSpace.s4)
                         .heightIn(min = 48.dp)
-                        .testTag("fio-locked-unlock-button")
+                        .testTag(lockedUnlockButtonTestTag())
                         .semantics { contentDescription = lockedUnlockButtonDescription() },
                     shape = RoundedCornerShape(FioRadius.lg),
                 ) { Text(lockedUnlockButtonText()) }
@@ -124,7 +124,7 @@ fun LockedScreen(
                     modifier = Modifier
                         .padding(top = FioSpace.s4)
                         .heightIn(min = 48.dp)
-                        .testTag("fio-locked-review-button")
+                        .testTag(lockedReviewButtonTestTag())
                         .semantics { contentDescription = lockedReviewButtonDescription() },
                     shape = RoundedCornerShape(FioRadius.lg),
                 ) { Text(lockedReviewButtonText()) }
@@ -138,7 +138,7 @@ fun SafeOpenFailure() {
     Surface(
         modifier = Modifier
             .fillMaxSize()
-            .testTag("fio-safe-open-failure"),
+            .testTag(safeOpenFailureTestTag()),
         color = fioScreenContainerColor(),
     ) {
         Column(
@@ -194,5 +194,22 @@ internal fun lockedReviewButtonText(): String =
 
 internal fun lockedReviewButtonDescription(): String =
     "Rever bloqueio do Fio"
+
+internal fun privacyCoverTestTag(): String = "fio-privacy-cover"
+
+internal fun lockedScreenTestTag(): String = "fio-locked-screen"
+
+internal fun lockedUnlockButtonTestTag(): String = "fio-locked-unlock-button"
+
+internal fun lockedReviewButtonTestTag(): String = "fio-locked-review-button"
+
+internal fun lockedDisableDialogTestTag(): String = "fio-locked-disable-dialog"
+
+internal fun lockedDisableConfirmTestTag(): String = "fio-locked-disable-confirm"
+
+internal fun lockedDisableDismissTestTag(): String = "fio-locked-disable-dismiss"
+
+internal fun safeOpenFailureTestTag(): String = "fio-safe-open-failure"
+
 
 
