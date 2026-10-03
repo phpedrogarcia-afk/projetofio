@@ -6,16 +6,20 @@ import com.projetofio.app.domain.SearchQuery
 import com.projetofio.app.domain.SearchResult
 import com.projetofio.app.domain.SearchTimeFilter
 import com.projetofio.app.ui.searchEmptyStateText
+import com.projetofio.app.ui.searchErrorMessage
 import com.projetofio.app.ui.searchFieldClearButtonDescription
+import com.projetofio.app.ui.searchFieldClearButtonSymbol
 import com.projetofio.app.ui.searchFieldPlaceholder
 import com.projetofio.app.ui.searchHitRowClickLabel
 import com.projetofio.app.ui.searchHitRowDescription
 import com.projetofio.app.ui.searchHitsCountSummary
 import com.projetofio.app.ui.searchPhilosophicalFooter
+import com.projetofio.app.ui.searchResultSummaryDescription
 import com.projetofio.app.ui.searchReturnedCountLabel
 import com.projetofio.app.ui.searchScreenTitleDescription
 import com.projetofio.app.ui.searchSealedCountSummary
 import com.projetofio.app.ui.searchSettingsButtonDescription
+import com.projetofio.app.ui.searchSettingsButtonText
 import com.projetofio.app.ui.searchSubtitleText
 import com.projetofio.app.ui.searchSuggestionClickLabel
 import com.projetofio.app.ui.searchSuggestionsHeader
@@ -390,6 +394,97 @@ class SearchSemanticsTest {
         val updatedHit2 = hit2.copy(returnedCount = 3)
         assertEquals(3, updatedHit2.returnedCount)
         assertEquals(2, hit2.returnedCount)
+    }
+
+    @Test
+    fun searchResultSummaryDescriptionCombinesHitsAndSealedNotesForTalkBack() {
+        // No sealed notes: only hits count
+        assertEquals("Nenhum resultado", searchResultSummaryDescription(hitCount = 0, sealedCount = 0))
+        assertEquals("1 resultado", searchResultSummaryDescription(hitCount = 1, sealedCount = 0))
+        assertEquals("3 resultados", searchResultSummaryDescription(hitCount = 3, sealedCount = 0))
+
+        // Sealed notes present: combined TalkBack accessibility summary (Invariant I-18)
+        assertEquals(
+            "Nenhum resultado. 1 nota selada permaneceu oculta.",
+            searchResultSummaryDescription(hitCount = 0, sealedCount = 1),
+        )
+        assertEquals(
+            "1 resultado. 1 nota selada permaneceu oculta.",
+            searchResultSummaryDescription(hitCount = 1, sealedCount = 1),
+        )
+        assertEquals(
+            "2 resultados. 3 notas seladas permaneceram ocultas.",
+            searchResultSummaryDescription(hitCount = 2, sealedCount = 3),
+        )
+        assertEquals(
+            "50 resultados. 12 notas seladas permaneceram ocultas.",
+            searchResultSummaryDescription(hitCount = 50, sealedCount = 12),
+        )
+    }
+
+    @Test
+    fun searchErrorMessagePreservesUserCalmAndDataSafetyContract() {
+        val errorMsg = searchErrorMessage()
+        assertEquals("A busca não pôde ser concluída com segurança. Nada foi apagado.", errorMsg)
+        assertTrue("Error message must confirm no data was lost", errorMsg.contains("Nada foi apagado"))
+        assertTrue("Error message must remain gentle and calm", errorMsg.contains("não pôde ser concluída"))
+    }
+
+    @Test
+    fun searchSettingsAndClearButtonSemantics() {
+        assertEquals("Ajustes", searchSettingsButtonText())
+        assertEquals("Abrir Ajustes", searchSettingsButtonDescription())
+        assertEquals("✕", searchFieldClearButtonSymbol())
+        assertEquals("Limpar busca", searchFieldClearButtonDescription())
+    }
+
+    @Test
+    fun searchSealedCountInvariantsUnderTemporalLockAndExtremeFilters() {
+        // Invariant I-18: Sealed entries remain strictly excluded and counted
+        val singularSealed = searchSealedCountSummary(1)
+        assertEquals("1 nota selada permaneceu oculta.", singularSealed)
+        assertTrue(singularSealed.contains("nota selada"))
+
+        val pluralSealed = searchSealedCountSummary(7)
+        assertEquals("7 notas seladas permaneceram ocultas.", pluralSealed)
+        assertTrue(pluralSealed.contains("notas seladas"))
+
+        // Large scale sealed count under temporal lock
+        assertEquals("10000 notas seladas permaneceram ocultas.", searchSealedCountSummary(10_000))
+        assertEquals(
+            "10000 resultados. 10000 notas seladas permaneceram ocultas.",
+            searchResultSummaryDescription(hitCount = 10_000, sealedCount = 10_000),
+        )
+    }
+
+    @Test
+    fun searchTimeFilterContractPreservesTemporalBoundariesAndInstantPrecision() {
+        val t1 = Instant.parse("2026-03-01T00:00:00.000000001Z")
+        val t2 = Instant.parse("2026-03-01T00:00:00.000000002Z")
+
+        // Nanosecond precision boundary: t2 > t1
+        val filterPrecision = SearchTimeFilter(after = t1, before = t2)
+        assertEquals(t1, filterPrecision.after)
+        assertEquals(t2, filterPrecision.before)
+
+        // Same boundary instant is allowed (exact moment filter)
+        val filterExactInstant = SearchTimeFilter(after = t1, before = t1)
+        assertEquals(t1, filterExactInstant.after)
+        assertEquals(t1, filterExactInstant.before)
+
+        // Open intervals
+        val openAfter = SearchTimeFilter(after = t1, before = null)
+        assertEquals(t1, openAfter.after)
+        org.junit.Assert.assertNull(openAfter.before)
+
+        val openBefore = SearchTimeFilter(after = null, before = t2)
+        org.junit.Assert.assertNull(openBefore.after)
+        assertEquals(t2, openBefore.before)
+
+        // Inverted interval must throw
+        assertThrows(IllegalArgumentException::class.java) {
+            SearchTimeFilter(after = t2, before = t1)
+        }
     }
 }
 

@@ -193,7 +193,7 @@ internal fun SearchScreenContent(
                         },
                 ) {
                     Text(
-                        "Ajustes",
+                        searchSettingsButtonText(),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -292,7 +292,7 @@ internal fun SearchScreenContent(
                                 .testTag("fio-search-results-count")
                                 .semantics {
                                     liveRegion = LiveRegionMode.Polite
-                                    contentDescription = searchHitsCountSummary(result.hits.size)
+                                    contentDescription = searchResultSummaryDescription(result.hits.size, result.sealedCount)
                                 },
                         )
                     }
@@ -401,7 +401,7 @@ internal fun ArchiveSearchField(terms: String, onChanged: (String) -> Unit) {
                         .heightIn(min = 48.dp)
                         .testTag("fio-search-clear-button")
                         .semantics { contentDescription = searchFieldClearButtonDescription() },
-                ) { Text("✕", fontSize = 13.sp) }
+                ) { Text(searchFieldClearButtonSymbol(), fontSize = 13.sp) }
             }
         },
     )

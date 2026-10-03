@@ -16,12 +16,24 @@ fun searchScreenTitleDescription(): String = "Encontrar"
 
 fun searchSettingsButtonDescription(): String = "Abrir Ajustes"
 
+fun searchSettingsButtonText(): String = "Ajustes"
+
 fun searchFieldClearButtonDescription(): String = "Limpar busca"
+
+fun searchFieldClearButtonSymbol(): String = "✕"
 
 fun searchHitsCountSummary(hitCount: Int): String = when (hitCount) {
     0 -> "Nenhum resultado"
     1 -> "1 resultado"
     else -> "$hitCount resultados"
+}
+
+fun searchResultSummaryDescription(hitCount: Int, sealedCount: Int): String = buildString {
+    append(searchHitsCountSummary(hitCount))
+    if (sealedCount > 0) {
+        append(". ")
+        append(searchSealedCountSummary(sealedCount))
+    }
 }
 
 fun searchSealedCountSummary(sealedCount: Int): String = when (sealedCount) {
