@@ -42,3 +42,48 @@ fun returnUnavailableErrorMessage(): String = "Esta devolução não está mais 
 fun saveEntryErrorMessage(): String = "Não foi possível guardar agora. O texto continua no editor; tente novamente antes de fechar o Fio."
 
 fun localDataFailureErrorMessage(): String = "Os dados locais não puderam ser abertos com segurança. Nada foi apagado."
+
+fun returnScreenTitleText(): String = "Uma palavra sua voltou"
+
+fun returnCloseButtonText(): String = "Fechar"
+
+fun neverReturnButtonText(): String = "Não devolver esta nota novamente"
+
+fun returnsSettingsPageTitle(): String = "Lembranças que voltam"
+
+fun returnsSettingsPageExplanation(): String =
+    "Quando uma nota antiga estiver disponível, o Fio pode mostrar uma notificação discreta: “Algo seu voltou.” A notificação nunca mostra suas palavras."
+
+fun returnsSettingsCurrentStatus(state: ReturnConsentState): String =
+    "Estado atual: ${returnConsentSummary(state)}"
+
+fun returnsEnableButtonText(): String = "Ativar"
+
+fun returnsEnableButtonDescription(): String = "Ativar lembranças que voltam"
+
+fun returnsPauseButtonText(): String = "Pausar lembranças"
+
+fun returnsPauseButtonDescription(): String = "Pausar lembranças que voltam"
+
+fun returnsResumeButtonText(): String = "Retomar lembranças"
+
+fun returnsResumeButtonDescription(): String = "Retomar lembranças que voltam"
+
+fun quietHoursSectionTitle(): String = "Horário sem notificações"
+
+fun quietHoursCurrentStatus(startMinute: Int, endMinute: Int): String =
+    "Atual: ${formatQuietHoursSentence(startMinute, endMinute)}"
+
+fun quietHoursOption21to8Text(): String = "Não avisar das 21h às 8h"
+
+fun quietHoursOption21to8Description(): String = "Definir horário sem notificações das 21h às 8h"
+
+fun quietHoursOption22to9Text(): String = "Não avisar das 22h às 9h"
+
+fun quietHoursOption22to9Description(): String = "Definir horário sem notificações das 22h às 9h"
+
+fun returnsNotificationPermissionDeniedNotice(): String =
+    "As notificações do Fio estão desligadas no Android. Suas notas continuam guardadas e você pode usar o app normalmente."
+
+fun returnsOpenPendingButtonText(): String = "Abrir lembrança disponível"
+

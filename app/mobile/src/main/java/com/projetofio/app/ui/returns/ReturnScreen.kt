@@ -64,7 +64,7 @@ internal fun ReturnScreen(
                 verticalArrangement = Arrangement.spacedBy(FioSpace.s4),
             ) {
                 Text(
-                    "Uma palavra sua voltou",
+                    returnScreenTitleText(),
                     style = MaterialTheme.typography.headlineMedium,
                     modifier = Modifier
                         .testTag("fio-return-title")
@@ -108,7 +108,7 @@ internal fun ReturnScreen(
                             contentDescription = returnCloseButtonDescription()
                         },
                     shape = RoundedCornerShape(FioRadius.lg),
-                ) { Text("Fechar") }
+                ) { Text(returnCloseButtonText()) }
 
                 TextButton(
                     onClick = { confirmNeverReturn = true },
@@ -119,7 +119,7 @@ internal fun ReturnScreen(
                         .semantics {
                             contentDescription = neverReturnButtonDescription()
                         },
-                ) { Text("Não devolver esta nota novamente") }
+                ) { Text(neverReturnButtonText()) }
             }
         }
     }

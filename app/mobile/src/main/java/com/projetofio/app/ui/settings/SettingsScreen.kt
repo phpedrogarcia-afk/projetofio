@@ -487,16 +487,16 @@ internal fun ReturnsSettingsPage(
         contentPadding = PaddingValues(horizontal = FioSpace.s4, vertical = FioSpace.s5),
         verticalArrangement = Arrangement.spacedBy(FioSpace.s3),
     ) {
-        item { SettingsHeader("Lembranças que voltam", onBack, "Voltar aos Ajustes") }
+        item { SettingsHeader(returnsSettingsPageTitle(), onBack, "Voltar aos Ajustes") }
         item {
             Text(
-                "Quando uma nota antiga estiver disponível, o Fio pode mostrar uma notificação discreta: “Algo seu voltou.” A notificação nunca mostra suas palavras.",
+                returnsSettingsPageExplanation(),
                 style = MaterialTheme.typography.bodyLarge,
             )
         }
         item {
             Text(
-                "Estado atual: ${returnsSummary(state.settings.returnConsentState)}",
+                returnsSettingsCurrentStatus(state.settings.returnConsentState),
                 fontWeight = FontWeight.SemiBold,
             )
         }
@@ -508,8 +508,8 @@ internal fun ReturnsSettingsPage(
                         .fillMaxWidth()
                         .heightIn(min = 48.dp)
                         .testTag("fio-returns-enable-button")
-                        .semantics { contentDescription = "Ativar lembranças que voltam" },
-                ) { Text("Ativar") }
+                        .semantics { contentDescription = returnsEnableButtonDescription() },
+                ) { Text(returnsEnableButtonText()) }
             }
             ReturnConsentState.ENABLED -> {
                 item {
@@ -519,13 +519,13 @@ internal fun ReturnsSettingsPage(
                             .fillMaxWidth()
                             .heightIn(min = 48.dp)
                             .testTag("fio-returns-pause-button")
-                            .semantics { contentDescription = "Pausar lembranças que voltam" },
-                    ) { Text("Pausar lembranças") }
+                            .semantics { contentDescription = returnsPauseButtonDescription() },
+                    ) { Text(returnsPauseButtonText()) }
                 }
-                item { SectionTitle("Horário sem notificações") }
+                item { SectionTitle(quietHoursSectionTitle()) }
                 item {
                     Text(
-                        "Atual: ${quietHoursSentence(state.settings.quietHoursStartMinute, state.settings.quietHoursEndMinute)}",
+                        quietHoursCurrentStatus(state.settings.quietHoursStartMinute, state.settings.quietHoursEndMinute),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -537,16 +537,16 @@ internal fun ReturnsSettingsPage(
                                 .fillMaxWidth()
                                 .heightIn(min = 48.dp)
                                 .testTag("fio-quiet-hours-21-8")
-                                .semantics { contentDescription = "Definir horário sem notificações das 21h às 8h" },
-                        ) { Text("Não avisar das 21h às 8h") }
+                                .semantics { contentDescription = quietHoursOption21to8Description() },
+                        ) { Text(quietHoursOption21to8Text()) }
                         OutlinedButton(
                             onClick = { onQuietHours(22 * 60, 9 * 60) },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = 48.dp)
                                 .testTag("fio-quiet-hours-22-9")
-                                .semantics { contentDescription = "Definir horário sem notificações das 22h às 9h" },
-                        ) { Text("Não avisar das 22h às 9h") }
+                                .semantics { contentDescription = quietHoursOption22to9Description() },
+                        ) { Text(quietHoursOption22to9Text()) }
                     }
                 }
             }
@@ -557,14 +557,14 @@ internal fun ReturnsSettingsPage(
                         .fillMaxWidth()
                         .heightIn(min = 48.dp)
                         .testTag("fio-returns-resume-button")
-                        .semantics { contentDescription = "Retomar lembranças que voltam" },
-                ) { Text("Retomar lembranças") }
+                        .semantics { contentDescription = returnsResumeButtonDescription() },
+                ) { Text(returnsResumeButtonText()) }
             }
         }
         if (state.settings.notificationPermissionObserved == NotificationPermissionObserved.DENIED) {
             item {
                 Text(
-                    "As notificações do Fio estão desligadas no Android. Suas notas continuam guardadas e você pode usar o app normalmente.",
+                    returnsNotificationPermissionDeniedNotice(),
                     color = MaterialTheme.colorScheme.error,
                 )
             }
@@ -580,7 +580,7 @@ internal fun ReturnsSettingsPage(
                         .semantics {
                             contentDescription = openPendingReturnButtonDescription()
                         },
-                ) { Text("Abrir lembrança disponível") }
+                ) { Text(returnsOpenPendingButtonText()) }
             }
         }
         state.returnError?.let { error -> item { Text(error, color = MaterialTheme.colorScheme.error) } }

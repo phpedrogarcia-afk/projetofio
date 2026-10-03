@@ -7,15 +7,38 @@ import com.projetofio.app.domain.ReturnCancelReason
 import com.projetofio.app.domain.ReturnConsentState
 import com.projetofio.app.domain.ReturnState
 import com.projetofio.app.ui.formatQuietHoursSentence
+import com.projetofio.app.ui.localDataFailureErrorMessage
 import com.projetofio.app.ui.neverReturnButtonDescription
+import com.projetofio.app.ui.neverReturnButtonText
 import com.projetofio.app.ui.neverReturnConfirmDescription
 import com.projetofio.app.ui.neverReturnDialogTitleDescription
 import com.projetofio.app.ui.neverReturnDismissDescription
 import com.projetofio.app.ui.openPendingReturnButtonDescription
+import com.projetofio.app.ui.quietHoursCurrentStatus
+import com.projetofio.app.ui.quietHoursOption21to8Description
+import com.projetofio.app.ui.quietHoursOption21to8Text
+import com.projetofio.app.ui.quietHoursOption22to9Description
+import com.projetofio.app.ui.quietHoursOption22to9Text
+import com.projetofio.app.ui.quietHoursSectionTitle
 import com.projetofio.app.ui.returnCloseButtonDescription
+import com.projetofio.app.ui.returnCloseButtonText
 import com.projetofio.app.ui.returnConsentSummary
 import com.projetofio.app.ui.returnDateDescription
 import com.projetofio.app.ui.returnScreenTitleDescription
+import com.projetofio.app.ui.returnScreenTitleText
+import com.projetofio.app.ui.returnUnavailableErrorMessage
+import com.projetofio.app.ui.returnsEnableButtonDescription
+import com.projetofio.app.ui.returnsEnableButtonText
+import com.projetofio.app.ui.returnsNotificationPermissionDeniedNotice
+import com.projetofio.app.ui.returnsOpenPendingButtonText
+import com.projetofio.app.ui.returnsPauseButtonDescription
+import com.projetofio.app.ui.returnsPauseButtonText
+import com.projetofio.app.ui.returnsResumeButtonDescription
+import com.projetofio.app.ui.returnsResumeButtonText
+import com.projetofio.app.ui.returnsSettingsCurrentStatus
+import com.projetofio.app.ui.returnsSettingsPageExplanation
+import com.projetofio.app.ui.returnsSettingsPageTitle
+import com.projetofio.app.ui.saveEntryErrorMessage
 import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -192,5 +215,80 @@ class ReturnSemanticsTest {
         assertTrue(neverReturnDismissDescription().isNotBlank())
         assertTrue(returnCloseButtonDescription().isNotBlank())
         assertTrue(openPendingReturnButtonDescription().isNotBlank())
+    }
+
+    @Test
+    fun returnsScreenButtonsAndTitleContract() {
+        // Invariant I-27: Retriever copy and actions
+        assertEquals("Uma palavra sua voltou", returnScreenTitleText())
+        assertEquals("Fechar", returnCloseButtonText())
+        assertEquals("Não devolver esta nota novamente", neverReturnButtonText())
+        assertEquals("Esta devolução não está mais disponível.", returnUnavailableErrorMessage())
+    }
+
+    @Test
+    fun returnsSettingsPageCopyAndConsentStatusContract() {
+        // Invariant I-21: Consent explicit status copy
+        assertEquals("Lembranças que voltam", returnsSettingsPageTitle())
+        assertTrue(returnsSettingsPageExplanation().contains("Algo seu voltou."))
+        assertTrue(returnsSettingsPageExplanation().contains("A notificação nunca mostra suas palavras."))
+
+        assertEquals(
+            "Estado atual: Desativadas — nenhuma notificação será enviada.",
+            returnsSettingsCurrentStatus(ReturnConsentState.NOT_CONFIGURED),
+        )
+        assertEquals(
+            "Estado atual: Ativas — uma lembrança antiga pode voltar de vez em quando.",
+            returnsSettingsCurrentStatus(ReturnConsentState.ENABLED),
+        )
+        assertEquals(
+            "Estado atual: Pausadas — nenhuma nova lembrança será avisada.",
+            returnsSettingsCurrentStatus(ReturnConsentState.PAUSED),
+        )
+    }
+
+    @Test
+    fun returnsActionButtonsTextAndSemanticsContract() {
+        assertEquals("Ativar", returnsEnableButtonText())
+        assertEquals("Ativar lembranças que voltam", returnsEnableButtonDescription())
+
+        assertEquals("Pausar lembranças", returnsPauseButtonText())
+        assertEquals("Pausar lembranças que voltam", returnsPauseButtonDescription())
+
+        assertEquals("Retomar lembranças", returnsResumeButtonText())
+        assertEquals("Retomar lembranças que voltam", returnsResumeButtonDescription())
+
+        assertEquals("Abrir lembrança disponível", returnsOpenPendingButtonText())
+    }
+
+    @Test
+    fun quietHoursSectionAndOptionsContract() {
+        // Invariant I-23: Quiet hours options and formatting
+        assertEquals("Horário sem notificações", quietHoursSectionTitle())
+
+        assertEquals("Atual: sem avisos das 21h00 às 8h00", quietHoursCurrentStatus(21 * 60, 8 * 60))
+        assertEquals("Atual: sem avisos das 22h00 às 9h00", quietHoursCurrentStatus(22 * 60, 9 * 60))
+
+        assertEquals("Não avisar das 21h às 8h", quietHoursOption21to8Text())
+        assertEquals("Definir horário sem notificações das 21h às 8h", quietHoursOption21to8Description())
+
+        assertEquals("Não avisar das 22h às 9h", quietHoursOption22to9Text())
+        assertEquals("Definir horário sem notificações das 22h às 9h", quietHoursOption22to9Description())
+    }
+
+    @Test
+    fun returnsNotificationPermissionDeniedNoticeAndDataFailureContract() {
+        // System and privacy error notices
+        val notice = returnsNotificationPermissionDeniedNotice()
+        assertTrue(notice.contains("notificações do Fio estão desligadas"))
+        assertTrue(notice.contains("Suas notas continuam guardadas"))
+
+        val saveError = saveEntryErrorMessage()
+        assertTrue(saveError.contains("Não foi possível guardar agora"))
+        assertTrue(saveError.contains("O texto continua no editor"))
+
+        val localDataError = localDataFailureErrorMessage()
+        assertTrue(localDataError.contains("Os dados locais não puderam ser abertos com segurança"))
+        assertTrue(localDataError.contains("Nada foi apagado"))
     }
 }
