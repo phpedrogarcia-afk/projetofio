@@ -272,5 +272,92 @@ class ReturnPolicySemanticsTest {
         val formattedSelected = timeOptionDescription(label, parenthesizedSublabel, selected = true)
         assertEquals("Definir retorno: Personalizado. (conforme selecionado). Selecionado", formattedSelected)
     }
+
+    @Test
+    fun calculateEphemeralExpirationInstantWithFractionalHourAndExtremeZones() {
+        val today = LocalDate.of(2026, 10, 2)
+        val daysAhead = 10L
+
+        // Asia/Kolkata is UTC+5:30
+        val kolkata = ZoneId.of("Asia/Kolkata")
+        val kolkataInstant = calculateEphemeralExpirationInstant(today, daysAhead, kolkata)
+        assertEquals(LocalDate.of(2026, 10, 12), kolkataInstant.atZone(kolkata).toLocalDate())
+        assertEquals(0, kolkataInstant.atZone(kolkata).hour)
+        assertEquals(0, kolkataInstant.atZone(kolkata).minute)
+
+        // Pacific/Chatham is UTC+12:45 / +13:45
+        val chatham = ZoneId.of("Pacific/Chatham")
+        val chathamInstant = calculateEphemeralExpirationInstant(today, daysAhead, chatham)
+        assertEquals(LocalDate.of(2026, 10, 12), chathamInstant.atZone(chatham).toLocalDate())
+        assertEquals(0, chathamInstant.atZone(chatham).hour)
+
+        // Pacific/Honolulu is UTC-10
+        val honolulu = ZoneId.of("Pacific/Honolulu")
+        val honoluluInstant = calculateEphemeralExpirationInstant(today, daysAhead, honolulu)
+        assertEquals(LocalDate.of(2026, 10, 12), honoluluInstant.atZone(honolulu).toLocalDate())
+        assertEquals(0, honoluluInstant.atZone(honolulu).hour)
+    }
+
+    @Test
+    fun datePickerMillisAndDateExactTwentyFourHourSpacingAcrossLeapDays() {
+        val leapEve = LocalDate.of(2028, 2, 28)
+        val leapDay = LocalDate.of(2028, 2, 29)
+        val marchFirst = LocalDate.of(2028, 3, 1)
+
+        val eveMillis = datePickerMillis(leapEve)
+        val leapMillis = datePickerMillis(leapDay)
+        val marchMillis = datePickerMillis(marchFirst)
+
+        assertEquals(86_400_000L, leapMillis - eveMillis)
+        assertEquals(86_400_000L, marchMillis - leapMillis)
+
+        // Millennial leap year
+        val year2400Leap = LocalDate.of(2400, 2, 29)
+        assertEquals(year2400Leap, datePickerDate(datePickerMillis(year2400Leap)))
+
+        // Non-leap century year
+        val year2100NonLeap = LocalDate.of(2100, 2, 28)
+        assertEquals(year2100NonLeap, datePickerDate(datePickerMillis(year2100NonLeap)))
+    }
+
+    @Test
+    fun validateEphemeralAgainstTemporalLockWithPastLocksAndFutureExpirations() {
+        val now = Instant.parse("2026-10-02T12:00:00Z")
+        val pastLock = now.minusSeconds(86400) // locked yesterday
+        val futureExpiry = now.plusSeconds(86400) // expires tomorrow
+        val olderPastExpiry = now.minusSeconds(86400 * 2) // expired 2 days ago
+
+        assertTrue(validateEphemeralAgainstTemporalLock(futureExpiry, lockedUntil = pastLock))
+        assertFalse(validateEphemeralAgainstTemporalLock(olderPastExpiry, lockedUntil = pastLock))
+
+        // Decades-apart multi-year interval
+        val lock20Years = now.plusSeconds(86400L * 365 * 20)
+        val expiry25Years = now.plusSeconds(86400L * 365 * 25)
+        assertTrue(validateEphemeralAgainstTemporalLock(expiry25Years, lockedUntil = lock20Years))
+        assertFalse(validateEphemeralAgainstTemporalLock(lock20Years, lockedUntil = expiry25Years))
+    }
+
+    @Test
+    fun formatReturnPolicyLabelWithExtremePeriodDurations() {
+        assertEquals("A partir de 0 dias", formatReturnPolicyLabel(ReturnPolicy.InPeriod(0)))
+        assertEquals("A partir de 730 dias", formatReturnPolicyLabel(ReturnPolicy.InPeriod(730)))
+        assertEquals("A partir de 3650 dias", formatReturnPolicyLabel(ReturnPolicy.InPeriod(3650)))
+        assertEquals("A partir de 36500 dias", formatReturnPolicyLabel(ReturnPolicy.InPeriod(36500)))
+    }
+
+    @Test
+    fun timeOptionDescriptionWithMultipleSentencesAndTrailingSpaces() {
+        val multiSentenceSublabel = "Primeira sentença. Segunda sentença."
+        val selected = timeOptionDescription("Em 3 meses", multiSentenceSublabel, selected = true)
+        assertEquals("Definir retorno: Em 3 meses. Primeira sentença. Segunda sentença.. Selecionado", selected)
+
+        val unselected = timeOptionDescription("Em 3 meses", multiSentenceSublabel, selected = false)
+        assertEquals("Definir retorno: Em 3 meses. Primeira sentença. Segunda sentença.", unselected)
+
+        // Trailing spaces inside sublabel are preserved
+        val trailingSpaces = "Texto com espaço no fim   "
+        val formattedWithTrailing = timeOptionDescription("Lembrança", trailingSpaces, selected = false)
+        assertEquals("Definir retorno: Lembrança. Texto com espaço no fim   ", formattedWithTrailing)
+    }
 }
 
