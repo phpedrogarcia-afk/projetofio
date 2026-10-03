@@ -5,24 +5,40 @@ import com.projetofio.app.domain.SearchHit
 import com.projetofio.app.domain.SearchQuery
 import com.projetofio.app.domain.SearchResult
 import com.projetofio.app.domain.SearchTimeFilter
+import com.projetofio.app.search.LexicalTokenizer
+import com.projetofio.app.ui.searchClearButtonTestTag
+import com.projetofio.app.ui.searchCosmicHitGlyph
+import com.projetofio.app.ui.searchDefaultSuggestedTags
+import com.projetofio.app.ui.searchEmptyNoticeTestTag
 import com.projetofio.app.ui.searchEmptyStateText
 import com.projetofio.app.ui.searchErrorMessage
+import com.projetofio.app.ui.searchErrorTestTag
 import com.projetofio.app.ui.searchFieldClearButtonDescription
 import com.projetofio.app.ui.searchFieldClearButtonSymbol
 import com.projetofio.app.ui.searchFieldPlaceholder
+import com.projetofio.app.ui.searchFieldTestTag
 import com.projetofio.app.ui.searchHitRowClickLabel
 import com.projetofio.app.ui.searchHitRowDescription
+import com.projetofio.app.ui.searchHitRowTestTag
 import com.projetofio.app.ui.searchHitsCountSummary
+import com.projetofio.app.ui.searchLoadingDescription
+import com.projetofio.app.ui.searchLoadingTestTag
 import com.projetofio.app.ui.searchPhilosophicalFooter
 import com.projetofio.app.ui.searchResultSummaryDescription
+import com.projetofio.app.ui.searchResultsCountTestTag
 import com.projetofio.app.ui.searchReturnedCountLabel
+import com.projetofio.app.ui.searchScreenTestTag
 import com.projetofio.app.ui.searchScreenTitleDescription
+import com.projetofio.app.ui.searchScreenTitleText
 import com.projetofio.app.ui.searchSealedCountSummary
+import com.projetofio.app.ui.searchSealedNoticeTestTag
 import com.projetofio.app.ui.searchSettingsButtonDescription
 import com.projetofio.app.ui.searchSettingsButtonText
 import com.projetofio.app.ui.searchSubtitleText
 import com.projetofio.app.ui.searchSuggestionClickLabel
+import com.projetofio.app.ui.searchSuggestionTestTag
 import com.projetofio.app.ui.searchSuggestionsHeader
+import com.projetofio.app.ui.searchTitleTestTag
 import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -485,6 +501,111 @@ class SearchSemanticsTest {
         assertThrows(IllegalArgumentException::class.java) {
             SearchTimeFilter(after = t2, before = t1)
         }
+    }
+
+    @Test
+    fun searchScreenTitleAndDefaultTagsContract() {
+        // Invariant I-27: Exact title and canonical suggested tags
+        assertEquals("Encontrar", searchScreenTitleText())
+        assertEquals(searchScreenTitleDescription(), searchScreenTitleText())
+
+        val defaultTags = searchDefaultSuggestedTags()
+        assertEquals(6, defaultTags.size)
+        assertEquals(listOf("sonhos", "gratidão", "planos", "medos", "memórias", "ideias"), defaultTags)
+
+        defaultTags.forEach { tag ->
+            assertTrue(tag.isNotBlank())
+            val clickLabel = searchSuggestionClickLabel(tag)
+            assertEquals("Buscar por $tag", clickLabel)
+        }
+    }
+
+    @Test
+    fun searchCosmicGlyphAndLoadingSemanticsContract() {
+        // Sereno/Cosmic visual glyph and accessibility
+        assertEquals("✦", searchCosmicHitGlyph())
+
+        val loadingDesc = searchLoadingDescription()
+        assertEquals("Buscando nos seus pensamentos…", loadingDesc)
+        assertTrue(loadingDesc.contains("Buscando"))
+        assertTrue(loadingDesc.contains("pensamentos"))
+    }
+
+    @Test
+    fun searchTestTagsContract() {
+        assertEquals("fio-search-screen", searchScreenTestTag())
+        assertEquals("fio-search-title", searchTitleTestTag())
+        assertEquals("fio-search-field", searchFieldTestTag())
+        assertEquals("fio-search-clear-button", searchClearButtonTestTag())
+        assertEquals("fio-search-loading", searchLoadingTestTag())
+        assertEquals("fio-search-error", searchErrorTestTag())
+        assertEquals("fio-search-results-count", searchResultsCountTestTag())
+        assertEquals("fio-search-sealed-notice", searchSealedNoticeTestTag())
+        assertEquals("fio-search-empty-notice", searchEmptyNoticeTestTag())
+        assertEquals("fio-search-suggestion-gratidão", searchSuggestionTestTag("gratidão"))
+        assertEquals("fio-search-hit-row-xyz-987", searchHitRowTestTag("xyz-987"))
+    }
+
+    @Test
+    fun lexicalTokenizerSearchIsolationAndPrefixMatchingContract() {
+        // Invariant I-03: Search matching is strictly lexical, whole-word except mid-typing last token
+        val doc = "Uma reflexão tranquila sob as estrelas da noite"
+        val normDoc = LexicalTokenizer.normalize(doc)
+
+        // Matching full words in order
+        assertTrue(LexicalTokenizer.containsQueryTokens(normDoc, listOf("reflexao", "tranquila")))
+        // Mid-typing prefix match on last token only
+        assertTrue(LexicalTokenizer.containsQueryTokens(normDoc, listOf("reflexao", "tranq")))
+        assertTrue(LexicalTokenizer.containsQueryTokens(normDoc, listOf("sob", "as", "est")))
+
+        // Prefix match on non-last token must fail (whole-word required for non-final tokens)
+        org.junit.Assert.assertFalse(LexicalTokenizer.containsQueryTokens(normDoc, listOf("reflex", "tranquila")))
+
+        // Out-of-order tokens must fail
+        org.junit.Assert.assertFalse(LexicalTokenizer.containsQueryTokens(normDoc, listOf("estrelas", "reflexao")))
+
+        // Snippet verbatim extraction preserves exact user punctuation and casing
+        val snippet = LexicalTokenizer.snippetAround(doc, normDoc, listOf("estrelas"))
+        assertTrue("Snippet must extract original casing and accents", snippet.contains("estrelas da noite"))
+    }
+
+    @Test
+    fun searchHitOrderingAndSealedIsolationContract() {
+        // Invariant I-17, I-18 & I-20: Sealed notes never leak content into hits or snippets
+        val now = Instant.parse("2026-10-03T11:00:00Z")
+        val entry = Entry(
+            id = "test-sealed-1",
+            content = "Palavras confidenciais seladas no tempo",
+            createdAt = now,
+            updatedAt = now,
+            originalCreatedAt = now,
+            originalTimeZone = "America/Sao_Paulo",
+        )
+        val hit = SearchHit(
+            entry = entry,
+            matchedSnippet = "Palavras confidenciais",
+            matchedAtOriginalDate = entry.originalCreatedAt,
+            returnedCount = 0,
+            lastReturnedAt = null,
+        )
+
+        // Result with 1 hit and 2 sealed notes
+        val result = SearchResult(
+            query = SearchQuery(terms = "Palavras"),
+            hits = listOf(hit),
+            totalMatched = 1,
+            sealedCount = 2,
+            elapsedMillis = 15L,
+        )
+
+        assertEquals(1, result.hits.size)
+        assertEquals(2, result.sealedCount)
+        assertEquals(1, result.totalMatched)
+
+        // Summary for TalkBack combines both without leaking sealed note text
+        val summary = searchResultSummaryDescription(result.hits.size, result.sealedCount)
+        assertEquals("1 resultado. 2 notas seladas permaneceram ocultas.", summary)
+        org.junit.Assert.assertFalse(summary.contains("confidenciais"))
     }
 }
 

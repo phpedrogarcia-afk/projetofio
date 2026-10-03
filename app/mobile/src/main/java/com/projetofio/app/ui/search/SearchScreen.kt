@@ -163,7 +163,7 @@ internal fun SearchScreenContent(
         modifier = modifier
             .fillMaxSize()
             .padding(padding)
-            .testTag("fio-search-screen"),
+            .testTag(searchScreenTestTag()),
         contentPadding = PaddingValues(horizontal = FioSpace.s4, vertical = FioSpace.s5),
         verticalArrangement = Arrangement.spacedBy(FioSpace.s1),
     ) {
@@ -173,10 +173,10 @@ internal fun SearchScreenContent(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    "Encontrar",
+                    searchScreenTitleText(),
                     style = MaterialTheme.typography.headlineMedium,
                     modifier = Modifier
-                        .testTag("fio-search-title")
+                        .testTag(searchTitleTestTag())
                         .semantics {
                             heading()
                             contentDescription = searchScreenTitleDescription()
@@ -220,7 +220,7 @@ internal fun SearchScreenContent(
                             color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.padding(bottom = FioSpace.s2),
                         )
-                        val suggestions = listOf("sonhos", "gratidão", "planos", "medos", "memórias", "ideias")
+                        val suggestions = searchDefaultSuggestedTags()
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(FioSpace.s2),
@@ -267,7 +267,8 @@ internal fun SearchScreenContent(
                     CircularProgressIndicator(
                         modifier = Modifier
                             .padding(vertical = FioSpace.s5)
-                            .testTag("fio-search-loading"),
+                            .testTag(searchLoadingTestTag())
+                            .semantics { contentDescription = searchLoadingDescription() },
                     )
                 }
                 state.searchError != null -> item {
@@ -276,7 +277,7 @@ internal fun SearchScreenContent(
                         color = MaterialTheme.colorScheme.error,
                         modifier = Modifier
                             .padding(vertical = FioSpace.s3)
-                            .testTag("fio-search-error"),
+                            .testTag(searchErrorTestTag()),
                     )
                 }
                 state.searchResult == null -> Unit
@@ -289,7 +290,7 @@ internal fun SearchScreenContent(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier
                                 .padding(vertical = FioSpace.s2)
-                                .testTag("fio-search-results-count")
+                                .testTag(searchResultsCountTestTag())
                                 .semantics {
                                     liveRegion = LiveRegionMode.Polite
                                     contentDescription = searchResultSummaryDescription(result.hits.size, result.sealedCount)
@@ -304,7 +305,7 @@ internal fun SearchScreenContent(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier
                                     .padding(bottom = FioSpace.s2)
-                                    .testTag("fio-search-sealed-notice"),
+                                    .testTag(searchSealedNoticeTestTag()),
                             )
                         }
                     }
@@ -316,7 +317,7 @@ internal fun SearchScreenContent(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier
                                     .padding(vertical = FioSpace.s3)
-                                    .testTag("fio-search-empty-notice"),
+                                    .testTag(searchEmptyNoticeTestTag()),
                             )
                         }
                     }
@@ -341,7 +342,7 @@ internal fun SuggestionChip(tag: String, onClick: () -> Unit) {
     val shape = RoundedCornerShape(FioRadius.full)
     Box(
         modifier = Modifier
-            .testTag("fio-search-suggestion-$tag")
+            .testTag(searchSuggestionTestTag(tag))
             .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.60f), shape)
             .border(0.6.dp, MaterialTheme.colorScheme.outlineVariant, shape)
             .clickable(
@@ -371,7 +372,7 @@ internal fun ArchiveSearchField(terms: String, onChanged: (String) -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
-            .testTag("fio-search-field")
+            .testTag(searchFieldTestTag())
             .semantics(mergeDescendants = true) {},
         placeholder = { Text(searchFieldPlaceholder(), style = MaterialTheme.typography.bodyLarge) },
         leadingIcon = {
@@ -399,7 +400,7 @@ internal fun ArchiveSearchField(terms: String, onChanged: (String) -> Unit) {
                     },
                     modifier = Modifier
                         .heightIn(min = 48.dp)
-                        .testTag("fio-search-clear-button")
+                        .testTag(searchClearButtonTestTag())
                         .semantics { contentDescription = searchFieldClearButtonDescription() },
                 ) { Text(searchFieldClearButtonSymbol(), fontSize = 13.sp) }
             }
@@ -418,7 +419,7 @@ internal fun ArchiveSearchHitRow(hit: com.projetofio.app.domain.SearchHit, onOpe
             modifier = Modifier
                 .fillMaxWidth()
                 .defaultMinSize(minHeight = 48.dp)
-                .testTag("fio-search-hit-row-${hit.entry.id}")
+                .testTag(searchHitRowTestTag(hit.entry.id))
                 .then(
                     if (cosmic) {
                         Modifier
@@ -470,7 +471,7 @@ internal fun ArchiveSearchHitRow(hit: com.projetofio.app.domain.SearchHit, onOpe
             }
             if (cosmic) {
                 Text(
-                    text = "✦",
+                    text = searchCosmicHitGlyph(),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.primary.copy(alpha = 0.75f),
                     modifier = Modifier.padding(start = FioSpace.s2),

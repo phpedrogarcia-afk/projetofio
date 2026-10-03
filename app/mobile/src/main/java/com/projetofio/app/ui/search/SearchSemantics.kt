@@ -76,3 +76,34 @@ fun searchPhilosophicalFooter(): String =
 fun searchFieldPlaceholder(): String = "Buscar nos seus pensamentos…"
 
 fun searchErrorMessage(): String = "A busca não pôde ser concluída com segurança. Nada foi apagado."
+
+fun searchScreenTitleText(): String = "Encontrar"
+
+fun searchDefaultSuggestedTags(): List<String> = listOf("sonhos", "gratidão", "planos", "medos", "memórias", "ideias")
+
+fun searchCosmicHitGlyph(): String = "✦"
+
+fun searchLoadingDescription(): String = "Buscando nos seus pensamentos…"
+
+fun searchFieldTestTag(): String = "fio-search-field"
+
+fun searchClearButtonTestTag(): String = "fio-search-clear-button"
+
+fun searchScreenTestTag(): String = "fio-search-screen"
+
+fun searchTitleTestTag(): String = "fio-search-title"
+
+fun searchLoadingTestTag(): String = "fio-search-loading"
+
+fun searchErrorTestTag(): String = "fio-search-error"
+
+fun searchResultsCountTestTag(): String = "fio-search-results-count"
+
+fun searchSealedNoticeTestTag(): String = "fio-search-sealed-notice"
+
+fun searchEmptyNoticeTestTag(): String = "fio-search-empty-notice"
+
+fun searchSuggestionTestTag(tag: String): String = "fio-search-suggestion-$tag"
+
+fun searchHitRowTestTag(entryId: String): String = "fio-search-hit-row-$entryId"
+
