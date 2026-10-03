@@ -62,11 +62,11 @@ fun LockedScreen(
             modifier = Modifier.testTag("fio-locked-disable-dialog"),
             title = {
                 Text(
-                    "Desativar o bloqueio do Fio?",
+                    lockedDisableDialogTitle(),
                     modifier = Modifier.semantics { heading() },
                 )
             },
-            text = { Text("A autenticação do Android não está disponível. O conteúdo continuará cifrado no armazenamento, mas o Fio abrirá sem esta barreira adicional.") },
+            text = { Text(lockedDisableDialogMessage()) },
             confirmButton = {
                 TextButton(
                     onClick = { confirmDisable = false; onDisableUnavailableLock() },
@@ -75,7 +75,7 @@ fun LockedScreen(
                         .testTag("fio-locked-disable-confirm")
                         .semantics { contentDescription = disableLockConfirmDescription() },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                ) { Text("Desativar e continuar") }
+                ) { Text(lockedDisableConfirmText()) }
             },
             dismissButton = {
                 TextButton(
@@ -84,7 +84,7 @@ fun LockedScreen(
                         .heightIn(min = 48.dp)
                         .testTag("fio-locked-disable-dismiss")
                         .semantics { contentDescription = disableLockDismissDescription() },
-                ) { Text("Manter bloqueado") }
+                ) { Text(lockedDisableDismissText()) }
             },
         )
     }
@@ -115,9 +115,9 @@ fun LockedScreen(
                         .padding(top = FioSpace.s4)
                         .heightIn(min = 48.dp)
                         .testTag("fio-locked-unlock-button")
-                        .semantics { contentDescription = "Desbloquear o Fio com a autenticação do aparelho" },
+                        .semantics { contentDescription = lockedUnlockButtonDescription() },
                     shape = RoundedCornerShape(FioRadius.lg),
-                ) { Text("Abrir") }
+                ) { Text(lockedUnlockButtonText()) }
             } else {
                 OutlinedButton(
                     onClick = { confirmDisable = true },
@@ -125,9 +125,9 @@ fun LockedScreen(
                         .padding(top = FioSpace.s4)
                         .heightIn(min = 48.dp)
                         .testTag("fio-locked-review-button")
-                        .semantics { contentDescription = "Rever bloqueio do Fio" },
+                        .semantics { contentDescription = lockedReviewButtonDescription() },
                     shape = RoundedCornerShape(FioRadius.lg),
-                ) { Text("Rever bloqueio") }
+                ) { Text(lockedReviewButtonText()) }
             }
         }
     }
@@ -170,4 +170,29 @@ internal fun lockedScreenSubtitle(authenticationAvailable: Boolean): String =
 
 internal fun safeOpenFailureMessage(): String =
     "Os dados locais não puderam ser abertos com segurança. Nada foi apagado. Feche o Fio e tente novamente."
+
+internal fun lockedDisableDialogTitle(): String =
+    "Desativar o bloqueio do Fio?"
+
+internal fun lockedDisableDialogMessage(): String =
+    "A autenticação do Android não está disponível. O conteúdo continuará cifrado no armazenamento, mas o Fio abrirá sem esta barreira adicional."
+
+internal fun lockedDisableConfirmText(): String =
+    "Desativar e continuar"
+
+internal fun lockedDisableDismissText(): String =
+    "Manter bloqueado"
+
+internal fun lockedUnlockButtonText(): String =
+    "Abrir"
+
+internal fun lockedUnlockButtonDescription(): String =
+    "Desbloquear o Fio com a autenticação do aparelho"
+
+internal fun lockedReviewButtonText(): String =
+    "Rever bloqueio"
+
+internal fun lockedReviewButtonDescription(): String =
+    "Rever bloqueio do Fio"
+
 

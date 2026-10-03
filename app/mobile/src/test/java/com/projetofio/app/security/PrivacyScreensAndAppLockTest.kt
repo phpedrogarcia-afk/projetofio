@@ -2,7 +2,15 @@ package com.projetofio.app.security
 
 import com.projetofio.app.domain.AppLockMode
 import com.projetofio.app.ui.appLockChoiceContentDescription
+import com.projetofio.app.ui.lockedDisableConfirmText
+import com.projetofio.app.ui.lockedDisableDialogMessage
+import com.projetofio.app.ui.lockedDisableDialogTitle
+import com.projetofio.app.ui.lockedDisableDismissText
+import com.projetofio.app.ui.lockedReviewButtonDescription
+import com.projetofio.app.ui.lockedReviewButtonText
 import com.projetofio.app.ui.lockedScreenSubtitle
+import com.projetofio.app.ui.lockedUnlockButtonDescription
+import com.projetofio.app.ui.lockedUnlockButtonText
 import com.projetofio.app.ui.privacyCoverContentDescription
 import com.projetofio.app.ui.safeOpenFailureMessage
 import org.junit.Assert.assertEquals
@@ -163,5 +171,127 @@ class PrivacyScreensAndAppLockTest {
 
         val emptySelected = appLockChoiceContentDescription("", isSelected = true)
         assertEquals(". Selecionado atualmente.", emptySelected)
+    }
+
+    @Test
+    fun lockedScreenDisableDialogStaticCopyAndAccessibilitySemantics() {
+        val title = lockedDisableDialogTitle()
+        val message = lockedDisableDialogMessage()
+        val confirm = lockedDisableConfirmText()
+        val dismiss = lockedDisableDismissText()
+
+        assertEquals("Desativar o bloqueio do Fio?", title)
+        assertEquals("Desativar e continuar", confirm)
+        assertEquals("Manter bloqueado", dismiss)
+
+        // Invariant I-05: Local data safety & encryption assurance
+        assertTrue("Must reassure local data remains encrypted in storage", message.contains("continuará cifrado no armazenamento"))
+        assertTrue("Must clarify Android authentication unavailability", message.contains("A autenticação do Android não está disponível"))
+    }
+
+    @Test
+    fun lockedScreenActionButtonsCopyAndAccessibilitySemantics() {
+        val unlockText = lockedUnlockButtonText()
+        val unlockDesc = lockedUnlockButtonDescription()
+        val reviewText = lockedReviewButtonText()
+        val reviewDesc = lockedReviewButtonDescription()
+
+        assertEquals("Abrir", unlockText)
+        assertEquals("Desbloquear o Fio com a autenticação do aparelho", unlockDesc)
+        assertEquals("Rever bloqueio", reviewText)
+        assertEquals("Rever bloqueio do Fio", reviewDesc)
+
+        // WCAG / TalkBack clarity: descriptions expand concise button copy
+        assertTrue(unlockDesc.contains(unlockText) || unlockDesc.contains("Desbloquear"))
+        assertTrue(reviewDesc.contains(reviewText))
+    }
+
+    @Test
+    fun appLockPolicyRemainingGracePeriodExactnessAcrossModes() {
+        val startedAt = 100_000L
+
+        // Mode OFF: Infinite grace period
+        assertEquals(Long.MAX_VALUE, policy.remainingGracePeriodMillis(AppLockMode.OFF, startedAt, startedAt + 1_000_000L))
+
+        // Mode IMMEDIATE: Zero grace period immediately
+        assertEquals(0L, policy.remainingGracePeriodMillis(AppLockMode.IMMEDIATE, startedAt, startedAt))
+        assertEquals(0L, policy.remainingGracePeriodMillis(AppLockMode.IMMEDIATE, startedAt, startedAt + 5_000L))
+
+        // Mode ONE_MINUTE (60,000 ms)
+        assertEquals(60_000L, policy.remainingGracePeriodMillis(AppLockMode.ONE_MINUTE, startedAt, startedAt))
+        assertEquals(30_000L, policy.remainingGracePeriodMillis(AppLockMode.ONE_MINUTE, startedAt, startedAt + 30_000L))
+        assertEquals(1L, policy.remainingGracePeriodMillis(AppLockMode.ONE_MINUTE, startedAt, startedAt + 59_999L))
+        assertEquals(0L, policy.remainingGracePeriodMillis(AppLockMode.ONE_MINUTE, startedAt, startedAt + 60_000L))
+        assertEquals(0L, policy.remainingGracePeriodMillis(AppLockMode.ONE_MINUTE, startedAt, startedAt + 100_000L))
+
+        // Mode FIVE_MINUTES (300,000 ms)
+        assertEquals(300_000L, policy.remainingGracePeriodMillis(AppLockMode.FIVE_MINUTES, startedAt, startedAt))
+        assertEquals(100_000L, policy.remainingGracePeriodMillis(AppLockMode.FIVE_MINUTES, startedAt, startedAt + 200_000L))
+        assertEquals(1L, policy.remainingGracePeriodMillis(AppLockMode.FIVE_MINUTES, startedAt, startedAt + 299_999L))
+        assertEquals(0L, policy.remainingGracePeriodMillis(AppLockMode.FIVE_MINUTES, startedAt, startedAt + 300_000L))
+        assertEquals(0L, policy.remainingGracePeriodMillis(AppLockMode.FIVE_MINUTES, startedAt, startedAt + 500_000L))
+    }
+
+    @Test
+    fun appLockPolicyRemainingGracePeriodFailsClosedOnClockSkewAndNull() {
+        val startedAt = 200_000L
+        val skewedNow = 199_000L // 1 second in the past
+
+        // Clock skew: zero grace period across all active modes (fail-closed security)
+        assertEquals(0L, policy.remainingGracePeriodMillis(AppLockMode.IMMEDIATE, startedAt, skewedNow))
+        assertEquals(0L, policy.remainingGracePeriodMillis(AppLockMode.ONE_MINUTE, startedAt, skewedNow))
+        assertEquals(0L, policy.remainingGracePeriodMillis(AppLockMode.FIVE_MINUTES, startedAt, skewedNow))
+        assertEquals(Long.MAX_VALUE, policy.remainingGracePeriodMillis(AppLockMode.OFF, startedAt, skewedNow))
+
+        // Null timestamp (app never recorded background start or corrupted): fail-closed
+        assertEquals(0L, policy.remainingGracePeriodMillis(AppLockMode.IMMEDIATE, null, startedAt))
+        assertEquals(0L, policy.remainingGracePeriodMillis(AppLockMode.ONE_MINUTE, null, startedAt))
+        assertEquals(0L, policy.remainingGracePeriodMillis(AppLockMode.FIVE_MINUTES, null, startedAt))
+        assertEquals(Long.MAX_VALUE, policy.remainingGracePeriodMillis(AppLockMode.OFF, null, startedAt))
+    }
+
+    @Test
+    fun appLockPolicyConsistencyBetweenShouldLockAndRemainingGracePeriod() {
+        val modes = listOf(AppLockMode.OFF, AppLockMode.IMMEDIATE, AppLockMode.ONE_MINUTE, AppLockMode.FIVE_MINUTES)
+        val startedAt = 50_000L
+        val testMoments = listOf(
+            startedAt - 1000L, // clock skew
+            startedAt,         // exact start
+            startedAt + 30_000L, // 30s
+            startedAt + 60_000L, // 1 min exact
+            startedAt + 120_000L, // 2 min
+            startedAt + 300_000L, // 5 min exact
+            startedAt + 600_000L, // 10 min
+        )
+
+        for (mode in modes) {
+            // Null background timestamp consistency
+            val shouldLockNull = policy.shouldLock(mode, null, startedAt)
+            val remainingNull = policy.remainingGracePeriodMillis(mode, null, startedAt)
+            if (mode == AppLockMode.OFF) {
+                assertFalse(shouldLockNull)
+                assertEquals(Long.MAX_VALUE, remainingNull)
+            } else {
+                assertTrue(shouldLockNull)
+                assertEquals(0L, remainingNull)
+            }
+
+            // Varied timestamps consistency
+            for (now in testMoments) {
+                val shouldLock = policy.shouldLock(mode, startedAt, now)
+                val remaining = policy.remainingGracePeriodMillis(mode, startedAt, now)
+
+                if (mode == AppLockMode.OFF) {
+                    assertFalse(shouldLock)
+                    assertEquals(Long.MAX_VALUE, remaining)
+                } else {
+                    assertEquals(
+                        "Mismatch for mode $mode at now=$now (startedAt=$startedAt)",
+                        shouldLock,
+                        remaining == 0L,
+                    )
+                }
+            }
+        }
     }
 }
