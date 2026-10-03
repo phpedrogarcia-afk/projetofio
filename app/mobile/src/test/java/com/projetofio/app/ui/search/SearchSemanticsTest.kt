@@ -1,15 +1,28 @@
 package com.projetofio.app.ui.search
 
+import com.projetofio.app.domain.Entry
+import com.projetofio.app.domain.SearchHit
+import com.projetofio.app.domain.SearchQuery
+import com.projetofio.app.domain.SearchResult
+import com.projetofio.app.domain.SearchTimeFilter
 import com.projetofio.app.ui.searchEmptyStateText
 import com.projetofio.app.ui.searchFieldClearButtonDescription
+import com.projetofio.app.ui.searchFieldPlaceholder
+import com.projetofio.app.ui.searchHitRowClickLabel
 import com.projetofio.app.ui.searchHitRowDescription
 import com.projetofio.app.ui.searchHitsCountSummary
+import com.projetofio.app.ui.searchPhilosophicalFooter
 import com.projetofio.app.ui.searchReturnedCountLabel
 import com.projetofio.app.ui.searchScreenTitleDescription
 import com.projetofio.app.ui.searchSealedCountSummary
 import com.projetofio.app.ui.searchSettingsButtonDescription
+import com.projetofio.app.ui.searchSubtitleText
 import com.projetofio.app.ui.searchSuggestionClickLabel
+import com.projetofio.app.ui.searchSuggestionsHeader
+import java.time.Instant
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SearchSemanticsTest {
@@ -236,5 +249,148 @@ class SearchSemanticsTest {
             com.projetofio.app.domain.SearchTimeFilter(after = t2, before = t1)
         }
     }
+
+    @Test
+    fun searchPhilosophicalAndGuidanceCopyAdheresToRetrieverInvariants() {
+        // Invariant I-27: Retriever, never interpreter
+        assertEquals("Procure uma palavra ou frase que você escreveu.", searchSubtitleText())
+        assertEquals("Buscar nos seus pensamentos…", searchFieldPlaceholder())
+        assertEquals("Sugestões de busca", searchSuggestionsHeader())
+        val footer = searchPhilosophicalFooter()
+        assertEquals(
+            "O Fio encontra suas palavras como foram guardadas.\nEle não responde por você nem interpreta o que viveu.",
+            footer,
+        )
+        assertTrue(footer.contains("como foram guardadas"))
+        assertTrue(footer.contains("não responde por você"))
+        assertTrue(footer.contains("nem interpreta"))
+    }
+
+    @Test
+    fun searchHitRowAccessibilityClickLabelAndCompositeSemantics() {
+        assertEquals("Abrir lembrança", searchHitRowClickLabel())
+
+        // Composite description with empty day and multiple returns
+        val descEmptyDay = searchHitRowDescription(
+            day = "",
+            snippet = "ideia súbita",
+            returnedCount = 5,
+        )
+        assertEquals(". ideia súbita. Já voltou 5 vezes", descEmptyDay)
+
+        // Single character snippet with diacritics and composite Unicode
+        val descSingleChar = searchHitRowDescription(
+            day = "Hoje",
+            snippet = "é",
+            returnedCount = 1,
+        )
+        assertEquals("Hoje. é. Já voltou 1 vez", descSingleChar)
+
+        // Snippet with combining accent Unicode and punctuation
+        val combiningSnippet = "caf\u0301e\u0301 sob as estrelas; reflex\u00e3o..."
+        val descUnicode = searchHitRowDescription(
+            day = "03 de out. de 2026",
+            snippet = combiningSnippet,
+            returnedCount = 0,
+        )
+        assertEquals("03 de out. de 2026. $combiningSnippet", descUnicode)
+    }
+
+    @Test
+    fun searchHitsAndSealedCountsExtremeScaleAndBoundaryInvariants() {
+        // Large-scale search hits pluralization
+        assertEquals("100000 resultados", searchHitsCountSummary(100_000))
+        assertEquals("${Int.MAX_VALUE} resultados", searchHitsCountSummary(Int.MAX_VALUE))
+
+        // Negative sealed counts defense
+        assertEquals("-1 notas seladas permaneceram ocultas.", searchSealedCountSummary(-1))
+        assertEquals("-5 notas seladas permaneceram ocultas.", searchSealedCountSummary(-5))
+
+        // Large sealed count (Invariant I-18: vector and lexical sealed count report)
+        assertEquals("50000 notas seladas permaneceram ocultas.", searchSealedCountSummary(50_000))
+        assertEquals("${Int.MAX_VALUE} notas seladas permaneceram ocultas.", searchSealedCountSummary(Int.MAX_VALUE))
+    }
+
+    @Test
+    fun searchSuggestionClickLabelContractExhaustiveFormatting() {
+        // Test all standard suggested tags from SearchScreen
+        val defaultTags = listOf("sonhos", "gratidão", "planos", "medos", "memórias", "ideias")
+        val expectedLabels = listOf(
+            "Buscar por sonhos",
+            "Buscar por gratidão",
+            "Buscar por planos",
+            "Buscar por medos",
+            "Buscar por memórias",
+            "Buscar por ideias",
+        )
+        defaultTags.forEachIndexed { index, tag ->
+            assertEquals(expectedLabels[index], searchSuggestionClickLabel(tag))
+        }
+
+        // Empty tag
+        assertEquals("Buscar por ", searchSuggestionClickLabel(""))
+
+        // Multiline tag defensive behavior
+        assertEquals("Buscar por linha1\nlinha2", searchSuggestionClickLabel("linha1\nlinha2"))
+    }
+
+    @Test
+    fun searchResultDomainContractAndImmutableHitOrdering() {
+        val now = Instant.parse("2026-10-03T10:00:00Z")
+        val entry1 = Entry(
+            id = "e1",
+            content = "Primeira memória de teste",
+            createdAt = now.minusSeconds(7200),
+            updatedAt = now.minusSeconds(7200),
+            originalCreatedAt = now.minusSeconds(7200),
+            originalTimeZone = "America/Sao_Paulo",
+        )
+        val entry2 = Entry(
+            id = "e2",
+            content = "Segunda memória mais recente",
+            createdAt = now.minusSeconds(3600),
+            updatedAt = now.minusSeconds(3600),
+            originalCreatedAt = now.minusSeconds(3600),
+            originalTimeZone = "America/Sao_Paulo",
+        )
+
+        val hit1 = SearchHit(
+            entry = entry1,
+            matchedSnippet = "Primeira memória",
+            matchedAtOriginalDate = entry1.originalCreatedAt,
+            returnedCount = 0,
+            lastReturnedAt = null,
+        )
+        val hit2 = SearchHit(
+            entry = entry2,
+            matchedSnippet = "Segunda memória",
+            matchedAtOriginalDate = entry2.originalCreatedAt,
+            returnedCount = 2,
+            lastReturnedAt = now.minusSeconds(600),
+        )
+
+        val query = SearchQuery(terms = "memória", maxResults = 20)
+        val result = SearchResult(
+            query = query,
+            hits = listOf(hit1, hit2),
+            totalMatched = 2,
+            sealedCount = 1,
+            elapsedMillis = 42L,
+        )
+
+        // Strict ordering preservation
+        assertEquals(2, result.hits.size)
+        assertEquals("e1", result.hits[0].entry.id)
+        assertEquals("e2", result.hits[1].entry.id)
+        assertEquals(1, result.sealedCount)
+        assertEquals(42L, result.elapsedMillis)
+        assertEquals("memória", result.query.terms)
+
+        // Hit copy immutability
+        val updatedHit2 = hit2.copy(returnedCount = 3)
+        assertEquals(3, updatedHit2.returnedCount)
+        assertEquals(2, hit2.returnedCount)
+    }
 }
+
 

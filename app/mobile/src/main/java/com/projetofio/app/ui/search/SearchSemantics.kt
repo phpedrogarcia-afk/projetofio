@@ -51,3 +51,14 @@ fun searchReturnedCountLabel(returnedCount: Int): String = when (returnedCount) 
 }
 
 fun searchSuggestionClickLabel(tag: String): String = "Buscar por $tag"
+
+fun searchHitRowClickLabel(): String = "Abrir lembrança"
+
+fun searchSubtitleText(): String = "Procure uma palavra ou frase que você escreveu."
+
+fun searchSuggestionsHeader(): String = "Sugestões de busca"
+
+fun searchPhilosophicalFooter(): String =
+    "O Fio encontra suas palavras como foram guardadas.\nEle não responde por você nem interpreta o que viveu."
+
+fun searchFieldPlaceholder(): String = "Buscar nos seus pensamentos…"

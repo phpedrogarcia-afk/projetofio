@@ -202,7 +202,7 @@ internal fun SearchScreenContent(
         }
         item {
             Text(
-                "Procure uma palavra ou frase que você escreveu.",
+                searchSubtitleText(),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(bottom = FioSpace.s3),
@@ -215,7 +215,7 @@ internal fun SearchScreenContent(
                 if (FioThemeContext.current.isCosmic) {
                     Column(modifier = Modifier.fillMaxWidth().padding(top = FioSpace.s3)) {
                         Text(
-                            "Sugestões de busca",
+                            searchSuggestionsHeader(),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.padding(bottom = FioSpace.s2),
@@ -242,7 +242,7 @@ internal fun SearchScreenContent(
                         Box(modifier = Modifier.fillMaxWidth().height(140.dp)) {
                             CosmicOrnament(CosmicOrnamentType.ORBIT, opacity = .16f)
                             Text(
-                                "O Fio encontra suas palavras como foram guardadas.\nEle não responde por você nem interpreta o que viveu.",
+                                searchPhilosophicalFooter(),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.align(Alignment.Center),
@@ -252,7 +252,7 @@ internal fun SearchScreenContent(
                 } else {
                     Column(modifier = Modifier.padding(top = FioSpace.s4)) {
                         Text(
-                            "O Fio encontra suas palavras como foram guardadas.\nEle não responde por você nem interpreta o que viveu.",
+                            searchPhilosophicalFooter(),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -373,7 +373,7 @@ internal fun ArchiveSearchField(terms: String, onChanged: (String) -> Unit) {
             .heightIn(min = 48.dp)
             .testTag("fio-search-field")
             .semantics(mergeDescendants = true) {},
-        placeholder = { Text("Buscar nos seus pensamentos…", style = MaterialTheme.typography.bodyLarge) },
+        placeholder = { Text(searchFieldPlaceholder(), style = MaterialTheme.typography.bodyLarge) },
         leadingIcon = {
             Icon(
                 painter = painterResource(R.drawable.ic_find),
@@ -430,7 +430,7 @@ internal fun ArchiveSearchHitRow(hit: com.projetofio.app.domain.SearchHit, onOpe
                 )
                 .clickable(
                     onClick = onOpen,
-                    onClickLabel = "Abrir lembrança",
+                    onClickLabel = searchHitRowClickLabel(),
                     role = Role.Button,
                 )
                 .padding(
