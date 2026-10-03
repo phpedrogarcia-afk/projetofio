@@ -73,7 +73,7 @@ fun LockedScreen(
                     modifier = Modifier
                         .heightIn(min = 48.dp)
                         .testTag("fio-locked-disable-confirm")
-                        .semantics { contentDescription = "Desativar bloqueio adicional e continuar" },
+                        .semantics { contentDescription = disableLockConfirmDescription() },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
                 ) { Text("Desativar e continuar") }
             },
@@ -83,7 +83,7 @@ fun LockedScreen(
                     modifier = Modifier
                         .heightIn(min = 48.dp)
                         .testTag("fio-locked-disable-dismiss")
-                        .semantics { contentDescription = "Manter o Fio bloqueado" },
+                        .semantics { contentDescription = disableLockDismissDescription() },
                 ) { Text("Manter bloqueado") }
             },
         )

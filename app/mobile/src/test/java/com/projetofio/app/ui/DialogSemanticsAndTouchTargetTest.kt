@@ -433,5 +433,91 @@ class DialogSemanticsAndTouchTargetTest {
         assertEquals("Validade de 5 horas", ephemeralPresetDescription("5 horas"))
         assertEquals("Validade de ", ephemeralPresetDescription(""))
     }
+
+    @Test
+    fun disableLockDialogDescriptionsDistinguishActionFromPreservation() {
+        val confirm = disableLockConfirmDescription()
+        val dismiss = disableLockDismissDescription()
+
+        assertEquals("Desativar bloqueio adicional e continuar", confirm)
+        assertEquals("Manter o Fio bloqueado", dismiss)
+
+        assertTrue("Confirm action must indicate disable and continuation", confirm.contains("Desativar") && confirm.contains("continuar"))
+        assertTrue("Dismiss action must indicate keeping app locked", dismiss.contains("Manter") && dismiss.contains("bloqueado"))
+        assertFalse(confirm == dismiss)
+    }
+
+    @Test
+    fun dialogTitlesAndExplanationsAreNonEmptyAndFactuallyExact() {
+        // Archive Soft-delete dialog
+        assertEquals("Mover para Excluídos recentemente?", archiveDeleteDialogTitle())
+        assertEquals("Você poderá recuperar esta entrada por 30 dias.", archiveDeleteDialogExplanation())
+
+        // Permanent purge dialog
+        assertEquals("Excluir permanentemente?", permanentDeleteDialogTitle())
+        val permExplanation = permanentDeleteDialogExplanation()
+        assertTrue(permExplanation.contains("Esta ação não pode ser desfeita."))
+        assertTrue(permExplanation.contains("armazenamento do celular"))
+
+        // Returns consent dialog
+        assertEquals("Ativar lembranças que voltam?", returnsConsentDialogTitle())
+        val returnsExplanation = returnsConsentDialogExplanation()
+        assertTrue(returnsExplanation.contains("notificação discreta"))
+        assertTrue(returnsExplanation.contains("nunca mostra o texto da entrada"))
+
+        // Rollback import dialog
+        assertEquals("Desfazer esta importação?", rollbackImportDialogTitle())
+        val rollbackExplanation = rollbackImportDialogExplanation()
+        assertTrue(rollbackExplanation.contains("Entradas importadas e não editadas"))
+        assertTrue(rollbackExplanation.contains("preservadas"))
+    }
+
+    @Test
+    fun destructiveDialogActionTouchTargetsMeetWcagMinimumContract() {
+        // WCAG 2.1 Success Criterion 2.5.5: Target Size (Enhanced) is 44x44 or 48x48 dp
+        assertTrue("Minimum dialog action height must meet 48dp standard", FioSpace.s7 >= 48.dp)
+
+        val destructiveConfirmLabels = listOf(
+            archiveDeleteConfirmDescription(),
+            permanentDeleteConfirmDescription(),
+            disableLockConfirmDescription(),
+            rollbackBatchConfirmDescription(isImporting = false),
+        )
+
+        for (label in destructiveConfirmLabels) {
+            assertTrue("Destructive confirm description must not be blank", label.isNotBlank())
+            assertTrue("Destructive label must be at least 10 characters for readability", label.length >= 10)
+        }
+    }
+
+    @Test
+    fun returnsConsentAndPermanentDeleteDialogTextInvariantSeparation() {
+        val returnsExplanation = returnsConsentDialogExplanation()
+        val permanentExplanation = permanentDeleteDialogExplanation()
+
+        // Invariant I-23 / I-28: Returns consent creates tranquility, never using alarmist words
+        assertFalse(returnsExplanation.contains("excluir", ignoreCase = true))
+        assertFalse(returnsExplanation.contains("apagar", ignoreCase = true))
+        assertFalse(returnsExplanation.contains("perder", ignoreCase = true))
+        assertTrue(returnsExplanation.contains("pausar quando quiser"))
+
+        // Invariant I-12: Permanent delete strictly clarifies irreversibility and cellphone storage remnants
+        assertTrue(permanentExplanation.contains("não pode ser desfeita"))
+        assertTrue(permanentExplanation.contains("não poderá ser recuperada"))
+        assertFalse(permanentExplanation.contains("pausar"))
+    }
+
+    @Test
+    fun rollbackBatchAndArchiveDeleteExplanationsAdhereToThirtyDayRetentionContract() {
+        val archiveExplanation = archiveDeleteDialogExplanation()
+        val rollbackExplanation = rollbackImportDialogExplanation()
+
+        // ADR-018: 30-day retention window
+        assertTrue("Archive delete must state 30 days retention", archiveExplanation.contains("30 dias"))
+
+        // ADR-018: Edited entries survive batch rollback
+        assertTrue("Rollback must explicitly promise preservation of edited entries", rollbackExplanation.contains("preservadas"))
+        assertTrue("Rollback must route unedited entries to recently deleted", rollbackExplanation.contains("Excluídos recentemente"))
+    }
 }
 

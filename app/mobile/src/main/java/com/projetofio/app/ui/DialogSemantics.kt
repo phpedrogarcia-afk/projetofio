@@ -66,3 +66,28 @@ fun rollbackBatchDismissDescription(): String = "Cancelar e manter entradas impo
 fun archiveFilterChipDescription(filterLabel: String, isSelected: Boolean): String =
     "Filtro $filterLabel. ${if (isSelected) "Selecionado." else "Não selecionado."}"
 
+fun disableLockConfirmDescription(): String = "Desativar bloqueio adicional e continuar"
+
+fun disableLockDismissDescription(): String = "Manter o Fio bloqueado"
+
+fun archiveDeleteDialogTitle(): String = "Mover para Excluídos recentemente?"
+
+fun archiveDeleteDialogExplanation(): String = "Você poderá recuperar esta entrada por 30 dias."
+
+fun permanentDeleteDialogTitle(): String = "Excluir permanentemente?"
+
+fun permanentDeleteDialogExplanation(): String =
+    "Esta ação não pode ser desfeita. A nota deixará de aparecer no Fio e não poderá ser recuperada pelo aplicativo. " +
+        "O armazenamento do celular ainda pode manter vestígios temporários."
+
+fun rollbackImportDialogTitle(): String = "Desfazer esta importação?"
+
+fun rollbackImportDialogExplanation(): String =
+    "Entradas importadas e não editadas irão para Excluídos recentemente. Entradas editadas depois da importação serão preservadas."
+
+fun returnsConsentDialogTitle(): String = "Ativar lembranças que voltam?"
+
+fun returnsConsentDialogExplanation(): String =
+    "O Fio poderá, de vez em quando, mostrar uma notificação discreta quando uma entrada antiga estiver disponível. " +
+        "A notificação nunca mostra o texto da entrada. Você poderá pausar quando quiser."
+

@@ -1123,15 +1123,12 @@ internal fun ReturnsConsentDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                "Ativar lembranças que voltam?",
+                returnsConsentDialogTitle(),
                 modifier = Modifier.semantics { heading() },
             )
         },
         text = {
-            Text(
-                "O Fio poderá, de vez em quando, mostrar uma notificação discreta quando uma entrada antiga estiver disponível. " +
-                    "A notificação nunca mostra o texto da entrada. Você poderá pausar quando quiser.",
-            )
+            Text(returnsConsentDialogExplanation())
         },
         confirmButton = {
             TextButton(
@@ -1164,15 +1161,12 @@ internal fun PermanentDeleteDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                "Excluir permanentemente?",
+                permanentDeleteDialogTitle(),
                 modifier = Modifier.semantics { heading() },
             )
         },
         text = {
-            Text(
-                "Esta ação não pode ser desfeita. A nota deixará de aparecer no Fio e não poderá ser recuperada pelo aplicativo. " +
-                    "O armazenamento do celular ainda pode manter vestígios temporários.",
-            )
+            Text(permanentDeleteDialogExplanation())
         },
         confirmButton = {
             TextButton(
@@ -1207,11 +1201,11 @@ internal fun RollbackImportDialog(
         onDismissRequest = { if (!isImporting) onDismiss() },
         title = {
             Text(
-                "Desfazer esta importação?",
+                rollbackImportDialogTitle(),
                 modifier = Modifier.semantics { heading() },
             )
         },
-        text = { Text("Entradas importadas e não editadas irão para Excluídos recentemente. Entradas editadas depois da importação serão preservadas.") },
+        text = { Text(rollbackImportDialogExplanation()) },
         confirmButton = {
             TextButton(
                 onClick = onConfirm,

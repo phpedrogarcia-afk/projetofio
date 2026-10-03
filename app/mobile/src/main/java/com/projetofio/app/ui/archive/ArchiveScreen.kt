@@ -136,11 +136,11 @@ internal fun ArchiveScreen(
             modifier = Modifier.testTag("fio-archive-delete-dialog"),
             title = {
                 Text(
-                    "Mover para Excluídos recentemente?",
+                    archiveDeleteDialogTitle(),
                     modifier = Modifier.semantics { heading() },
                 )
             },
-            text = { Text("Você poderá recuperar esta entrada por 30 dias.") },
+            text = { Text(archiveDeleteDialogExplanation()) },
             confirmButton = {
                 TextButton(
                     onClick = { viewModel.deleteEntry(entry.id); deleting = null },
