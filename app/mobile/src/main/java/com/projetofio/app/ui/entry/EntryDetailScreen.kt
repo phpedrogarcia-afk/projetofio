@@ -275,7 +275,7 @@ internal fun NoteScreen(
                     // Observations Layer (Separate from original autobiographical text)
                     Spacer(Modifier.height(FioSpace.s6))
                     Text(
-                        text = "Observações posteriores",
+                        text = observationsHeaderTitle(),
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier
@@ -283,7 +283,7 @@ internal fun NoteScreen(
                             .semantics { heading() },
                     )
                     Text(
-                        text = "Pensamentos adicionados depois, sem reescrever o texto original.",
+                        text = observationsHeaderSubtitle(),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(bottom = FioSpace.s3),
@@ -291,7 +291,7 @@ internal fun NoteScreen(
 
                     if (observations.isEmpty()) {
                         Text(
-                            text = "Nenhuma observação ainda.",
+                            text = observationsEmptyStateText(),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                         )
@@ -312,7 +312,7 @@ internal fun NoteScreen(
                             ) {
                                 Column(modifier = Modifier.padding(FioSpace.s3)) {
                                     Text(
-                                        text = "Observado em $dateFormatted",
+                                        text = observationDateLabel(dateFormatted),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.tertiary,
                                     )
@@ -333,7 +333,7 @@ internal fun NoteScreen(
                         OutlinedTextField(
                             value = observationText,
                             onValueChange = { observationText = it },
-                            placeholder = { Text("Adicionar uma nova observação...", style = MaterialTheme.typography.bodySmall) },
+                            placeholder = { Text(observationFieldPlaceholder(), style = MaterialTheme.typography.bodySmall) },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("fio-note-observation-field")
@@ -469,6 +469,16 @@ fun noteDeleteButtonDescription(): String = "Excluir esta entrada"
 fun noteObservationFieldDescription(): String = "Campo para adicionar uma nova observação à memória"
 
 fun noteObservationSaveDescription(): String = "Guardar observação adicionada"
+
+fun observationsHeaderTitle(): String = "Observações posteriores"
+
+fun observationsHeaderSubtitle(): String = "Pensamentos adicionados depois, sem reescrever o texto original."
+
+fun observationsEmptyStateText(): String = "Nenhuma observação ainda."
+
+fun observationDateLabel(dateFormatted: String): String = "Observado em $dateFormatted"
+
+fun observationFieldPlaceholder(): String = "Adicionar uma nova observação..."
 
 internal fun formatNoteDate(createdAt: java.time.Instant, zoneName: String?): String {
     val zone = runCatching { ZoneId.of(zoneName ?: "UTC") }.getOrDefault(ZoneId.of("UTC"))

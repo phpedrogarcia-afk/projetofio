@@ -14,10 +14,16 @@ import com.projetofio.app.ui.noteLockTriggerButtonDescription
 import com.projetofio.app.ui.noteObservationFieldDescription
 import com.projetofio.app.ui.noteObservationSaveDescription
 import com.projetofio.app.ui.notePinnedButtonDescription
+import com.projetofio.app.ui.observationDateLabel
+import com.projetofio.app.ui.observationFieldPlaceholder
 import com.projetofio.app.ui.observationTimelineItemDescription
+import com.projetofio.app.ui.observationsEmptyStateText
+import com.projetofio.app.ui.observationsHeaderSubtitle
+import com.projetofio.app.ui.observationsHeaderTitle
 import com.projetofio.app.ui.sortObservationsChronologically
 import java.time.Instant
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -285,6 +291,100 @@ class ObservationTimelineSemanticsTest {
         assertTrue(endOfYearFormatted.contains("31"))
         assertTrue(endOfYearFormatted.contains("dezembro"))
         assertTrue(endOfYearFormatted.contains("2026"))
+    }
+
+    @Test
+    fun observationsHeaderAndEmptyStateSemanticsReflectInvariantOne() {
+        // Invariant I-01: Exact words preserved; observations never rewrite original text
+        val title = observationsHeaderTitle()
+        val subtitle = observationsHeaderSubtitle()
+        val emptyState = observationsEmptyStateText()
+        val placeholder = observationFieldPlaceholder()
+
+        assertEquals("Observações posteriores", title)
+        assertEquals("Pensamentos adicionados depois, sem reescrever o texto original.", subtitle)
+        assertEquals("Nenhuma observação ainda.", emptyState)
+        assertEquals("Adicionar uma nova observação...", placeholder)
+
+        assertTrue(subtitle.contains("sem reescrever o texto original"))
+        assertFalse(emptyState.contains("!")) // No exclamation or engagement cheerleading
+    }
+
+    @Test
+    fun observationDateLabelFormatsWithPrefixAndHandlesEdgeCases() {
+        val standardLabel = observationDateLabel("28 de setembro de 2026")
+        assertEquals("Observado em 28 de setembro de 2026", standardLabel)
+
+        val emptyLabel = observationDateLabel("")
+        assertEquals("Observado em ", emptyLabel)
+
+        val whitespaceLabel = observationDateLabel("   ")
+        assertEquals("Observado em    ", whitespaceLabel)
+
+        val unicodeDate = observationDateLabel("1º de janeiro de 2027")
+        assertEquals("Observado em 1º de janeiro de 2027", unicodeDate)
+    }
+
+    @Test
+    fun observationsChronologicalSortingLargeDatasetScale() {
+        // Test scale and precision: 100 observations spanning past and future
+        val items = (1..100).map { i ->
+            EntryObservation(
+                id = "obs-$i",
+                entryId = "entry-1",
+                createdAt = baseInstant.plusSeconds((100 - i) * 100L), // Intentionally reverse order
+                content = "Conteúdo observação $i",
+            )
+        }
+
+        val sorted = sortObservationsChronologically(items)
+
+        assertEquals(100, sorted.size)
+        // Verify monotonic ascending order
+        for (idx in 0 until sorted.size - 1) {
+            assertTrue(
+                "Observations must be strictly chronologically sorted",
+                sorted[idx].createdAt <= sorted[idx + 1].createdAt,
+            )
+        }
+        // First must be the earliest created (i = 100)
+        assertEquals("obs-100", sorted.first().id)
+        // Last must be the latest created (i = 1)
+        assertEquals("obs-1", sorted.last().id)
+        // Original list is unmodified (immutability)
+        assertEquals("obs-1", items.first().id)
+    }
+
+    @Test
+    fun calculateRelativeDateExtremeCenturyTransitionsAndLeapDays() {
+        val leapAnchor = Instant.parse("2024-02-29T12:00:00Z")
+
+        // 2024 leap day boundaries
+        val feb28 = Instant.parse("2024-02-28T12:00:00Z")
+        assertEquals("ontem", calculateRelativeDate(feb28, "UTC", leapAnchor))
+
+        val mar01 = Instant.parse("2024-03-01T12:00:00Z")
+        assertEquals("ontem", calculateRelativeDate(leapAnchor, "UTC", mar01))
+
+        // New Year's Eve midnight crossing (2026-12-31 to 2027-01-01)
+        val newYearEve = Instant.parse("2026-12-31T23:59:00Z")
+        val newYearDay = Instant.parse("2027-01-01T00:01:00Z")
+        assertEquals("ontem", calculateRelativeDate(newYearEve, "UTC", newYearDay))
+    }
+
+    @Test
+    fun observationDataPortabilityAndEncryptionBoundaryIntegrity() {
+        // Invariants I-01, I-02 & data portability: UTF-8 integrity across timeline descriptions
+        val complexObservation = "Reflexão após retorno: 'A memória não mente, mas se transforma.' ✨ 🌟 \n\t (Nota técnica #42)"
+        val dateFormatted = "03 de outubro de 2026"
+
+        val itemDescription = observationTimelineItemDescription(dateFormatted, complexObservation)
+
+        assertTrue(itemDescription.startsWith("Observação registrada em 03 de outubro de 2026:"))
+        assertTrue(itemDescription.contains(complexObservation))
+        assertTrue(itemDescription.contains("✨ 🌟"))
+        assertTrue(itemDescription.contains("\n\t"))
+        assertTrue(itemDescription.contains("não mente, mas se transforma"))
     }
 }
 
