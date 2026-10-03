@@ -4,6 +4,7 @@ import com.projetofio.app.domain.Entry
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RecentlyDeletedCountdownTest {
@@ -279,5 +280,77 @@ class RecentlyDeletedCountdownTest {
             purgeAfter = now.plusSeconds(1800), // purge in 30 minutes (today)
         )
         assertEquals("Nota efêmera expirada · Exclusão definitiva hoje", formatPurgeCountdown(entry, now))
+    }
+
+    @Test
+    fun deletedRowDescriptionWithBlankCountdownAndShortSnippet() {
+        val descEmpty = deletedRowDescription("28 de setembro", "", "Texto simples da nota")
+        assertEquals("Nota excluída de 28 de setembro. Conteúdo: Texto simples da nota", descEmpty)
+
+        val descBlank = deletedRowDescription("28 de setembro", "   ", "Texto simples da nota")
+        assertEquals("Nota excluída de 28 de setembro. Conteúdo: Texto simples da nota", descBlank)
+    }
+
+    @Test
+    fun deletedRowDescriptionWithActiveCountdownAndTruncationAtEightyChars() {
+        val longSnippet = "Esta é uma memória muito longa que ultrapassa oitenta caracteres e precisa ser truncada com segurança absoluta no leitor."
+        val desc = deletedRowDescription("15 de agosto", "Exclusão definitiva em 10 dias", longSnippet)
+
+        val expectedPrefix = "Nota excluída de 15 de agosto. Exclusão definitiva em 10 dias. Conteúdo: "
+        assertEquals(expectedPrefix + longSnippet.take(80), desc)
+        assertEquals(80, desc.substringAfter("Conteúdo: ").length)
+    }
+
+    @Test
+    fun deletedRowDescriptionPreservesEmojisQuotesAndNewlines() {
+        val richSnippet = "Nota:\n\"Entre aspas\": reflexão.\n🕊️ ✦ café, emoção."
+        val desc = deletedRowDescription("1 de outubro", "Exclusão definitiva hoje", richSnippet)
+
+        assertTrue(desc.startsWith("Nota excluída de 1 de outubro. Exclusão definitiva hoje. Conteúdo: "))
+        assertTrue(desc.contains("\"Entre aspas\""))
+        assertTrue(desc.contains("café, emoção"))
+        assertTrue(desc.contains("🕊️"))
+        assertTrue(desc.contains("✦"))
+    }
+
+    @Test
+    fun deletedRowActionAccessibilityButtonDescriptions() {
+        assertEquals("Recuperar esta nota para o Arquivo", deletedRowRecoverButtonDescription())
+        assertEquals("Excluir esta nota para sempre agora", deletedRowPurgeButtonDescription())
+    }
+
+    @Test
+    fun formatPurgeCountdownLeapYearAndMillenniumRetentionDates() {
+        // Leap year boundary: 2028-02-28 to 2028-03-01 is 2 days (leap day 29 included)
+        val leapNow = Instant.parse("2028-02-28T12:00:00Z")
+        val leapEntry = Entry(
+            id = "e_leap",
+            content = "Nota no ano bissexto",
+            createdAt = leapNow.minusSeconds(3600),
+            updatedAt = leapNow.minusSeconds(3600),
+            originalCreatedAt = leapNow.minusSeconds(3600),
+            originalTimeZone = "UTC",
+            deletedAt = leapNow.minusSeconds(3600),
+            purgeAfter = Instant.parse("2028-03-01T12:00:00Z"),
+        )
+        assertEquals("Exclusão definitiva em 2 dias", formatPurgeCountdown(leapEntry, leapNow))
+
+        // Non-leap year boundary: 2027-02-28 to 2027-03-01 is 1 day
+        val nonLeapNow = Instant.parse("2027-02-28T12:00:00Z")
+        val nonLeapEntry = leapEntry.copy(
+            createdAt = nonLeapNow.minusSeconds(3600),
+            updatedAt = nonLeapNow.minusSeconds(3600),
+            originalCreatedAt = nonLeapNow.minusSeconds(3600),
+            deletedAt = nonLeapNow.minusSeconds(3600),
+            purgeAfter = Instant.parse("2027-03-01T12:00:00Z"),
+        )
+        assertEquals("Exclusão definitiva em 1 dia", formatPurgeCountdown(nonLeapEntry, nonLeapNow))
+
+        // Millennium boundary
+        val millenniumEntry = leapEntry.copy(
+            purgeAfter = Instant.parse("3000-01-01T12:00:00Z"),
+        )
+        val daysTo3000 = ChronoUnit.DAYS.between(leapNow, Instant.parse("3000-01-01T12:00:00Z"))
+        assertEquals("Exclusão definitiva em $daysTo3000 dias", formatPurgeCountdown(millenniumEntry, leapNow))
     }
 }

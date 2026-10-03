@@ -822,6 +822,10 @@ internal fun deletedRowDescription(dateStr: String, countdown: String, contentSn
     return "Nota excluída de $dateStr. ${countdownPart}Conteúdo: ${contentSnippet.take(80)}"
 }
 
+internal fun deletedRowRecoverButtonDescription(): String = "Recuperar esta nota para o Arquivo"
+
+internal fun deletedRowPurgeButtonDescription(): String = "Excluir esta nota para sempre agora"
+
 
 @Composable
 internal fun DeletedSettingsPage(
@@ -992,14 +996,14 @@ private fun DeletedRow(entry: Entry, onRecover: () -> Unit, onPurge: () -> Unit)
                 modifier = Modifier
                     .heightIn(min = 48.dp)
                     .testTag("fio-deleted-recover-${entry.id}")
-                    .semantics { contentDescription = "Recuperar esta nota para o Arquivo" },
+                    .semantics { contentDescription = deletedRowRecoverButtonDescription() },
             ) { Text("Recuperar", fontSize = 13.sp) }
             TextButton(
                 onClick = onPurge,
                 modifier = Modifier
                     .heightIn(min = 48.dp)
                     .testTag("fio-deleted-purge-${entry.id}")
-                    .semantics { contentDescription = "Excluir esta nota para sempre agora" },
+                    .semantics { contentDescription = deletedRowPurgeButtonDescription() },
             ) {
                 Text("Excluir para sempre", fontSize = 13.sp, color = MaterialTheme.colorScheme.error)
             }
