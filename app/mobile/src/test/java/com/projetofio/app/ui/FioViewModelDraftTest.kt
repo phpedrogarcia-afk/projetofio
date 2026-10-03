@@ -238,6 +238,120 @@ class FioViewModelDraftTest {
         assertEquals("Palavras guardadas antes do app ser fechado", vm2.state.value.draftText)
     }
 
+    @Test
+    fun dismissRecoverableErrorClearsErrorMessageWhilePreservingDraft() {
+        val repo = FakeDraftRepository()
+        repo.failInsert = true
+        val vm = createViewModel(repo)
+        ShadowLooper.idleMainLooper()
+
+        val text = "Rascunho que sobrevive ao erro de gravação"
+        vm.onDraftChanged(text)
+        vm.saveEntry()
+        ShadowLooper.idleMainLooper()
+
+        assertNotNull(vm.state.value.recoverableError)
+        assertEquals(text, vm.state.value.draftText)
+
+        // Dismiss error explicitly
+        vm.dismissRecoverableError()
+        assertNull(vm.state.value.recoverableError)
+        assertEquals(text, vm.state.value.draftText)
+
+        // Typing a character also automatically clears any active recoverable error
+        vm.saveEntry()
+        ShadowLooper.idleMainLooper()
+        assertNotNull(vm.state.value.recoverableError)
+
+        vm.onDraftChanged("$text com adição")
+        assertNull(vm.state.value.recoverableError)
+        assertEquals("$text com adição", vm.state.value.draftText)
+    }
+
+    @Test
+    fun distinctUntilChangedAvoidsRedundantAutosaveWhenContentIsRestored() {
+        val repo = FakeDraftRepository()
+        val vm = createViewModel(repo)
+        ShadowLooper.idleMainLooper()
+
+        vm.onDraftChanged("Texto estável")
+        ShadowLooper.idleMainLooper(800, TimeUnit.MILLISECONDS)
+        assertEquals(1, repo.saveDraftCount)
+        assertEquals("Texto estável", repo.draftContent)
+
+        // User edits, but reverts back to same content before debounce finishes
+        vm.onDraftChanged("Texto estável!")
+        ShadowLooper.idleMainLooper(200, TimeUnit.MILLISECONDS)
+        vm.onDraftChanged("Texto estável")
+        ShadowLooper.idleMainLooper(800, TimeUnit.MILLISECONDS)
+
+        // distinctUntilChanged() ensures no redundant disk write occurred
+        assertEquals(1, repo.saveDraftCount)
+    }
+
+    @Test
+    fun multiByteUnicodeAndMultilineFormattingPreservedAcrossAutosaveAndColdRestart() {
+        val repo = FakeDraftRepository()
+        val vm1 = createViewModel(repo)
+        ShadowLooper.idleMainLooper()
+
+        val complexText = """
+            ✦ Linha 1: Diário de 2026 com emojis compostos: 🕊️ 📜 ☕
+            ✦ Linha 2: "Aspas duplas", 'aspas simples' e travessões — silêncio sereno.
+            ✦ Linha 3: Família 👨‍👩‍👧‍👦, caracteres acentuados: cão, óbvio, maçã, coração.
+        """.trimIndent()
+
+        vm1.onDraftChanged(complexText)
+        ShadowLooper.idleMainLooper(800, TimeUnit.MILLISECONDS)
+
+        assertEquals(complexText, repo.draftContent)
+
+        // Cold restart simulation
+        val vm2 = createViewModel(repo)
+        ShadowLooper.idleMainLooper()
+
+        assertEquals(complexText, vm2.state.value.draftText)
+    }
+
+    @Test
+    fun concurrentSaveInvocationsPreventDuplicateEntryInsertions() {
+        val repo = FakeDraftRepository()
+        val vm = createViewModel(repo)
+        ShadowLooper.idleMainLooper()
+
+        vm.onDraftChanged("Pensamento registrado uma única vez")
+        // Rapid double invocation (e.g. user double-taps the Save button)
+        vm.saveEntry(policy = ReturnPolicy.Someday)
+        vm.saveEntry(policy = ReturnPolicy.Someday)
+        ShadowLooper.idleMainLooper()
+
+        // AtomicBoolean guard (saveInProgress) prevents duplicate entry insertion
+        assertEquals(1, repo.activeEntries.size)
+        assertEquals("Pensamento registrado uma única vez", repo.activeEntries.first().content)
+        assertEquals("", vm.state.value.draftText)
+        assertTrue(vm.state.value.savedNotice)
+        assertFalse(vm.state.value.saving)
+    }
+
+    @Test
+    fun onDraftChangedImmediatelyResetsSavedNoticeForNextEntry() {
+        val repo = FakeDraftRepository()
+        val vm = createViewModel(repo)
+        ShadowLooper.idleMainLooper()
+
+        vm.onDraftChanged("Primeira nota guardada")
+        vm.saveEntry()
+        ShadowLooper.idleMainLooper()
+
+        assertTrue("Save confirmation must be active", vm.state.value.savedNotice)
+        assertEquals("", vm.state.value.draftText)
+
+        // Starting to write a new entry immediately clears savedNotice
+        vm.onDraftChanged("Começando a segunda nota...")
+        assertFalse("Saved notice must be cleared as soon as user writes", vm.state.value.savedNotice)
+        assertEquals("Começando a segunda nota...", vm.state.value.draftText)
+    }
+
     private fun createViewModel(
         repo: FakeDraftRepository,
         m2EngineeringEnabled: Boolean = false,
@@ -289,6 +403,7 @@ class FioViewModelDraftTest {
         var draftId: String? = null
         var draftContent: String? = null
         var failInsert = false
+        var saveDraftCount = 0
         val activeEntries = mutableListOf<Entry>()
         val activeFlow = MutableStateFlow<List<Entry>>(emptyList())
         val deletedFlow = MutableStateFlow<List<Entry>>(emptyList())
@@ -310,6 +425,7 @@ class FioViewModelDraftTest {
         override suspend fun saveDraft(draft: Draft) {
             draftId = draft.id
             draftContent = draft.content
+            saveDraftCount++
         }
 
         override suspend fun clearDraft() {
