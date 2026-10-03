@@ -227,4 +227,95 @@ class FirstCapsuleOnboardingTest {
         val numericAlias = UserProfile(firstName = "7", lastName = "9", email = "79@exemplo.com")
         assertEquals("79", numericAlias.initials)
     }
+
+    @Test
+    fun onboardingDialogTitleAndSubtitleSemanticsDistinguishNewFromEdit() {
+        // New profile onboarding
+        assertEquals("Fio", onboardingDialogTitle(isNewProfile = true))
+        assertEquals(
+            "Antes de guardar suas memórias, conte um pouco sobre você.",
+            onboardingDialogSubtitle(isNewProfile = true),
+        )
+
+        // Existing profile editing
+        assertEquals("Seu Espaço", onboardingDialogTitle(isNewProfile = false))
+        assertEquals(
+            "Atualize suas informações locais.",
+            onboardingDialogSubtitle(isNewProfile = false),
+        )
+    }
+
+    @Test
+    fun onboardingButtonTextAndValidationSemantics() {
+        // Submit button text
+        assertEquals("Entrar no Fio", onboardingSubmitButtonText(isNewProfile = true))
+        assertEquals("Salvar alterações", onboardingSubmitButtonText(isNewProfile = false))
+
+        // Dismiss button text
+        assertEquals("Agora não", onboardingDismissButtonText(isNewProfile = true))
+        assertEquals("Cancelar", onboardingDismissButtonText(isNewProfile = false))
+
+        // Form validation error copy
+        assertEquals(
+            "Preencha todos os campos para continuar.",
+            onboardingValidationErrorMessage(),
+        )
+    }
+
+    @Test
+    fun onboardingFieldAccessibilityDescriptionsFormatConsistently() {
+        assertEquals("Campo de texto para Nome", onboardingFieldDescription("Nome"))
+        assertEquals("Campo de texto para Sobrenome", onboardingFieldDescription("Sobrenome"))
+        assertEquals("Campo de texto para Email", onboardingFieldDescription("Email"))
+        assertEquals("Campo de texto para Biografia", onboardingFieldDescription("Biografia"))
+    }
+
+    @Test
+    fun userProfileSanitizationTrimsWhitespaceAndPreservesExactDiacritics() {
+        val raw = UserProfile(
+            firstName = "  João  ",
+            lastName = "  D'Ávila  ",
+            email = "  joao.davila@exemplo.com  ",
+        )
+        // Sanitization contract: trimming preserves all unicode accents, apostrophes and casing
+        val sanitized = raw.copy(
+            firstName = raw.firstName.trim(),
+            lastName = raw.lastName.trim(),
+            email = raw.email.trim(),
+        )
+        assertEquals("João", sanitized.firstName)
+        assertEquals("D'Ávila", sanitized.lastName)
+        assertEquals("joao.davila@exemplo.com", sanitized.email)
+        assertEquals("João D'Ávila", sanitized.fullName)
+        assertEquals("JD", sanitized.initials)
+    }
+
+    @Test
+    fun firstCapsuleSaveConfirmationStrictTransitionsAcrossBoundaryCounts() {
+        // Extreme values & large counts
+        assertEquals(
+            "Guardado.",
+            resolveSaveConfirmationCopy(ReturnConsentState.NOT_CONFIGURED, 100, savedNotice = true),
+        )
+        assertEquals(
+            "Guardado.",
+            resolveSaveConfirmationCopy(ReturnConsentState.NOT_CONFIGURED, Int.MAX_VALUE, savedNotice = true),
+        )
+
+        // When savedNotice is false, even count = 0 or 1 never triggers extended copy
+        assertEquals(
+            "Guardado.",
+            resolveSaveConfirmationCopy(ReturnConsentState.NOT_CONFIGURED, 0, savedNotice = false),
+        )
+        assertEquals(
+            "Guardado.",
+            resolveSaveConfirmationCopy(ReturnConsentState.NOT_CONFIGURED, 1, savedNotice = false),
+        )
+
+        // Negative counts fail safely as first save if savedNotice is true
+        assertEquals(
+            "Guardado. O tempo cuida do resto.",
+            resolveSaveConfirmationCopy(ReturnConsentState.NOT_CONFIGURED, -999, savedNotice = true),
+        )
+    }
 }

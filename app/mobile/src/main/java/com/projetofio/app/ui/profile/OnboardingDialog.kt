@@ -1,7 +1,13 @@
 package com.projetofio.app.ui.profile
 
+import com.projetofio.app.ui.onboardingDialogSubtitle
+import com.projetofio.app.ui.onboardingDialogTitle
 import com.projetofio.app.ui.onboardingDismissButtonDescription
+import com.projetofio.app.ui.onboardingDismissButtonText
+import com.projetofio.app.ui.onboardingFieldDescription
 import com.projetofio.app.ui.onboardingSubmitButtonDescription
+import com.projetofio.app.ui.onboardingSubmitButtonText
+import com.projetofio.app.ui.onboardingValidationErrorMessage
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -127,18 +133,14 @@ internal fun OnboardingDialog(
             ) {
                 // Header
                 Text(
-                    text = if (initialProfile == null) "Fio" else "Seu Espaço",
+                    text = onboardingDialogTitle(initialProfile == null),
                     style = MaterialTheme.typography.displaySmall,
                     color = if (cosmic) CosmicGoldSoft else MaterialTheme.colorScheme.primary,
                     modifier = Modifier.semantics { heading() },
                 )
                 Spacer(Modifier.height(FioSpace.s2))
                 Text(
-                    text = if (initialProfile == null) {
-                        "Antes de guardar suas memórias, conte um pouco sobre você."
-                    } else {
-                        "Atualize suas informações locais."
-                    },
+                    text = onboardingDialogSubtitle(initialProfile == null),
                     style = MaterialTheme.typography.bodyMedium,
                     color = if (cosmic) CosmicOnBackground else MaterialTheme.colorScheme.onSurface,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -183,7 +185,7 @@ internal fun OnboardingDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("fio-onboarding-firstname")
-                        .semantics { contentDescription = "Campo de texto para Nome" },
+                        .semantics { contentDescription = onboardingFieldDescription("Nome") },
                 )
 
                 Spacer(Modifier.height(FioSpace.s3))
@@ -202,7 +204,7 @@ internal fun OnboardingDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("fio-onboarding-lastname")
-                        .semantics { contentDescription = "Campo de texto para Sobrenome" },
+                        .semantics { contentDescription = onboardingFieldDescription("Sobrenome") },
                 )
 
                 Spacer(Modifier.height(FioSpace.s3))
@@ -221,7 +223,7 @@ internal fun OnboardingDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("fio-onboarding-email")
-                        .semantics { contentDescription = "Campo de texto para Email" },
+                        .semantics { contentDescription = onboardingFieldDescription("Email") },
                 )
 
                 errorMessage?.let { error ->
@@ -242,7 +244,7 @@ internal fun OnboardingDialog(
                 Button(
                     onClick = {
                         if (!canSubmit) {
-                            errorMessage = "Preencha todos os campos para continuar."
+                            errorMessage = onboardingValidationErrorMessage()
                         } else {
                             onSaveProfile(
                                 UserProfile(
@@ -275,7 +277,7 @@ internal fun OnboardingDialog(
                         },
                 ) {
                     Text(
-                        text = if (initialProfile == null) "Entrar no Fio" else "Salvar alterações",
+                        text = onboardingSubmitButtonText(initialProfile == null),
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.Medium,
                             letterSpacing = 0.5.sp,
@@ -297,7 +299,7 @@ internal fun OnboardingDialog(
                         },
                 ) {
                     Text(
-                        text = if (initialProfile == null) "Agora não" else "Cancelar",
+                        text = onboardingDismissButtonText(initialProfile == null),
                         style = MaterialTheme.typography.labelLarge,
                         color = if (cosmic) CosmicOnSurfaceVariant else MaterialTheme.colorScheme.onSurfaceVariant,
                     )

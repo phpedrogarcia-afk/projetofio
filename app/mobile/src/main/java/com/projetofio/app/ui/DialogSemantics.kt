@@ -8,6 +8,24 @@ package com.projetofio.app.ui
  * to Compose rendering.
  */
 
+fun onboardingDialogTitle(isNewProfile: Boolean): String =
+    if (isNewProfile) "Fio" else "Seu Espaço"
+
+fun onboardingDialogSubtitle(isNewProfile: Boolean): String =
+    if (isNewProfile) "Antes de guardar suas memórias, conte um pouco sobre você." else "Atualize suas informações locais."
+
+fun onboardingSubmitButtonText(isNewProfile: Boolean): String =
+    if (isNewProfile) "Entrar no Fio" else "Salvar alterações"
+
+fun onboardingDismissButtonText(isNewProfile: Boolean): String =
+    if (isNewProfile) "Agora não" else "Cancelar"
+
+fun onboardingFieldDescription(fieldName: String): String =
+    "Campo de texto para $fieldName"
+
+fun onboardingValidationErrorMessage(): String =
+    "Preencha todos os campos para continuar."
+
 fun onboardingSubmitButtonDescription(isNewProfile: Boolean): String =
     if (isNewProfile) "Entrar no Fio e salvar perfil local" else "Salvar alterações do perfil"
 
