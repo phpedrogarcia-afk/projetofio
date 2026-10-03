@@ -103,7 +103,7 @@ internal fun NoteScreen(
                             .widthIn(min = 48.dp)
                             .padding(12.dp)
                             .testTag("fio-note-back-button")
-                            .semantics { contentDescription = "Voltar" },
+                            .semantics { contentDescription = noteBackButtonDescription() },
                     )
                     Spacer(Modifier.weight(1f))
 
@@ -153,7 +153,7 @@ internal fun NoteScreen(
                                 clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(entry.content))
                                 coroutineScope.launch {
                                     snackbarHostState.showSnackbar(
-                                        message = "Texto copiado",
+                                        message = noteCopiedSnackbarMessage(),
                                         duration = SnackbarDuration.Short,
                                     )
                                 }
@@ -165,7 +165,7 @@ internal fun NoteScreen(
                                     contentDescription = noteCopyButtonDescription()
                                 },
                         ) {
-                            Text("Copiar", style = MaterialTheme.typography.labelLarge)
+                            Text(noteCopyButtonText(), style = MaterialTheme.typography.labelLarge)
                         }
 
                         if (onEdit != null) {
@@ -178,7 +178,7 @@ internal fun NoteScreen(
                                         contentDescription = noteEditButtonDescription()
                                     },
                             ) {
-                                Text("Editar", style = MaterialTheme.typography.labelLarge)
+                                Text(noteEditButtonText(), style = MaterialTheme.typography.labelLarge)
                             }
                         }
                     }
@@ -207,19 +207,19 @@ internal fun NoteScreen(
                                 modifier = Modifier.padding(bottom = FioSpace.s3),
                             )
                             Text(
-                                text = "Lembrança lacrada",
+                                text = noteLockedCardTitle(),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.semantics { heading() },
                             )
                             Text(
-                                text = "Abre em ${formatInstant(entry.lockedUntil, entry.originalTimeZone)}",
+                                text = noteLockedCardOpensAtLabel(formatInstant(entry.lockedUntil, entry.originalTimeZone)),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(top = FioSpace.s1, bottom = FioSpace.s3),
                             )
                             Text(
-                                text = "Esta nota foi lacrada voluntariamente no tempo. O conteúdo permanece totalmente protegido e inacessível até a data de desbloqueio.",
+                                text = noteLockedCardExplanation(),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
                                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -361,7 +361,7 @@ internal fun NoteScreen(
                                         contentDescription = noteObservationSaveDescription()
                                     },
                             ) {
-                                Text("Guardar observação")
+                                Text(noteObservationSaveButtonText())
                             }
                         }
                     }
@@ -378,7 +378,7 @@ internal fun NoteScreen(
                                     contentDescription = noteLockTriggerButtonDescription()
                                 },
                         ) {
-                            Text("🔒 Lacrar esta lembrança no tempo...", color = MaterialTheme.colorScheme.primary)
+                            Text(noteLockTriggerButtonText(), color = MaterialTheme.colorScheme.primary)
                         }
                     }
                 }
@@ -395,7 +395,7 @@ internal fun NoteScreen(
                                 contentDescription = noteDeleteButtonDescription()
                             },
                     ) {
-                        Text("Excluir", color = MaterialTheme.colorScheme.error)
+                        Text(noteDeleteButtonText(), color = MaterialTheme.colorScheme.error)
                     }
                 }
                 Spacer(Modifier.height(FioSpace.s5))
@@ -479,6 +479,28 @@ fun observationsEmptyStateText(): String = "Nenhuma observação ainda."
 fun observationDateLabel(dateFormatted: String): String = "Observado em $dateFormatted"
 
 fun observationFieldPlaceholder(): String = "Adicionar uma nova observação..."
+
+fun noteBackButtonDescription(): String = "Voltar"
+
+fun noteCopiedSnackbarMessage(): String = "Texto copiado"
+
+fun noteCopyButtonText(): String = "Copiar"
+
+fun noteEditButtonText(): String = "Editar"
+
+fun noteLockedCardTitle(): String = "Lembrança lacrada"
+
+fun noteLockedCardOpensAtLabel(formattedDate: String): String = "Abre em $formattedDate"
+
+fun noteLockedCardExplanation(): String =
+    "Esta nota foi lacrada voluntariamente no tempo. O conteúdo permanece totalmente protegido e inacessível até a data de desbloqueio."
+
+fun noteObservationSaveButtonText(): String = "Guardar observação"
+
+fun noteLockTriggerButtonText(): String = "🔒 Lacrar esta lembrança no tempo..."
+
+fun noteDeleteButtonText(): String = "Excluir"
+
 
 internal fun formatNoteDate(createdAt: java.time.Instant, zoneName: String?): String {
     val zone = runCatching { ZoneId.of(zoneName ?: "UTC") }.getOrDefault(ZoneId.of("UTC"))

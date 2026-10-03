@@ -6,12 +6,22 @@ import com.projetofio.app.domain.EntrySource
 import com.projetofio.app.ui.calculateRelativeDate
 import com.projetofio.app.ui.formatInstant
 import com.projetofio.app.ui.formatNoteDate
+import com.projetofio.app.ui.noteBackButtonDescription
+import com.projetofio.app.ui.noteCopiedSnackbarMessage
 import com.projetofio.app.ui.noteCopyButtonDescription
+import com.projetofio.app.ui.noteCopyButtonText
 import com.projetofio.app.ui.noteDeleteButtonDescription
+import com.projetofio.app.ui.noteDeleteButtonText
 import com.projetofio.app.ui.noteEditButtonDescription
+import com.projetofio.app.ui.noteEditButtonText
 import com.projetofio.app.ui.noteFavoriteButtonDescription
 import com.projetofio.app.ui.noteLockTriggerButtonDescription
+import com.projetofio.app.ui.noteLockTriggerButtonText
+import com.projetofio.app.ui.noteLockedCardExplanation
+import com.projetofio.app.ui.noteLockedCardOpensAtLabel
+import com.projetofio.app.ui.noteLockedCardTitle
 import com.projetofio.app.ui.noteObservationFieldDescription
+import com.projetofio.app.ui.noteObservationSaveButtonText
 import com.projetofio.app.ui.noteObservationSaveDescription
 import com.projetofio.app.ui.notePinnedButtonDescription
 import com.projetofio.app.ui.observationDateLabel
@@ -386,5 +396,93 @@ class ObservationTimelineSemanticsTest {
         assertTrue(itemDescription.contains("\n\t"))
         assertTrue(itemDescription.contains("não mente, mas se transforma"))
     }
+
+    @Test
+    fun noteDetailLockedCardCopyAndAccessibilitySemantics() {
+        val title = noteLockedCardTitle()
+        val formattedDate = "15 de novembro de 2026"
+        val opensAt = noteLockedCardOpensAtLabel(formattedDate)
+        val explanation = noteLockedCardExplanation()
+
+        assertEquals("Lembrança lacrada", title)
+        assertEquals("Abre em 15 de novembro de 2026", opensAt)
+
+        // Invariants I-14 / I-16: Voluntary lock strictly protects content until unlock date
+        assertTrue("Must state voluntary lock", explanation.contains("lacrada voluntariamente no tempo"))
+        assertTrue("Must guarantee total protection and inaccessibility", explanation.contains("totalmente protegido e inacessível"))
+        assertTrue("Must mention unlock date", explanation.contains("data de desbloqueio"))
+    }
+
+    @Test
+    fun noteDetailStaticActionButtonsCopyAndAccessibilityDescriptions() {
+        val copyText = noteCopyButtonText()
+        val copyDesc = noteCopyButtonDescription()
+        val editText = noteEditButtonText()
+        val editDesc = noteEditButtonDescription()
+        val deleteText = noteDeleteButtonText()
+        val deleteDesc = noteDeleteButtonDescription()
+        val backDesc = noteBackButtonDescription()
+
+        assertEquals("Copiar", copyText)
+        assertEquals("Copiar texto da entrada", copyDesc)
+        assertEquals("Editar", editText)
+        assertEquals("Editar esta entrada", editDesc)
+        assertEquals("Excluir", deleteText)
+        assertEquals("Excluir esta entrada", deleteDesc)
+        assertEquals("Voltar", backDesc)
+
+        // Actionable clarity: descriptions expand visual labels for screen readers
+        assertTrue(copyDesc.contains(copyText))
+        assertTrue(editDesc.contains(editText))
+        assertTrue(deleteDesc.contains(deleteText))
+    }
+
+    @Test
+    fun noteObservationInputAndSaveButtonCopyAndSnackbarNotice() {
+        val saveText = noteObservationSaveButtonText()
+        val saveDesc = noteObservationSaveDescription()
+        val fieldDesc = noteObservationFieldDescription()
+        val snackbarMsg = noteCopiedSnackbarMessage()
+
+        assertEquals("Guardar observação", saveText)
+        assertEquals("Guardar observação adicionada", saveDesc)
+        assertEquals("Campo para adicionar uma nova observação à memória", fieldDesc)
+        assertEquals("Texto copiado", snackbarMsg)
+
+        assertTrue(saveDesc.contains("Guardar observação"))
+    }
+
+    @Test
+    fun noteLockTriggerButtonCopyAndSemantics() {
+        val lockText = noteLockTriggerButtonText()
+        val lockDesc = noteLockTriggerButtonDescription()
+
+        assertEquals("🔒 Lacrar esta lembrança no tempo...", lockText)
+        assertEquals("Lacrar esta lembrança no tempo", lockDesc)
+
+        // Visual text includes lock symbol, semantic text is clear and readable
+        assertTrue(lockText.contains("🔒"))
+        assertTrue(lockText.contains(lockDesc))
+    }
+
+    @Test
+    fun noteDetailActionButtonsTouchTargetAndIconClarity() {
+        val favUnselected = noteFavoriteButtonDescription(isFavorite = false)
+        val favSelected = noteFavoriteButtonDescription(isFavorite = true)
+        val pinUnselected = notePinnedButtonDescription(isPinned = false)
+        val pinSelected = notePinnedButtonDescription(isPinned = true)
+
+        assertEquals("Favoritar", favUnselected)
+        assertEquals("Desfavoritar", favSelected)
+        assertEquals("Fixar no topo", pinUnselected)
+        assertEquals("Desafixar", pinSelected)
+
+        // Invariant: Non-empty semantic descriptions for stateful buttons
+        assertTrue(favUnselected.isNotBlank())
+        assertTrue(favSelected.isNotBlank())
+        assertTrue(pinUnselected.isNotBlank())
+        assertTrue(pinSelected.isNotBlank())
+    }
 }
+
 
