@@ -366,5 +366,72 @@ class DialogSemanticsAndTouchTargetTest {
             assertTrue(unselected.endsWith("Não selecionado."))
         }
     }
+
+    @Test
+    fun softDeleteVsPermanentDeleteDescriptionsDistinctionInvariant() {
+        val softConfirm = archiveDeleteConfirmDescription()
+        val permanentConfirm = permanentDeleteConfirmDescription()
+
+        // Soft delete must mention recently deleted and avoid the word permanent
+        assertTrue(softConfirm.contains("Excluídos recentemente"))
+        assertFalse(softConfirm.contains("permanente"))
+
+        // Permanent delete must mention permanent and avoid soft delete wording
+        assertTrue(permanentConfirm.contains("permanente"))
+        assertFalse(permanentConfirm.contains("Excluídos recentemente"))
+
+        // Dismiss descriptions must be distinct
+        val softDismiss = archiveDeleteDismissDescription()
+        val permanentDismiss = permanentDeleteDismissDescription()
+        assertFalse(softDismiss == permanentDismiss)
+        assertTrue(softDismiss.contains("manter nota no Arquivo"))
+        assertTrue(permanentDismiss.contains("Cancelar exclusão permanente"))
+    }
+
+    @Test
+    fun formatQuietHoursSentenceSingleDigitMinutePaddingAndMultiDayWraparound() {
+        // Single digit minutes: 1, 9, 10
+        assertEquals("sem avisos das 0h01 às 0h09", formatQuietHoursSentence(startMinute = 1, endMinute = 9))
+        assertEquals("sem avisos das 0h10 às 0h59", formatQuietHoursSentence(startMinute = 10, endMinute = 59))
+
+        // Large wrapped minute values (e.g. 2160 = 24h + 12h = 12h00)
+        assertEquals("sem avisos das 12h00 às 13h00", formatQuietHoursSentence(startMinute = 2160, endMinute = 2220))
+    }
+
+    @Test
+    fun editEntryDialogAllSemanticsDistinctAndActionable() {
+        val fieldDesc = editEntryFieldDescription()
+        val saveDesc = editEntrySaveDescription()
+        val cancelDesc = editEntryCancelDescription()
+
+        val allDescriptions = setOf(fieldDesc, saveDesc, cancelDesc)
+        assertEquals("All edit entry dialog descriptions must be distinct", 3, allDescriptions.size)
+
+        assertTrue(fieldDesc.startsWith("Campo"))
+        assertTrue(saveDesc.startsWith("Guardar"))
+        assertTrue(cancelDesc.startsWith("Cancelar"))
+    }
+
+    @Test
+    fun rollbackBatchSemanticsReflectPreservationOfEditedEntriesInvariant() {
+        val idle = rollbackBatchConfirmDescription(isImporting = false)
+        val active = rollbackBatchConfirmDescription(isImporting = true)
+
+        // ADR-018: edited entries are preserved during rollback
+        assertTrue(idle.contains("não editadas"))
+        assertTrue(idle.contains("excluídos recentemente"))
+        assertTrue(active.contains("Desfazendo"))
+    }
+
+    @Test
+    fun temporalLockAndEphemeralArbitraryPresetLabelPreservation() {
+        assertEquals("Lacrar por 180 dias", temporalLockPresetDescription("180 dias"))
+        assertEquals("Lacrar por 2 anos", temporalLockPresetDescription("2 anos"))
+        assertEquals("Lacrar por ", temporalLockPresetDescription(""))
+
+        assertEquals("Validade de 3 semanas", ephemeralPresetDescription("3 semanas"))
+        assertEquals("Validade de 5 horas", ephemeralPresetDescription("5 horas"))
+        assertEquals("Validade de ", ephemeralPresetDescription(""))
+    }
 }
 
