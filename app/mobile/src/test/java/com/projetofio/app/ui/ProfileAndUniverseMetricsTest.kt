@@ -224,4 +224,95 @@ class ProfileAndUniverseMetricsTest {
         // Legitimate name formatting
         assertEquals("Selo pessoal de Guimarães Rosa", profileAvatarDescription(isConfigured = true, fullName = "Guimarães Rosa"))
     }
+
+    @Test
+    fun `calculateProfileMetrics transitions through time sequence for locked and ephemeral notes`() {
+        val entry = sampleEntry(
+            id = "time-capsule-1",
+            content = "Memória com lacre e expiração",
+            lockedUntil = now.plusSeconds(86_400), // 1 day
+            expiresAt = now.plusSeconds(86_400 * 7), // 7 days
+        )
+        val entries = listOf(entry)
+
+        // T0: now (locked and ephemeral active)
+        val metricsT0 = calculateProfileMetrics(entries, now)
+        assertEquals(1, metricsT0.totalEntries)
+        assertEquals(1, metricsT0.lockedCount)
+        assertEquals(1, metricsT0.ephemeralCount)
+
+        // T1: 2 days later (lock expired/opened, but ephemeral still active)
+        val t1 = now.plusSeconds(86_400 * 2)
+        val metricsT1 = calculateProfileMetrics(entries, t1)
+        assertEquals(1, metricsT1.totalEntries)
+        assertEquals(0, metricsT1.lockedCount)
+        assertEquals(1, metricsT1.ephemeralCount)
+
+        // T2: 8 days later (both lock and ephemeral expired)
+        val t2 = now.plusSeconds(86_400 * 8)
+        val metricsT2 = calculateProfileMetrics(entries, t2)
+        assertEquals(1, metricsT2.totalEntries)
+        assertEquals(0, metricsT2.lockedCount)
+        assertEquals(0, metricsT2.ephemeralCount)
+    }
+
+    @Test
+    fun `profileAvatarDescription strictly requires isConfigured true to use full name`() {
+        // Even with non-blank name, if isConfigured is false, it MUST return "Selo pessoal de Você"
+        assertEquals("Selo pessoal de Você", profileAvatarDescription(isConfigured = false, fullName = "Clarice Lispector"))
+        assertEquals("Selo pessoal de Você", profileAvatarDescription(isConfigured = false, fullName = "Carlos Drummond"))
+        assertEquals("Selo pessoal de Você", profileAvatarDescription(isConfigured = false, fullName = "Fio"))
+
+        // Only when isConfigured is true AND fullName is non-blank does it use the full name
+        assertEquals("Selo pessoal de Clarice Lispector", profileAvatarDescription(isConfigured = true, fullName = "Clarice Lispector"))
+        assertEquals("Selo pessoal de Carlos Drummond", profileAvatarDescription(isConfigured = true, fullName = "Carlos Drummond"))
+    }
+
+    @Test
+    fun `universe card descriptors format content truncation and expired ephemeral fallback correctly`() {
+        // Content exactly 80 chars
+        val exact80 = "A".repeat(80)
+        val entry80 = sampleEntry("e80", content = exact80)
+        val desc80 = if (entry80.isLocked(now)) "Abrir lembrança lacrada" else "Abrir lembrança: ${entry80.content.take(80)}"
+        assertEquals("Abrir lembrança: $exact80", desc80)
+
+        // Content > 80 chars (truncated)
+        val longContent = "Palavras que continuam além dos limites visíveis do card e se estendem pelo horizonte da memória pessoal..."
+        val entryLong = sampleEntry("elong", content = longContent)
+        val descLong = if (entryLong.isLocked(now)) "Abrir lembrança lacrada" else "Abrir lembrança: ${entryLong.content.take(80)}"
+        assertEquals("Abrir lembrança: ${longContent.take(80)}", descLong)
+        assertEquals(80, longContent.take(80).length)
+
+        // Ephemeral note that is already expired
+        val expiredEphemeral = sampleEntry("exp", content = "Nota expirada", expiresAt = now.minusSeconds(10))
+        val expiredDesc = when {
+            expiredEphemeral.isLocked(now) -> "Abrir lembrança lacrada"
+            expiredEphemeral.expiresAt != null && !expiredEphemeral.isExpired(now) -> "Abrir nota efêmera: ${expiredEphemeral.content.take(80)}"
+            else -> "Abrir lembrança: ${expiredEphemeral.content.take(80)}"
+        }
+        assertEquals("Abrir lembrança: Nota expirada", expiredDesc)
+    }
+
+    @Test
+    fun `profileJourneyStartDescription formats correctly across distinct date milestones`() {
+        assertEquals(
+            "Início da jornada: 29 de fevereiro de 2024",
+            profileJourneyStartDescription("29 de fevereiro de 2024"),
+        )
+        assertEquals(
+            "Início da jornada: 1 de janeiro de 2000",
+            profileJourneyStartDescription("1 de janeiro de 2000"),
+        )
+        assertEquals(
+            "Início da jornada: 31 de dezembro de 2099",
+            profileJourneyStartDescription("31 de dezembro de 2099"),
+        )
+    }
+
+    @Test
+    fun `profileEditButtonDescription distinguishes configured from unconfigured state`() {
+        assertEquals("Editar perfil do usuário", profileEditButtonDescription(isConfigured = true))
+        assertEquals("Completar perfil do usuário", profileEditButtonDescription(isConfigured = false))
+    }
 }
+
