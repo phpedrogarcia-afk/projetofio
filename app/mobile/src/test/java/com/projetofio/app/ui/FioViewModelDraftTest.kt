@@ -18,10 +18,12 @@ import com.projetofio.app.domain.ImportRollbackResult
 import com.projetofio.app.domain.LocalImportParser
 import com.projetofio.app.domain.ReturnAttempt
 import com.projetofio.app.domain.ReturnCancelReason
+import com.projetofio.app.domain.ReturnMode
 import com.projetofio.app.domain.ReturnPolicy
 import com.projetofio.app.domain.ReturnRandom
 import com.projetofio.app.domain.ReturnRepository
 import com.projetofio.app.domain.TimeReturnEngine
+import java.io.IOException
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
@@ -352,6 +354,121 @@ class FioViewModelDraftTest {
         assertEquals("Começando a segunda nota...", vm.state.value.draftText)
     }
 
+    @Test
+    fun initializationFailureFailsClosedWithLocalDataFailureErrorAndPreservesSafety() {
+        val repo = FakeDraftRepository()
+        repo.failLoadDraft = true
+        val vm = createViewModel(repo)
+        ShadowLooper.idleMainLooper()
+
+        assertFalse("Loading must complete", vm.state.value.loading)
+        assertEquals("", vm.state.value.draftText)
+        assertEquals(localDataFailureErrorMessage(), vm.state.value.recoverableError)
+    }
+
+    @Test
+    fun autosaveStorageFailureCatchesErrorSetsRecoverableErrorAndPreservesDraftInMemory() {
+        val repo = FakeDraftRepository()
+        val vm = createViewModel(repo)
+        ShadowLooper.idleMainLooper()
+
+        repo.failSaveDraft = true
+        val draftText = "Pensamento que falha na persistência automática"
+        vm.onDraftChanged(draftText)
+
+        // Advance looper past debounce (700ms)
+        ShadowLooper.idleMainLooper(800, TimeUnit.MILLISECONDS)
+
+        assertEquals(draftText, vm.state.value.draftText)
+        assertEquals(localDataFailureErrorMessage(), vm.state.value.recoverableError)
+        assertNull(repo.draftContent)
+    }
+
+    @Test
+    fun saveEntryWithExplicitPoliciesNeverAndInPeriodPreservesDeliveryIntent() {
+        val repo = FakeDraftRepository()
+        val vm = createViewModel(repo)
+        ShadowLooper.idleMainLooper()
+
+        // 1. ReturnPolicy.Never: Entry must have returnMode = NEVER and null windows
+        vm.onDraftChanged("Nota confidencial que nunca deve voltar")
+        vm.saveEntry(policy = ReturnPolicy.Never)
+        ShadowLooper.idleMainLooper()
+
+        assertEquals(1, repo.activeEntries.size)
+        val neverEntry = repo.activeEntries[0]
+        assertEquals("Nota confidencial que nunca deve voltar", neverEntry.content)
+        assertEquals(ReturnMode.NEVER, neverEntry.returnMode)
+        assertNull(neverEntry.requestedWindowStart)
+        assertNull(neverEntry.requestedWindowEnd)
+
+        // 2. ReturnPolicy.InPeriod(days = 30): Entry must have returnMode = ELIGIBLE and non-null requested delivery windows
+        vm.onDraftChanged("Nota com janela de 30 dias")
+        vm.saveEntry(policy = ReturnPolicy.InPeriod(days = 30))
+        ShadowLooper.idleMainLooper()
+
+        assertEquals(2, repo.activeEntries.size)
+        val periodEntry = repo.activeEntries[1]
+        assertEquals("Nota com janela de 30 dias", periodEntry.content)
+        assertEquals(ReturnMode.ELIGIBLE, periodEntry.returnMode)
+        assertNotNull(periodEntry.requestedWindowStart)
+        assertNotNull(periodEntry.requestedWindowEnd)
+        assertTrue(periodEntry.requestedWindowStart!! < periodEntry.requestedWindowEnd!!)
+    }
+
+    @Test
+    fun saveEntryWithValidTemporalLockAndEphemeralExpirationPreservesLifecycleConstraints() {
+        val repo = FakeDraftRepository()
+        val vm = createViewModel(repo)
+        ShadowLooper.idleMainLooper()
+
+        val lockUntil = Instant.parse("2026-10-15T12:00:00Z")
+        val expiresAt = Instant.parse("2026-10-30T12:00:00Z")
+
+        vm.onDraftChanged("Nota selada temporariamente e com validade efêmera")
+        vm.saveEntry(
+            policy = ReturnPolicy.Someday,
+            lockedUntil = lockUntil,
+            expiresAt = expiresAt,
+        )
+        ShadowLooper.idleMainLooper()
+
+        assertEquals(1, repo.activeEntries.size)
+        val entry = repo.activeEntries.first()
+        assertEquals(lockUntil, entry.lockedUntil)
+        assertEquals(expiresAt, entry.expiresAt)
+        assertEquals(ReturnMode.ELIGIBLE, entry.returnMode)
+        assertEquals("", vm.state.value.draftText)
+        assertTrue(vm.state.value.savedNotice)
+    }
+
+    @Test
+    fun immediateSaveBeforeAutosaveDebounceSafelyClearsDraftAndAvoidsPhantomDraftCreation() {
+        val repo = FakeDraftRepository()
+        val vm = createViewModel(repo)
+        ShadowLooper.idleMainLooper()
+
+        // User writes quickly and immediately saves before 700ms debounce fires
+        vm.onDraftChanged("Pensamento escrito e salvo imediatamente")
+        ShadowLooper.idleMainLooper(100, TimeUnit.MILLISECONDS)
+        assertNull("Autosave must not have fired yet at 100ms", repo.draftContent)
+
+        vm.saveEntry()
+        ShadowLooper.idleMainLooper()
+
+        assertEquals(1, repo.activeEntries.size)
+        assertEquals("Pensamento escrito e salvo imediatamente", repo.activeEntries.first().content)
+        assertNull("Draft must be cleared after save", repo.draftContent)
+        assertEquals("", vm.state.value.draftText)
+
+        // Now advance looper well past debounce threshold (1500ms)
+        ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS)
+
+        // Draft must remain null, preventing phantom drafts
+        assertNull("Debounce must not resurrect draft after successful save", repo.draftContent)
+        assertEquals("", vm.state.value.draftText)
+    }
+
     private fun createViewModel(
         repo: FakeDraftRepository,
         m2EngineeringEnabled: Boolean = false,
@@ -403,6 +520,8 @@ class FioViewModelDraftTest {
         var draftId: String? = null
         var draftContent: String? = null
         var failInsert = false
+        var failLoadDraft = false
+        var failSaveDraft = false
         var saveDraftCount = 0
         val activeEntries = mutableListOf<Entry>()
         val activeFlow = MutableStateFlow<List<Entry>>(emptyList())
@@ -418,11 +537,15 @@ class FioViewModelDraftTest {
 
         override suspend fun findEntry(id: String): Entry? = activeEntries.find { it.id == id }
 
-        override suspend fun loadDraft(): Draft? = draftContent?.let {
-            Draft(id = draftId ?: "draft-id", updatedAt = Instant.parse("2026-09-28T12:00:00Z"), content = it)
+        override suspend fun loadDraft(): Draft? {
+            if (failLoadDraft) throw IOException("Simulated database failure during loadDraft")
+            return draftContent?.let {
+                Draft(id = draftId ?: "draft-id", updatedAt = Instant.parse("2026-09-28T12:00:00Z"), content = it)
+            }
         }
 
         override suspend fun saveDraft(draft: Draft) {
+            if (failSaveDraft) throw IOException("Simulated database failure during saveDraft")
             draftId = draft.id
             draftContent = draft.content
             saveDraftCount++
