@@ -229,7 +229,7 @@ internal fun FioFloatingNavigationBar(
             shadowElevation = if (isCosmic) 8.dp else 4.dp,
             modifier = Modifier
                 .fillMaxWidth()
-                .testTag("fio-bottom-navigation")
+                .testTag(bottomNavigationTestTag())
                 .background(
                     brush = if (isCosmic) {
                         Brush.verticalGradient(
@@ -282,12 +282,7 @@ internal fun FioFloatingNavigationBar(
             ) {
                 destinations.forEach { (index, label, icon) ->
                     val isSelected = selectedPage == index
-                    val navTag = when (index) {
-                        0 -> "fio-nav-inicio"
-                        1 -> "fio-nav-arquivo"
-                        2 -> "fio-nav-voce"
-                        else -> "fio-nav-ajustes"
-                    }
+                    val navTag = navigationItemTestTag(index)
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
@@ -296,13 +291,13 @@ internal fun FioFloatingNavigationBar(
                             .testTag(navTag)
                             .clickable(
                                 role = Role.Tab,
-                                onClickLabel = "Abrir $label",
+                                onClickLabel = navigationItemClickLabel(label),
                                 onClick = { onSelectPage(index) },
                             )
                             .padding(horizontal = 4.dp, vertical = 3.dp)
                             .semantics(mergeDescendants = true) {
                                 this.selected = isSelected
-                                contentDescription = "Abrir $label"
+                                contentDescription = navigationItemDescription(label)
                             },
                     ) {
                         if (isSelected) {
