@@ -5,6 +5,7 @@ import com.projetofio.app.application.ImportService
 import com.projetofio.app.application.ReturnNotificationGateway
 import com.projetofio.app.application.ReturnOpportunityScheduler
 import com.projetofio.app.application.TimeReturnsService
+import com.projetofio.app.domain.AppLockMode
 import com.projetofio.app.domain.AppSettings
 import com.projetofio.app.domain.Draft
 import com.projetofio.app.domain.Entry
@@ -19,6 +20,7 @@ import com.projetofio.app.domain.ImportRollbackResult
 import com.projetofio.app.domain.LocalImportParser
 import com.projetofio.app.domain.ReturnAttempt
 import com.projetofio.app.domain.ReturnCancelReason
+import com.projetofio.app.domain.ReturnPolicy
 import com.projetofio.app.domain.ReturnRandom
 import com.projetofio.app.domain.ReturnRepository
 import com.projetofio.app.domain.TimeReturnEngine
@@ -51,6 +53,7 @@ class FioViewModelEntryActionsTest {
         lockedUntil: Instant? = null,
         deletedAt: Instant? = null,
         purgeAfter: Instant? = null,
+        expiresAt: Instant? = null,
     ) = Entry(
         id = id,
         createdAt = clock.instant().minusSeconds(86400),
@@ -64,6 +67,7 @@ class FioViewModelEntryActionsTest {
         lockedUntil = lockedUntil,
         deletedAt = deletedAt,
         purgeAfter = purgeAfter,
+        expiresAt = expiresAt,
     )
 
     @Test
@@ -397,6 +401,118 @@ class FioViewModelEntryActionsTest {
         assertEquals(lockTarget, updated.lockedUntil)
     }
 
+    @Test
+    fun editEntryFailsClosedOnExpiredEphemeralEntry() {
+        val repo = FakeEntryActionRepository()
+        val expiredEntry = sampleEntry(
+            expiresAt = clock.instant().minusSeconds(60),
+        )
+        repo.seed(listOf(expiredEntry))
+        val vm = createViewModel(repo)
+        ShadowLooper.idleMainLooper()
+
+        vm.editEntry(expiredEntry.id, "Tentativa de editar nota expirada")
+        ShadowLooper.idleMainLooper()
+
+        assertNotNull(vm.state.value.recoverableError)
+        assertEquals("Texto original intacto", repo.findEntrySync(expiredEntry.id)?.content)
+    }
+
+    @Test
+    fun addObservationOnExpiredEphemeralEntryFailsClosed() {
+        val repo = FakeEntryActionRepository()
+        val expiredEntry = sampleEntry(
+            expiresAt = clock.instant().minusSeconds(10),
+        )
+        repo.seed(listOf(expiredEntry))
+        val vm = createViewModel(repo)
+        ShadowLooper.idleMainLooper()
+
+        vm.addObservation(expiredEntry.id, "Observação tardia em nota expirada")
+        ShadowLooper.idleMainLooper()
+
+        assertNotNull(vm.state.value.recoverableError)
+        assertTrue(repo.observations[expiredEntry.id].isNullOrEmpty())
+    }
+
+    @Test
+    fun lockEntryFailsClosedOnDeletedEntryAndWhenExceedingEphemeralExpiration() {
+        val repo = FakeEntryActionRepository()
+        val entry = sampleEntry()
+        repo.seed(listOf(entry))
+        val vm = createViewModel(repo, m2EngineeringEnabled = true)
+        ShadowLooper.idleMainLooper()
+
+        // Soft-delete the entry first
+        vm.deleteEntry(entry.id)
+        ShadowLooper.idleMainLooper()
+
+        // Attempting to lock a deleted entry must fail closed
+        val lockTarget = clock.instant().plusSeconds(86400 * 7)
+        vm.lockEntry(entry.id, lockTarget)
+        ShadowLooper.idleMainLooper()
+        assertNotNull(vm.state.value.recoverableError)
+        vm.dismissRecoverableError()
+
+        // Seed an ephemeral entry that expires in 3 days
+        val ephemeralEntry = sampleEntry(
+            id = "ephemeral-1",
+            expiresAt = clock.instant().plusSeconds(86400 * 3),
+        )
+        repo.seed(listOf(ephemeralEntry))
+        ShadowLooper.idleMainLooper()
+
+        // Attempting to lock beyond its expiration (e.g. 5 days ahead) must fail closed
+        val invalidLockTarget = clock.instant().plusSeconds(86400 * 5)
+        vm.lockEntry(ephemeralEntry.id, invalidLockTarget)
+        ShadowLooper.idleMainLooper()
+        assertNotNull(vm.state.value.recoverableError)
+        assertNull(repo.findEntrySync(ephemeralEntry.id)?.lockedUntil)
+    }
+
+    @Test
+    fun saveEntryRejectsEphemeralExpirationBeforeOrEqualToLockTarget() {
+        val repo = FakeEntryActionRepository()
+        val vm = createViewModel(repo)
+        ShadowLooper.idleMainLooper()
+
+        val lockTarget = clock.instant().plusSeconds(86400 * 7)
+        // expiresAt equals lockTarget (must strictly be after lockedUntil)
+        vm.onDraftChanged("Texto com lacre e expiração conflitantes")
+        vm.saveEntry(lockedUntil = lockTarget, expiresAt = lockTarget)
+        ShadowLooper.idleMainLooper()
+
+        assertNotNull(vm.state.value.recoverableError)
+        assertEquals("Texto com lacre e expiração conflitantes", vm.state.value.draftText)
+        assertFalse(vm.state.value.savedNotice)
+        assertEquals(0, vm.state.value.entries.size)
+    }
+
+    @Test
+    fun setAppLockModePersistsAndImmediatelyReflectsInUiState() {
+        val repo = FakeEntryActionRepository()
+        val vm = createViewModel(repo)
+        ShadowLooper.idleMainLooper()
+
+        assertEquals(AppLockMode.OFF, vm.state.value.settings.appLockMode)
+
+        vm.setAppLockMode(AppLockMode.IMMEDIATE)
+        ShadowLooper.idleMainLooper()
+        assertEquals(AppLockMode.IMMEDIATE, vm.state.value.settings.appLockMode)
+
+        vm.setAppLockMode(AppLockMode.ONE_MINUTE)
+        ShadowLooper.idleMainLooper()
+        assertEquals(AppLockMode.ONE_MINUTE, vm.state.value.settings.appLockMode)
+
+        vm.setAppLockMode(AppLockMode.FIVE_MINUTES)
+        ShadowLooper.idleMainLooper()
+        assertEquals(AppLockMode.FIVE_MINUTES, vm.state.value.settings.appLockMode)
+
+        vm.setAppLockMode(AppLockMode.OFF)
+        ShadowLooper.idleMainLooper()
+        assertEquals(AppLockMode.OFF, vm.state.value.settings.appLockMode)
+    }
+
     private fun createViewModel(
         repo: FakeEntryActionRepository,
         m2EngineeringEnabled: Boolean = false,
@@ -515,8 +631,12 @@ class FioViewModelEntryActionsTest {
         override suspend fun purgeExpired(nowMillis: Long): Int = 0
         override suspend fun processExpiredEphemeralEntries(nowMillis: Long): Int = 0
 
-        override suspend fun loadSettings(): AppSettings = AppSettings()
-        override suspend fun saveSettings(settings: AppSettings) = Unit
+        private var currentSettings = AppSettings()
+
+        override suspend fun loadSettings(): AppSettings = currentSettings
+        override suspend fun saveSettings(settings: AppSettings) {
+            this.currentSettings = settings
+        }
 
         override suspend fun setFavorite(id: String, isFavorite: Boolean) {
             val entry = activeEntries[id] ?: return
