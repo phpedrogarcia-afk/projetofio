@@ -519,5 +519,101 @@ class DialogSemanticsAndTouchTargetTest {
         assertTrue("Rollback must explicitly promise preservation of edited entries", rollbackExplanation.contains("preservadas"))
         assertTrue("Rollback must route unedited entries to recently deleted", rollbackExplanation.contains("Excluídos recentemente"))
     }
+
+    @Test
+    fun editEntryDialogStaticCopyAndAccessibilitySemantics() {
+        val title = editEntryDialogTitle()
+        val saveText = editEntrySaveButtonText()
+        val cancelText = editEntryCancelButtonText()
+        val fieldDesc = editEntryFieldDescription()
+        val saveDesc = editEntrySaveDescription()
+        val cancelDesc = editEntryCancelDescription()
+
+        assertEquals("Editar entrada", title)
+        assertEquals("Guardar alterações", saveText)
+        assertEquals("Cancelar", cancelText)
+
+        assertEquals("Campo para editar texto da entrada", fieldDesc)
+        assertEquals("Guardar alterações na entrada", saveDesc)
+        assertEquals("Cancelar edição", cancelDesc)
+
+        // WCAG / TalkBack alignment
+        assertTrue(saveDesc.contains(saveText) || saveDesc.contains("Guardar alterações"))
+        assertTrue(cancelDesc.contains(cancelText) || cancelDesc.contains("Cancelar"))
+    }
+
+    @Test
+    fun archiveDeleteDialogButtonLabelsAndConsistencyBetweenScreens() {
+        val confirmText = archiveDeleteConfirmText()
+        val dismissText = archiveDeleteDismissText()
+        val confirmDesc = archiveDeleteConfirmDescription()
+        val dismissDesc = archiveDeleteDismissDescription()
+        val title = archiveDeleteDialogTitle()
+        val explanation = archiveDeleteDialogExplanation()
+
+        assertEquals("Mover", confirmText)
+        assertEquals("Cancelar", dismissText)
+        assertEquals("Confirmar mover para Excluídos recentemente", confirmDesc)
+        assertEquals("Cancelar e manter nota no Arquivo", dismissDesc)
+
+        // Consistency across ArchiveScreen and SearchScreen
+        assertEquals("Mover para Excluídos recentemente?", title)
+        assertEquals("Você poderá recuperar esta entrada por 30 dias.", explanation)
+    }
+
+    @Test
+    fun ephemeralDialogStaticCopyAndButtonLabelsInvariant() {
+        val title = ephemeralDialogTitle()
+        val explanation = ephemeralDialogExplanation()
+        val sectionLabel = ephemeralDialogPresetSectionLabel()
+        val confirmText = ephemeralConfirmButtonText()
+        val removeText = ephemeralRemoveButtonText()
+        val cancelText = ephemeralCancelButtonText()
+
+        assertEquals("Nota efêmera", title)
+        assertEquals("Tempo de permanência:", sectionLabel)
+        assertEquals("Confirmar validade", confirmText)
+        assertEquals("Tornar permanente", removeText)
+        assertEquals("Cancelar", cancelText)
+
+        // ADR-018: 30-day retention and soft-delete route
+        assertTrue("Must mention safe move to recently deleted", explanation.contains("Excluídos recentemente"))
+        assertTrue("Must guarantee 30 days recovery window", explanation.contains("30 dias"))
+        assertTrue("Must describe thoughts with deadline", explanation.contains("pensamentos com prazo"))
+    }
+
+    @Test
+    fun ephemeralLockConflictErrorMessageClarifiesTemporalConstraint() {
+        val errorMsg = ephemeralLockConflictErrorMessage()
+        assertEquals("A validade da nota deve ser posterior ao término do lacre temporal.", errorMsg)
+
+        // Invariant: Ephemeral expiration cannot precede or coincide with temporal lock
+        assertTrue(errorMsg.contains("validade"))
+        assertTrue(errorMsg.contains("lacre temporal"))
+        assertTrue(errorMsg.contains("posterior"))
+    }
+
+    @Test
+    fun neverReturnDialogExplanationAndActionButtonsSemantics() {
+        val explanation = neverReturnDialogExplanation()
+        val confirmText = neverReturnConfirmText()
+        val cancelText = neverReturnDismissText()
+        val title = neverReturnDialogTitleDescription()
+        val confirmDesc = neverReturnConfirmDescription()
+        val dismissDesc = neverReturnDismissDescription()
+
+        assertEquals("Não devolver", confirmText)
+        assertEquals("Cancelar", cancelText)
+        assertEquals("Não devolver esta nota novamente?", title)
+        assertEquals("Confirmar que esta nota não deve voltar novamente", confirmDesc)
+        assertEquals("Cancelar e permitir que a nota possa voltar no futuro", dismissDesc)
+
+        // Invariants I-21 & I-27: Note remains in Archive, retains user words, no destruction
+        assertTrue("Must assure user note stays in Archive", explanation.contains("continuará no Arquivo"))
+        assertTrue("Must explicitly permit reading, editing, or deleting", explanation.contains("lida, editada ou excluída"))
+        assertTrue("Must state that Fio apenas deixará de escolhê-la para voltar", explanation.contains("deixará de escolhê-la para voltar"))
+        assertFalse("Must never sound punitive or destructive", explanation.contains("apagar", ignoreCase = true))
+    }
 }
+
 

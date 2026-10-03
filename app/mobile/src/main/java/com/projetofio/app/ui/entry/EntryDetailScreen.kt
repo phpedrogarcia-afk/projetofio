@@ -525,7 +525,7 @@ internal fun EditEntryDialog(entry: Entry, onDismiss: () -> Unit, onSave: (Strin
         modifier = Modifier.testTag("fio-edit-entry-dialog"),
         title = {
             Text(
-                "Editar entrada",
+                editEntryDialogTitle(),
                 modifier = Modifier.semantics { heading() },
             )
         },
@@ -549,7 +549,7 @@ internal fun EditEntryDialog(entry: Entry, onDismiss: () -> Unit, onSave: (Strin
                     .testTag("fio-edit-entry-save")
                     .semantics { contentDescription = editEntrySaveDescription() },
             ) {
-                Text("Guardar alterações")
+                Text(editEntrySaveButtonText())
             }
         },
         dismissButton = {
@@ -559,7 +559,7 @@ internal fun EditEntryDialog(entry: Entry, onDismiss: () -> Unit, onSave: (Strin
                     .heightIn(min = 48.dp)
                     .testTag("fio-edit-entry-cancel")
                     .semantics { contentDescription = editEntryCancelDescription() },
-            ) { Text("Cancelar") }
+            ) { Text(editEntryCancelButtonText()) }
         },
     )
 }

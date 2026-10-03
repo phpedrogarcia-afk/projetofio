@@ -109,3 +109,38 @@ fun returnsConsentDialogExplanation(): String =
     "O Fio poderá, de vez em quando, mostrar uma notificação discreta quando uma entrada antiga estiver disponível. " +
         "A notificação nunca mostra o texto da entrada. Você poderá pausar quando quiser."
 
+fun editEntryDialogTitle(): String = "Editar entrada"
+
+fun editEntrySaveButtonText(): String = "Guardar alterações"
+
+fun editEntryCancelButtonText(): String = "Cancelar"
+
+fun archiveDeleteConfirmText(): String = "Mover"
+
+fun archiveDeleteDismissText(): String = "Cancelar"
+
+fun ephemeralDialogTitle(): String = "Nota efêmera"
+
+fun ephemeralDialogExplanation(): String =
+    "Notas efêmeras são pensamentos com prazo. Após expirarem, são movidas com segurança para os Excluídos recentemente (onde ficam por 30 dias para recuperação)."
+
+fun ephemeralDialogPresetSectionLabel(): String = "Tempo de permanência:"
+
+fun ephemeralConfirmButtonText(): String = "Confirmar validade"
+
+fun ephemeralRemoveButtonText(): String = "Tornar permanente"
+
+fun ephemeralCancelButtonText(): String = "Cancelar"
+
+fun ephemeralLockConflictErrorMessage(): String =
+    "A validade da nota deve ser posterior ao término do lacre temporal."
+
+fun neverReturnDialogExplanation(): String =
+    "A nota continuará no Arquivo e poderá ser lida, editada ou excluída. " +
+        "O Fio apenas deixará de escolhê-la para voltar. Esta opção não pode ser desfeita nesta versão."
+
+fun neverReturnConfirmText(): String = "Não devolver"
+
+fun neverReturnDismissText(): String = "Cancelar"
+
+

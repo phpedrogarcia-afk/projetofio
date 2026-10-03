@@ -109,11 +109,11 @@ internal fun SearchScreen(
             modifier = Modifier.testTag("fio-search-delete-dialog"),
             title = {
                 Text(
-                    "Mover para Excluídos recentemente?",
+                    archiveDeleteDialogTitle(),
                     modifier = Modifier.semantics { heading() },
                 )
             },
-            text = { Text("Você poderá recuperar esta entrada por 30 dias.") },
+            text = { Text(archiveDeleteDialogExplanation()) },
             confirmButton = {
                 TextButton(
                     onClick = { viewModel.deleteEntry(entry.id); deleting = null },
@@ -124,7 +124,7 @@ internal fun SearchScreen(
                             contentDescription = archiveDeleteConfirmDescription()
                         },
                 ) {
-                    Text("Mover")
+                    Text(archiveDeleteConfirmText())
                 }
             },
             dismissButton = {
@@ -136,7 +136,7 @@ internal fun SearchScreen(
                         .semantics {
                             contentDescription = archiveDeleteDismissDescription()
                         },
-                ) { Text("Cancelar") }
+                ) { Text(archiveDeleteDismissText()) }
             },
         )
     }

@@ -149,7 +149,7 @@ internal fun ArchiveScreen(
                         .testTag("fio-archive-delete-confirm")
                         .semantics { contentDescription = archiveDeleteConfirmDescription() },
                 ) {
-                    Text("Mover")
+                    Text(archiveDeleteConfirmText())
                 }
             },
             dismissButton = {
@@ -159,7 +159,7 @@ internal fun ArchiveScreen(
                         .heightIn(min = 48.dp)
                         .testTag("fio-archive-delete-dismiss")
                         .semantics { contentDescription = archiveDeleteDismissDescription() },
-                ) { Text("Cancelar") }
+                ) { Text(archiveDeleteDismissText()) }
             },
         )
     }

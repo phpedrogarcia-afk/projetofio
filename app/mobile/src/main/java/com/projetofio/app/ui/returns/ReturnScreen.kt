@@ -153,10 +153,7 @@ internal fun NeverReturnConfirmDialog(
             )
         },
         text = {
-            Text(
-                "A nota continuará no Arquivo e poderá ser lida, editada ou excluída. " +
-                    "O Fio apenas deixará de escolhê-la para voltar. Esta opção não pode ser desfeita nesta versão.",
-            )
+            Text(neverReturnDialogExplanation())
         },
         confirmButton = {
             TextButton(
@@ -167,7 +164,7 @@ internal fun NeverReturnConfirmDialog(
                     .semantics {
                         contentDescription = neverReturnConfirmDescription()
                     },
-            ) { Text("Não devolver") }
+            ) { Text(neverReturnConfirmText()) }
         },
         dismissButton = {
             TextButton(
@@ -178,7 +175,7 @@ internal fun NeverReturnConfirmDialog(
                     .semantics {
                         contentDescription = neverReturnDismissDescription()
                     },
-            ) { Text("Cancelar") }
+            ) { Text(neverReturnDismissText()) }
         },
     )
 }

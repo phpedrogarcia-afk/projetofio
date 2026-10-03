@@ -1090,19 +1090,19 @@ internal fun HomeEphemeralDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                "Nota efêmera",
+                ephemeralDialogTitle(),
                 modifier = Modifier.semantics { heading() },
             )
         },
         text = {
             Column {
                 Text(
-                    text = "Notas efêmeras são pensamentos com prazo. Após expirarem, são movidas com segurança para os Excluídos recentemente (onde ficam por 30 dias para recuperação).",
+                    text = ephemeralDialogExplanation(),
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Spacer(Modifier.height(FioSpace.s4))
                 Text(
-                    text = "Tempo de permanência:",
+                    text = ephemeralDialogPresetSectionLabel(),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
                 )
@@ -1143,7 +1143,7 @@ internal fun HomeEphemeralDialog(
                 if (!isAfterLock) {
                     Spacer(Modifier.height(FioSpace.s2))
                     Text(
-                        text = "A validade da nota deve ser posterior ao término do lacre temporal.",
+                        text = ephemeralLockConflictErrorMessage(),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
                         modifier = Modifier.testTag("fio-ephemeral-error-notice"),
@@ -1164,7 +1164,7 @@ internal fun HomeEphemeralDialog(
                         contentDescription = ephemeralConfirmDescription(chosenDate.format(formatter))
                     },
             ) {
-                Text("Confirmar validade")
+                Text(ephemeralConfirmButtonText())
             }
         },
         dismissButton = {
@@ -1176,7 +1176,7 @@ internal fun HomeEphemeralDialog(
                             .heightIn(min = 48.dp)
                             .testTag("fio-ephemeral-remove-button")
                             .semantics { contentDescription = ephemeralRemoveDescription() },
-                    ) { Text("Tornar permanente") }
+                    ) { Text(ephemeralRemoveButtonText()) }
                 }
                 TextButton(
                     onClick = onDismiss,
@@ -1184,7 +1184,7 @@ internal fun HomeEphemeralDialog(
                         .heightIn(min = 48.dp)
                         .testTag("fio-ephemeral-cancel-button")
                         .semantics { contentDescription = ephemeralCancelDescription() },
-                ) { Text("Cancelar") }
+                ) { Text(ephemeralCancelButtonText()) }
             }
         },
     )
