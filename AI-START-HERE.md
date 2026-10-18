@@ -9,6 +9,7 @@ pode selecionar ou recuperar; nunca interpreta a vida do usuário.
 ## Onde está o estado?
 
 - Estado vivo: `plans/PROJECT-STATE.md`
+- Inventário canônico de testes (887 unitários) e contratos: `plans/HARDENING-CADENCE-REPORT.md` e `docs/atlas/TEST-MAP.md`
 - Ordem atual: `packets/EXECUTION-QUEUE.md`
 - Código Android: `app/mobile/src/main/java/com/projetofio/app/`
 - Estado Compose: `app/mobile/src/main/java/com/projetofio/app/ui/FioViewModel.kt`
