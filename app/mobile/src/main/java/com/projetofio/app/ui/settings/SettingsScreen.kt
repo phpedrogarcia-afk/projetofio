@@ -1,5 +1,7 @@
 package com.projetofio.app.ui
 
+import com.projetofio.app.ui.settings.exportLastCopyStatusTestTag
+import com.projetofio.app.ui.settings.exportLastCopyStatusText
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
@@ -90,6 +92,7 @@ internal fun SettingsScreen(
     onSelectImport: () -> Unit,
     visualTheme: FioVisualTheme,
     onVisualThemeSelected: (FioVisualTheme) -> Unit,
+    lastExportedAtMillis: Long? = null,
 ) {
     SettingsScreenContent(
         state = state,
@@ -114,6 +117,7 @@ internal fun SettingsScreen(
         onPermanentDelete = viewModel::permanentlyDelete,
         visualTheme = visualTheme,
         onVisualThemeSelected = onVisualThemeSelected,
+        lastExportedAtMillis = lastExportedAtMillis,
     )
 }
 
@@ -143,6 +147,7 @@ internal fun SettingsScreenContent(
     onVisualThemeSelected: (FioVisualTheme) -> Unit = {},
     initialPage: SettingsPage = SettingsPage.OVERVIEW,
     enableBackHandler: Boolean = true,
+    lastExportedAtMillis: Long? = null,
 ) {
     var page by remember { mutableStateOf(initialPage) }
     if (enableBackHandler) {
@@ -222,6 +227,7 @@ internal fun SettingsScreenContent(
         SettingsPage.EXPORT -> ExportSettingsPage(
             padding = padding,
             exportMessage = exportMessage,
+            lastExportedAtMillis = lastExportedAtMillis,
             onExportMarkdown = onExportMarkdown,
             onExportText = onExportText,
             onBack = { page = SettingsPage.OVERVIEW },
@@ -724,6 +730,7 @@ internal fun ExportSettingsPage(
     onExportMarkdown: () -> Unit,
     onExportText: () -> Unit,
     onBack: () -> Unit,
+    lastExportedAtMillis: Long? = null,
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(padding),
@@ -747,6 +754,15 @@ internal fun ExportSettingsPage(
             Text(
                 exportSettingsPageRecommendation(),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        item {
+            Text(
+                text = exportLastCopyStatusText(lastExportedAtMillis),
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.testTag(exportLastCopyStatusTestTag()),
             )
         }
         item {

@@ -82,6 +82,7 @@ fun FioApp(
     onSelectImport: () -> Unit,
     visualTheme: FioVisualTheme,
     onVisualThemeSelected: (FioVisualTheme) -> Unit,
+    lastExportedAtMillis: Long? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val pagerState = rememberPagerState(initialPage = 0, pageCount = { 4 })
@@ -198,6 +199,7 @@ fun FioApp(
                     onSelectImport = onSelectImport,
                     visualTheme = visualTheme,
                     onVisualThemeSelected = onVisualThemeSelected,
+                    lastExportedAtMillis = lastExportedAtMillis,
                 )
             }
         }

@@ -40,6 +40,7 @@ import com.projetofio.app.ui.FioViewModel
 import com.projetofio.app.ui.LockedScreen
 import com.projetofio.app.ui.PrivacyCover
 import com.projetofio.app.ui.SafeOpenFailure
+import com.projetofio.app.ui.settings.LastExportStore
 import com.projetofio.app.ui.theme.FioTheme
 import com.projetofio.app.ui.theme.FioVisualTheme
 import com.projetofio.app.ui.theme.CosmicBackground
@@ -74,7 +75,9 @@ class MainActivity : FragmentActivity() {
     private val documentWriter by lazy { AndroidDocumentWriter(contentResolver) }
     private val importReader by lazy { AndroidImportDocumentReader(contentResolver) }
     private val appearanceThemeStore by lazy { AppearanceThemeStore(this) }
+    private val lastExportStore by lazy { LastExportStore(this) }
     private var visualTheme by mutableStateOf(FioVisualTheme.SERENO)
+    private var lastExportedAtMillis by mutableStateOf<Long?>(null)
     private var pendingReturnIntentId: String? = null
     private var pendingSharedText: String? = null
     private var pendingSharedSubject: String? = null
@@ -106,6 +109,7 @@ class MainActivity : FragmentActivity() {
             window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         }
         visualTheme = appearanceThemeStore.load()
+        lastExportedAtMillis = lastExportStore.loadLastExportedAtMillis()
         applySystemBars(visualTheme)
         authenticator = DeviceAuthenticator(this)
         captureIncomingIntents(intent)
@@ -137,6 +141,7 @@ class MainActivity : FragmentActivity() {
                         },
                         visualTheme = visualTheme,
                         onVisualThemeSelected = ::selectVisualTheme,
+                        lastExportedAtMillis = lastExportedAtMillis,
                     )
                 }
             }
@@ -287,7 +292,12 @@ class MainActivity : FragmentActivity() {
                     writeDocument = documentWriter::write,
                 )
             ) {
-                ExportOutcome.SUCCESS -> "Exportação concluída no local escolhido."
+                ExportOutcome.SUCCESS -> {
+                    val recordedAt = System.currentTimeMillis()
+                    lastExportStore.recordExportedAt(recordedAt)
+                    lastExportedAtMillis = recordedAt
+                    "Exportação concluída no local escolhido."
+                }
                 ExportOutcome.CANCELLED -> null
                 ExportOutcome.FAILED -> "Não foi possível concluir a exportação. Nenhuma cópia adicional foi mantida pelo Fio."
             }
