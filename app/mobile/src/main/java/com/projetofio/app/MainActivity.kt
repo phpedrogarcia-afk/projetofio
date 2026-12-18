@@ -1,6 +1,9 @@
 package com.projetofio.app
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.WindowManager
@@ -25,11 +28,12 @@ import com.projetofio.app.ui.LockedScreen
 import com.projetofio.app.ui.PrivacyCover
 import com.projetofio.app.ui.SafeOpenFailure
 import com.projetofio.app.ui.theme.FioTheme
+import com.projetofio.app.notifications.EXTRA_RETURN_ID
 import kotlinx.coroutines.launch
 
 class MainActivity : FragmentActivity() {
     private val graph get() = (application as FioApplication).graph
-    private val viewModel by viewModels<FioViewModel> { FioViewModel.Factory(graph.service) }
+    private val viewModel by viewModels<FioViewModel> { FioViewModel.Factory(graph.service, graph.returnsService) }
     private lateinit var authenticator: DeviceAuthenticator
     private val appLockPolicy = AppLockPolicy()
     private var privacyCover by mutableStateOf(true)
@@ -38,6 +42,7 @@ class MainActivity : FragmentActivity() {
     private var backgroundStartedAt: Long? = null
     private var safeOpenFailure by mutableStateOf(false)
     private var exportMessage by mutableStateOf<String?>(null)
+    private var pendingReturnIntentId: String? = null
     private val exportCoordinator = ExportCoordinator()
     private val documentWriter by lazy { AndroidDocumentWriter(contentResolver) }
 
@@ -49,8 +54,16 @@ class MainActivity : FragmentActivity() {
         ActivityResultContracts.CreateDocument(ExportFormat.PLAIN_TEXT.mimeType),
     ) { uri -> writeExport(uri, ExportFormat.PLAIN_TEXT) }
 
+    private val notificationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) {
+        // Denial is a valid path: the pending Return remains available quietly in Fio.
+        viewModel.enableReturns()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        pendingReturnIntentId = intent.getStringExtra(EXTRA_RETURN_ID)
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         authenticator = DeviceAuthenticator(this)
         setContent {
@@ -74,6 +87,7 @@ class MainActivity : FragmentActivity() {
                         onExportText = {
                             authorizeFresh { launchExport(ExportFormat.PLAIN_TEXT) }
                         },
+                        onEnableReturns = ::enableReturns,
                     )
                 }
             }
@@ -88,7 +102,7 @@ class MainActivity : FragmentActivity() {
                     safeOpenFailure = false
                     locked = shouldLock(mode)
                     privacyCover = false
-                    if (locked) requestUnlock()
+                    if (locked) requestUnlock() else openPendingReturnIfReady()
                 }
                 .onFailure {
                     locked = false
@@ -96,6 +110,13 @@ class MainActivity : FragmentActivity() {
                     privacyCover = false
                 }
         }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        pendingReturnIntentId = intent.getStringExtra(EXTRA_RETURN_ID)
+        if (!locked && !privacyCover) openPendingReturnIfReady()
     }
 
     override fun onPause() {
@@ -126,6 +147,7 @@ class MainActivity : FragmentActivity() {
                 backgroundStartedAt = null
                 locked = false
                 privacyCover = false
+                openPendingReturnIfReady()
             },
             onFinishedWithoutSuccess = {
                 authenticationInFlight = false
@@ -133,6 +155,22 @@ class MainActivity : FragmentActivity() {
                 privacyCover = false
             },
         )
+    }
+
+    private fun openPendingReturnIfReady() {
+        val id = pendingReturnIntentId ?: return
+        pendingReturnIntentId = null
+        viewModel.openNotificationReturn(id)
+    }
+
+    private fun enableReturns() {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            viewModel.enableReturns()
+        }
     }
 
     private fun authorizeFresh(onSuccess: () -> Unit) {

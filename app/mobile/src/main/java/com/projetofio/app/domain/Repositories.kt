@@ -1,10 +1,12 @@
 package com.projetofio.app.domain
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 
 interface FioRepository {
     fun observeActiveEntries(): Flow<List<Entry>>
     fun observeDeletedEntries(): Flow<List<Entry>>
+    suspend fun loadActiveEntriesSnapshot(): List<Entry> = observeActiveEntries().first()
     suspend fun findEntry(id: String): Entry?
     suspend fun loadDraft(): Draft?
     suspend fun saveDraft(draft: Draft)

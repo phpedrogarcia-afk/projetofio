@@ -51,3 +51,31 @@ data class AppSettingsEntity(
 ) {
     companion object { const val SINGLETON_ID = 1 }
 }
+
+@Entity(
+    tableName = "returns",
+    indices = [
+        Index(value = ["state"]),
+        Index(value = ["entry_id", "state"]),
+        Index(value = ["scheduled_at"]),
+    ],
+)
+data class ReturnEntity(
+    @PrimaryKey val id: String,
+    @ColumnInfo(name = "entry_id") val entryId: String,
+    val algorithm: String,
+    @ColumnInfo(name = "algorithm_version") val algorithmVersion: String,
+    val state: String,
+    @ColumnInfo(name = "created_at") val createdAt: Long,
+    @ColumnInfo(name = "window_start") val windowStart: Long,
+    @ColumnInfo(name = "window_end") val windowEnd: Long,
+    @ColumnInfo(name = "scheduled_at") val scheduledAt: Long?,
+    @ColumnInfo(name = "notified_at") val notifiedAt: Long?,
+    @ColumnInfo(name = "opened_at") val openedAt: Long?,
+    @ColumnInfo(name = "dismissed_at") val dismissedAt: Long?,
+    @ColumnInfo(name = "expired_at") val expiredAt: Long?,
+    @ColumnInfo(name = "cancelled_at") val cancelledAt: Long?,
+    @ColumnInfo(name = "cancel_reason") val cancelReason: String?,
+    @ColumnInfo(name = "age_bucket") val ageBucket: String,
+    @ColumnInfo(name = "schema_version") val schemaVersion: Int,
+)

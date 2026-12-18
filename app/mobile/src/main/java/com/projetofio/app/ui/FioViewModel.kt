@@ -5,9 +5,12 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.projetofio.app.application.ExportFormat
 import com.projetofio.app.application.FioService
+import com.projetofio.app.application.ReturnsService
 import com.projetofio.app.domain.AppLockMode
 import com.projetofio.app.domain.AppSettings
 import com.projetofio.app.domain.Entry
+import com.projetofio.app.domain.PendingReturn
+import com.projetofio.app.domain.ReturnConsentState
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -27,8 +30,11 @@ data class FioUiState(
     val entries: List<Entry> = emptyList(),
     val deletedEntries: List<Entry> = emptyList(),
     val settings: AppSettings = AppSettings(),
+    val pendingReturnId: String? = null,
+    val openedReturn: PendingReturn? = null,
     val loading: Boolean = true,
     val saving: Boolean = false,
+    val returnActionInProgress: Boolean = false,
     val savedNotice: Boolean = false,
     val recoverableError: String? = null,
     val archiveError: Boolean = false,
@@ -37,6 +43,7 @@ data class FioUiState(
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 class FioViewModel(
     private val service: FioService,
+    private val returnsService: ReturnsService? = null,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(FioUiState())
     val state: StateFlow<FioUiState> = mutableState.asStateFlow()
@@ -51,7 +58,15 @@ class FioViewModel(
                 val settings = service.loadSettings()
                 val text = draft?.content.orEmpty()
                 draftChanges.value = text
-                mutableState.update { it.copy(draftText = text, settings = settings, loading = false) }
+                val pending = returnsService?.loadPendingReturn()
+                mutableState.update {
+                    it.copy(
+                        draftText = text,
+                        settings = settings,
+                        pendingReturnId = pending?.returnRecord?.id,
+                        loading = false,
+                    )
+                }
             }.onFailure(::showDataFailure)
         }
         viewModelScope.launch {
@@ -102,32 +117,110 @@ class FioViewModel(
         }
     }
 
-    fun editEntry(id: String, content: String) = launchAction {
-        service.editEntry(id, content)
-    }
+    fun editEntry(id: String, content: String) = launchAction { service.editEntry(id, content) }
 
-    fun deleteEntry(id: String) = launchAction {
-        service.moveToRecentlyDeleted(id)
-    }
+    fun deleteEntry(id: String) = launchAction { service.moveToRecentlyDeleted(id) }
 
-    fun recoverEntry(id: String) = launchAction {
-        service.recoverEntry(id)
-    }
+    fun recoverEntry(id: String) = launchAction { service.recoverEntry(id) }
 
-    fun permanentlyDelete(id: String) = launchAction {
-        service.permanentlyDelete(id)
-    }
+    fun permanentlyDelete(id: String) = launchAction { service.permanentlyDelete(id) }
 
     fun setAppLockMode(mode: AppLockMode) = launchAction {
         service.setAppLockMode(mode)
         mutableState.update { it.copy(settings = service.loadSettings()) }
     }
 
+    fun enableReturns() = launchReturnAction {
+        returnsService?.enableReturns() ?: error("Returns are not configured")
+        mutableState.update { it.copy(settings = service.loadSettings()) }
+        refreshPendingReturn()
+    }
+
+    fun pauseReturns() = launchReturnAction {
+        returnsService?.pauseReturns() ?: error("Returns are not configured")
+        mutableState.update { it.copy(settings = service.loadSettings(), pendingReturnId = null) }
+    }
+
+    fun resumeReturns() = launchReturnAction {
+        returnsService?.resumeReturns() ?: error("Returns are not configured")
+        mutableState.update { it.copy(settings = service.loadSettings()) }
+        refreshPendingReturn()
+    }
+
+    fun openPendingReturn() = openReturn(null)
+
+    fun openNotificationReturn(id: String) = openReturn(id)
+
+    fun dismissOpenedReturn() {
+        val opened = state.value.openedReturn ?: return
+        viewModelScope.launch {
+            runCatching {
+                returnsService?.dismissReturn(opened.returnRecord.id)
+                mutableState.update { it.copy(openedReturn = null) }
+                refreshPendingReturn()
+            }.onFailure(::showDataFailure)
+        }
+    }
+
+    fun neverReturnOpenedEntry() {
+        val opened = state.value.openedReturn ?: return
+        viewModelScope.launch {
+            runCatching {
+                returnsService?.dismissReturn(opened.returnRecord.id)
+                returnsService?.neverReturn(opened.entry.id)
+                mutableState.update { it.copy(openedReturn = null) }
+                refreshPendingReturn()
+            }.onFailure(::showDataFailure)
+        }
+    }
+
     suspend fun buildExport(format: ExportFormat): String = service.export(format)
 
-    private fun launchAction(action: suspend () -> Unit) {
+    private fun openReturn(id: String?) {
         viewModelScope.launch {
-            runCatching { action() }.onFailure(::showDataFailure)
+            mutableState.update { it.copy(returnActionInProgress = true, recoverableError = null) }
+            runCatching { returnsService?.openReturn(id) }
+                .onSuccess { opened ->
+                    if (opened == null) {
+                        mutableState.update {
+                            it.copy(
+                                returnActionInProgress = false,
+                                pendingReturnId = null,
+                                recoverableError = "Esta devolução não está mais disponível.",
+                            )
+                        }
+                    } else {
+                        mutableState.update {
+                            it.copy(
+                                returnActionInProgress = false,
+                                pendingReturnId = null,
+                                openedReturn = opened,
+                            )
+                        }
+                    }
+                }
+                .onFailure(::showDataFailure)
+        }
+    }
+
+    private suspend fun refreshPendingReturn() {
+        val pending = returnsService?.loadPendingReturn()
+        mutableState.update { it.copy(pendingReturnId = pending?.returnRecord?.id) }
+    }
+
+    private fun launchAction(action: suspend () -> Unit) {
+        viewModelScope.launch { runCatching { action() }.onFailure(::showDataFailure) }
+    }
+
+    private fun launchReturnAction(action: suspend () -> Unit) {
+        viewModelScope.launch {
+            mutableState.update { it.copy(returnActionInProgress = true, recoverableError = null) }
+            runCatching { action() }
+                .onSuccess { mutableState.update { it.copy(returnActionInProgress = false) } }
+                .onFailure { error ->
+                    mutableState.update { it.copy(returnActionInProgress = false) }
+                    showDataFailure(error)
+                }
         }
     }
 
@@ -142,11 +235,14 @@ class FioViewModel(
         }
     }
 
-    class Factory(private val service: FioService) : ViewModelProvider.Factory {
+    class Factory(
+        private val service: FioService,
+        private val returnsService: ReturnsService? = null,
+    ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             require(modelClass.isAssignableFrom(FioViewModel::class.java))
-            return FioViewModel(service) as T
+            return FioViewModel(service, returnsService) as T
         }
     }
 }

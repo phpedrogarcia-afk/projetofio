@@ -5,6 +5,7 @@ import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.projetofio.app.persistence.FioDatabase
+import com.projetofio.app.persistence.FioMigrations
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -20,9 +21,9 @@ class RoomSchemaTest {
     )
 
     @Test
-    fun versionOneFixtureMatchesExportedSchema() {
+    fun versionOneFixtureMigratesToReturnsSchema() {
         helper.createDatabase(TEST_DATABASE, 1).close()
-        helper.runMigrationsAndValidate(TEST_DATABASE, 1, true).close()
+        helper.runMigrationsAndValidate(TEST_DATABASE, 2, true, FioMigrations.M1_TO_M2).close()
     }
 
     private companion object {

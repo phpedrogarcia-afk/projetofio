@@ -47,6 +47,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.projetofio.app.domain.AppLockMode
 import com.projetofio.app.domain.Entry
+import com.projetofio.app.domain.PendingReturn
+import com.projetofio.app.domain.ReturnConsentState
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -66,9 +68,19 @@ fun FioApp(
     exportMessage: String?,
     onExportMarkdown: () -> Unit,
     onExportText: () -> Unit,
+    onEnableReturns: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var surface by remember { mutableStateOf(MainSurface.WRITE) }
+
+    state.openedReturn?.let { opened ->
+        ReturnScreen(
+            pending = opened,
+            onDismiss = viewModel::dismissOpenedReturn,
+            onNeverReturn = viewModel::neverReturnOpenedEntry,
+        )
+        return
+    }
 
     Scaffold(
         bottomBar = {
@@ -96,6 +108,7 @@ fun FioApp(
                 authorizeFresh = authorizeFresh,
                 onExportMarkdown = onExportMarkdown,
                 onExportText = onExportText,
+                onEnableReturns = onEnableReturns,
             )
         }
     }
@@ -122,6 +135,18 @@ private fun WriteScreen(state: FioUiState, viewModel: FioViewModel, padding: Pad
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.padding(top = 28.dp),
         )
+        if (state.pendingReturnId != null) {
+            Card(modifier = Modifier.fillMaxWidth().padding(top = 18.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text("Algo seu voltou.", style = MaterialTheme.typography.bodyLarge)
+                    TextButton(onClick = viewModel::openPendingReturn) { Text("Abrir") }
+                }
+            }
+        }
         state.recoverableError?.let {
             Text(
                 text = it,
@@ -268,6 +293,34 @@ private fun EditEntryDialog(entry: Entry, onDismiss: () -> Unit, onSave: (String
 }
 
 @Composable
+private fun ReturnScreen(
+    pending: PendingReturn,
+    onDismiss: () -> Unit,
+    onNeverReturn: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 24.dp, vertical = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp),
+    ) {
+        Text("Algo seu voltou.", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
+        Text(displayDate(pending.entry), color = MaterialTheme.colorScheme.primary)
+        SelectionContainer {
+            Text(
+                text = pending.entry.content,
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f)) { Text("Fechar") }
+            TextButton(onClick = onNeverReturn, modifier = Modifier.weight(1f)) { Text("Não mostrar novamente") }
+        }
+    }
+}
+
+@Composable
 private fun SettingsScreen(
     state: FioUiState,
     viewModel: FioViewModel,
@@ -277,6 +330,7 @@ private fun SettingsScreen(
     authorizeFresh: (() -> Unit) -> Unit,
     onExportMarkdown: () -> Unit,
     onExportText: () -> Unit,
+    onEnableReturns: () -> Unit,
 ) {
     var permanentDelete by remember { mutableStateOf<Entry?>(null) }
     permanentDelete?.let { entry ->
@@ -300,6 +354,36 @@ private fun SettingsScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item { Text("Configurações", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() }) }
+        item { SectionTitle("Devoluções") }
+        item {
+            when (state.settings.returnConsentState) {
+                ReturnConsentState.NOT_CONFIGURED -> {
+                    Text("O Fio pode, de vez em quando, devolver uma entrada antiga. Nada será enviado para fora do aparelho.")
+                    Button(
+                        onClick = onEnableReturns,
+                        enabled = !state.returnActionInProgress,
+                        modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+                    ) { Text("Permitir devoluções") }
+                }
+                ReturnConsentState.ENABLED -> {
+                    Text("Devoluções ativas. Você continua no controle e pode pausar quando quiser.")
+                    OutlinedButton(
+                        onClick = viewModel::pauseReturns,
+                        enabled = !state.returnActionInProgress,
+                        modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+                    ) { Text("Pausar devoluções") }
+                }
+                ReturnConsentState.PAUSED -> {
+                    Text("Devoluções pausadas. Escrever, ler e exportar continuam disponíveis.")
+                    OutlinedButton(
+                        onClick = viewModel::resumeReturns,
+                        enabled = !state.returnActionInProgress,
+                        modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+                    ) { Text("Retomar devoluções") }
+                }
+            }
+        }
+        item { HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp)) }
         item { SectionTitle("Privacidade") }
         item { Text("O conteúdo é ocultado nas capturas e na tela de aplicativos recentes. O bloqueio é opcional e usa a proteção do seu aparelho.") }
         item {
@@ -340,7 +424,7 @@ private fun SettingsScreen(
             }
         }
         item { Spacer(Modifier.height(18.dp)) }
-        item { Text("M1 local: sem conta, sincronização, analytics ou devoluções ativas.", style = MaterialTheme.typography.bodySmall) }
+        item { Text("M2 local: devoluções baseadas em tempo, sem conta, sincronização ou analytics.", style = MaterialTheme.typography.bodySmall) }
     }
 }
 
