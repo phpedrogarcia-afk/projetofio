@@ -3,14 +3,14 @@
 > **Data:** 2026-12-18  
 > **De:** Antigravity (Principal Engineer — Project Ascension)  
 > **Para:** Astra (Próximo Engenheiro Principal)  
-> **Branch recuperável:** `antigravity/fio-ascension-v1` (baseada em `origin/antigravity/sereno-deep-refinement-v1` @ `8cf406f`)  
+> **Branch publicada no GitHub:** `origin/antigravity/fio-ascension-v1` (baseada em `origin/antigravity/sereno-deep-refinement-v1` @ `8cf406f`)  
 > **Bússola de entrada rápida:** [`BUSSOLA.md`](BUSSOLA.md)
 
 ---
 
 ## 1. Resumo Executivo: O que Você Está Recebendo
 
-Você está recebendo um **aplicativo Android funcional, compilável (Debug e Release), verificado em emulador real API 36**, com **895/895 testes unitários verdes**, **0 erros de lint**, repositório Git íntegro e toda a verdade técnica reconciliada sem maquiagem.
+Você está recebendo um **aplicativo Android funcional, compilável (Debug e Release), verificado em emulador real API 36**, com **898/898 testes unitários verdes (69 classes)**, **294/294 testes instrumentados reais aprovados no AVD API 36 (0 falhas)**, **0 erros de lint**, branch publicada no GitHub e toda a verdade técnica reconciliada sem maquiagem.
 
 ### O que foi recuperado, diagnosticado e entregue nesta missão
 
@@ -31,11 +31,16 @@ Você está recebendo um **aplicativo Android funcional, compilável (Debug e Re
    - Ao executar o app no emulador API 36 e inspecionar `01-home-sereno-live.png`, foi detectado que o Tema Sereno desenhava ícones **pretos** na barra de status sobre o fundo escuro oliva (`SerenoOliveDark`), falhando contraste WCAG AA.
    - Corrigido `resolveSystemBarsConfiguration` em `Theme.kt` para usar `SerenoOliveDark` + `useLightIcons = true` em ambos os modos, com prova visual pós-correção em `plans/evidence/FIO-ASCENSION-001/04-home-sereno-statusbar-fixed-live.png`.
 
-4. **Execução Real em Emulador API 36 (`FioForja_API36_APK`):**
+4. **Execução Real e Saneamento Completo da Suíte Instrumentada em API 36 (`FioForja_API36_APK`, commit `aac2469`):**
    - APK Debug instalado e executado em cold launch.
    - Fluxo real de `ACTION_SEND` verificado com `adb shell am start` + `uiautomator dump` + screenshot (`02-action-send-draft-live.png`).
    - Sobrevivência real do rascunho após `KEYCODE_HOME` + `am force-stop` + relaunch comprovada (`03-draft-survived-process-death-live.png`).
-   - Suíte instrumentada completa executada via `AndroidJUnitRunner`: **253/285 passaram**; as **32 falhas pré-existentes** foram capturadas integralmente em `plans/evidence/FIO-ASCENSION-001/instrumented-api36-run.log` e diagnosticadas (drift de datas de junho/2026, dupla chamada de `setContent` em testes antigos e fixtures desatualizadas).
+   - Todas as 32 falhas pré-existentes da suíte `androidTest` foram corrigidas em 16 arquivos e os 9 métodos de `EncryptedPersistenceTest` foram destravados (`: Unit`), levando a execução real de `AndroidJUnitRunner` no AVD API 36 para **294/294 PASS (0 falhas)** (`plans/evidence/FIO-ASCENSION-001/instrumented-api36-run.log`).
+
+5. **Serialização Aditiva de Observações Posteriores no Export Local (ADR-053, commit `ae4a32f`):**
+   - `FioService.export()` agora serializa todas as observações posteriores (`EntryObservation`, Schema 5) de cada entrada ativa em ordem cronológica estrita (`createdAt ASC, id ASC`), tanto em Markdown (`### Observações posteriores`) quanto em Texto Puro (`--- Observações posteriores ---`), preservando palavras verbatim (I-01) e cobrindo-as no checksum SHA-256.
+   - 100% retrocompatível: entradas sem observações permanecem idênticas byte a byte ao formato de ADR-046, e `LocalImportParser` continua fazendo round-trip sem erros e sem contaminar a entrada original.
+   - Observações de entradas na lixeira nunca vazam para o export (I-14, I-18). Coberto por 3 novos testes em `ExportRoundTripTest.kt` (**898/898 unitários verdes**).
 
 ---
 
@@ -49,24 +54,24 @@ Você está recebendo um **aplicativo Android funcional, compilável (Debug e Re
 | **Índice de Evidências** | [`plans/EVIDENCE-INDEX.md`](plans/EVIDENCE-INDEX.md) | Hashes, logs e screenshots |
 | **Decisões Arquiteturais & Harvest** | [`plans/ARCHITECTURE-DECISIONS.md`](plans/ARCHITECTURE-DECISIONS.md) | ADRs + tabela KEEP/ADAPT/REPLACE |
 | **Próxima Alavancagem (Backlog Astra)** | [`plans/NEXT-LEVERAGE.md`](plans/NEXT-LEVERAGE.md) | Priorizado por impacto real |
-| **APK Debug Verificado** | `app/mobile/build/outputs/apk/debug/mobile-debug.apk` | `17.168.302 bytes` · SHA-256 `ACEDC18BA122EEE7D2325B71FBA826F19C63EBE98C5C21CF940C5E2EA85B14A4` |
-| **APK Release Compilado** | `app/mobile/build/outputs/apk/release/mobile-release-unsigned.apk` | `12.650.841 bytes` · SHA-256 `589010DAAEE65CE2D0E9BF2F206FA30E5AE8EC62D8309A81CBE86FAE83DD3D30` |
+| **APK Debug Verificado** | `app/mobile/build/outputs/apk/debug/mobile-debug.apk` | `17.168.302 bytes` · SHA-256 `4B25CDC15B3C1FED39276B0F084D1EB17E607DDE3267E89502D302B5C0F7CF40` |
+| **APK Release Compilado** | `app/mobile/build/outputs/apk/release/mobile-release-unsigned.apk` | `12.650.841 bytes` · SHA-256 `C0E62268684AC46C4989D877C8C93706CD25CD4EAAFE707955CFA038348B734B` |
+| **APK AndroidTest Compilado** | `app/mobile/build/outputs/apk/androidTest/debug/mobile-debug-androidTest.apk` | `1.579.417 bytes` · SHA-256 `9C2F275ED8FD92FD47BFCC7244F43F19979548A0B09408F7CC59E59F0132D096` |
 | **Capturas Reais API 36** | `plans/evidence/FIO-ASCENSION-001/01..04-*.png` | 4 screenshots reais verificados |
-| **Log Instrumentado API 36** | `plans/evidence/FIO-ASCENSION-001/instrumented-api36-run.log` | 285 testes executados (253 PASS, 32 FAIL pré-existentes) |
+| **Log Instrumentado API 36** | `plans/evidence/FIO-ASCENSION-001/instrumented-api36-run.log` | **294/294 testes PASS (0 falhas)** no AVD API 36 |
 
 ---
 
 ## 3. Limitações Conhecidas (Transparência Total)
 
-1. **32/285 testes instrumentados pré-existentes falham no AVD API 36:** não há P0 de produção neles — são bugs nos próprios testes antigos (datas fixas de 2026-06-15 agora no passado, múltiplos `composeRule.setContent` no mesmo método, asserts para textos antigos de `SettingsScreen`/`ProfileScreen`). Corrigi-los é o **Item #1** em `plans/NEXT-LEVERAGE.md`.
-2. **Exportação v1.0 ainda não inclui `entry_observations`:** observações posteriores salvas na tabela `entry_observations` (Schema 5) ficam seguras no banco criptografado, mas ainda não são serializadas no arquivo exportado `.md`/`.txt` (exige ADR aditivo sobre formato v1.1 ou seção compatível).
-3. **Gates físicos/humanos continuam abertos:** TalkBack em aparelho físico, segundo fabricante Android (além do Xiaomi Poco validado em ago/2026), revisão criptográfica independente (`docs/security/CRYPTO-REVIEW-PACKET.md`) e piloto humano (`pilot/`).
-4. **Push para GitHub:** commits permanecem seguros na branch local `antigravity/fio-ascension-v1` aguardando autorização explícita do fundador para `git push` ou PR.
+1. **Importação de observações posteriores (`LocalImportParser`):** o export v1.0 (ADR-053) preserva todas as `EntryObservation` verbatim e o `LocalImportParser` reimporta a entrada principal sem erros nem contaminação, mas a reconstrução automática de observações na importação ainda não existe (fica como melhoria futura opcional).
+2. **Gates físicos/humanos continuam abertos:** TalkBack em aparelho físico, segundo fabricante Android (além do Xiaomi Poco validado em ago/2026), revisão criptográfica independente (`docs/security/CRYPTO-REVIEW-PACKET.md`) e piloto humano (`pilot/`).
+3. **Branch publicada (não mesclada em `main`):** `origin/antigravity/fio-ascension-v1` está publicada no GitHub; `main` segue intocada conforme regra de governança.
 
 ---
 
 ## 4. Primeiro Passo Recomendado para o Astra
 
 1. Leia `BUSSOLA.md` e `plans/NEXT-LEVERAGE.md`.
-2. Ataque o **Item #1 de `NEXT-LEVERAGE.md`**: sanear os 32 testes instrumentados quebrados em `app/mobile/src/androidTest/` para levar a execução real em API 36 de `253/285` para `285/285` verdes.
-3. Em seguida, avalie o **Item #2** (incluir `entry_observations` na exportação preservando compatibilidade com `fio-export-v1`) e o **Item #3** (tolerância controlada a pequenos erros de digitação / busca em observações sem violar Invariante I-01).
+2. L1 (294/294 instrumentados verdes) e L2 (`EntryObservation` no export via ADR-053) já foram **concluídos e verificados**.
+3. Ataque o próximo item de maior impacto em `plans/NEXT-LEVERAGE.md`: **L3** (`ExportCoordinator` SAF edge-case contracts), **L4** (busca em observações + frases exatas + tolerância controlada a 1 typo sem violar I-01) ou **L5** (`last_exported_at` local e aviso calmo de cópia externa para mitigar K-01/D-5).

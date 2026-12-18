@@ -3,8 +3,8 @@
 > **Última verificação real:** 2026-12-18  
 > **Repositório canônico local:** `C:\Users\phped\Projetos\ProjetoFio\ProjetoFio`  
 > **Remoto GitHub:** `https://github.com/phpedrogarcia-afk/projetofio.git`  
-> **Branch ativa verificada:** `antigravity/fio-ascension-v1` (base `antigravity/sereno-deep-refinement-v1` @ `8cf406f`)  
-> **Baseline comprovada:** **895/895** testes unitários verdes · **0** erros de lint · **253/285** instrumentados reais aprovados no AVD API 36 (32 falhas pré-existentes de fixtures/testes catalogadas) · APKs Debug e Release compiláveis.
+> **Branch ativa verificada (publicada no GitHub):** `antigravity/fio-ascension-v1` (base `antigravity/sereno-deep-refinement-v1` @ `8cf406f`)  
+> **Baseline comprovada:** **898/898** testes unitários verdes (69 classes) · **0** erros de lint · **294/294** testes instrumentados reais aprovados no AVD API 36 (**0 falhas**) · APKs Debug e Release compiláveis.
 
 ---
 
@@ -33,7 +33,7 @@ Leia **apenas** estes arquivos antes de agir (evite full scan do repositório):
 | 4 | `plans/QUALITY-GATES.md` | Matriz honesta G01–G15 (`PASS` / `PASS_WITH_LIMITATIONS` / lacunas) |
 | 5 | `plans/NEXT-LEVERAGE.md` | Próximas intervenções de maior retorno técnico/produto |
 | 6 | `AGENTS.md` + `docs/atlas/INVARIANTS.md` | Regras invioláveis e invariantes I-01..I-40 |
-| 7 | `docs/DECISIONS.md` + `plans/ARCHITECTURE-DECISIONS.md` | ADRs aceitos (ADR-001..ADR-052) e decisões de engenharia |
+| 7 | `docs/DECISIONS.md` + `plans/ARCHITECTURE-DECISIONS.md` | ADRs aceitos (ADR-001..ADR-053) e decisões de engenharia |
 
 ---
 
@@ -48,7 +48,7 @@ Leia **apenas** estes arquivos antes de agir (evite full scan do repositório):
 | **Reencontrar (Tempo)** | `domain/TimeReturnEngine.kt`, `application/TimeReturnsService.kt`, `ui/returns/ReturnScreen.kt` | Motor V0 temporal puro (ADR-041/052), cooldown 7d, tiers bootstrap 7/14/30d, quiet hours, WorkManager + notificação genérica |
 | **Detalhe & Observações** | `ui/entry/EntryDetailScreen.kt` | Leitura carta, editar/excluir, favoritar/fixar, lacrar, camada separada `EntryObservation` (não muta original) |
 | **Arquivo & Universo** | `ui/archive/ArchiveScreen.kt`, `ui/archive/UniverseView.kt` | Lista cronológica determinística (`isPinned DESC, originalCreatedAt DESC`), filtros, visualização orbital |
-| **Import / Export** | `domain/LocalImportParser.kt`, `application/ImportService.kt`, `application/ExportCoordinator.kt` | Import Fio TXT / Fio Markdown (`fio-export-v1`) / blocos `--- FIO ENTRY ---` com SHA-256 dedup e rollback 30d; Export `.md`/`.txt` + SHA-256 |
+| **Import / Export** | `domain/LocalImportParser.kt`, `application/ImportService.kt`, `application/ExportCoordinator.kt`, `application/FioService.kt` | Import Fio TXT / Fio Markdown (`fio-export-v1`) / blocos `--- FIO ENTRY ---` com SHA-256 dedup e rollback 30d; Export `.md`/`.txt` + observações posteriores (ADR-053) + SHA-256 |
 | **Persistência & Cripto** | `persistence/FioDatabase.kt`, `persistence/FioDao.kt`, `persistence/RoomFioRepository.kt`, `crypto/AesGcmContentCipher.kt` | Room Schema 5 (`MIGRATION_1_2`..`4_5`), chaves estrangeiras (`CASCADE`/`SET NULL`), AES-256-GCM + AAD + Android Keystore |
 | **Temas & Acessibilidade** | `ui/theme/Theme.kt`, `ui/theme/Color.kt`, `ui/theme/FioBackdrop.kt`, `ui/theme/sereno/`, `ui/theme/cosmic/` | Temas `SERENO` (padrão, oliva/marfim/latão) e `CEU_NOTURNO` (cósmico), barras de sistema WCAG AA |
 
@@ -59,7 +59,7 @@ Leia **apenas** estes arquivos antes de agir (evite full scan do repositório):
 Execute a partir de `C:\Users\phped\Projetos\ProjetoFio\ProjetoFio\app`:
 
 ```powershell
-# 1. Suíte unitária completa (895 testes — L2)
+# 1. Suíte unitária completa (898 testes — L2)
 .\gradlew.bat :mobile:testDebugUnitTest --no-daemon
 
 # 2. Verificação pré-merge completa (unitários + APKs debug/release + lint — L3)
@@ -93,7 +93,7 @@ Execute a partir de `C:\Users\phped\Projetos\ProjetoFio\ProjetoFio\app`:
 ## 6. Realidade vs. Documentos Antigos (Armadilhas Já Resolvidas)
 
 - **`FIO-PRODUCT-STATE.md` (ago/2026) estava desatualizado:** citava suporte a Day One / Google Keep / Diaro / Journey / JSON. **Verdade do código:** `LocalImportParser.kt` suporta exclusivamente Fio TXT, Fio Markdown (`fio-export-v1`) e blocos genéricos `--- FIO ENTRY ---` (rejeitando binários/containers/HTML ativo por segurança).
-- **`README.md` antigo citava 51 testes e Schema 3:** a base real está em **Room Schema 5** e **895 testes unitários** (69 classes).
+- **`README.md` antigo citava 51 testes e Schema 3:** a base real está em **Room Schema 5** e **898 testes unitários** (69 classes).
 - **Navegação viva atual (`FioApp.kt`):** usa `HorizontalPager` com 4 abas (`Início`, `Arquivo`, `Você`, `Ajustes`). A busca viva roda dentro de `ArchiveScreen.kt` (enquanto `SearchScreen.kt` existe como superfície isolada coberta por testes).
 - **Build flags (`ProjectContractTest.kt`):** `TIME_RETURNS_ENGINEERING_ENABLED` e `LOCAL_IMPORT_ENGINEERING_ENABLED` são `true` apenas na variante `validation` (`false` em `debug`/`release`).
-- **Suíte instrumentada real:** contém **285 testes** (30 classes). Em execução real no AVD API 36 (2026-12-18), **253 passaram** e **32 falharam** por drift de fixtures/datas antigas e testes que chamam `setContent` duas vezes (detalhado em `plans/QUALITY-GATES.md` e `plans/NEXT-LEVERAGE.md`).
+- **Suíte instrumentada real:** contém **294 testes** (30 classes, incluindo os 9 métodos de `EncryptedPersistenceTest` destravados em `aac2469`). Em execução real no AVD API 36 (2026-12-18), **294/294 passaram (0 falhas)** — log completo em `plans/evidence/FIO-ASCENSION-001/instrumented-api36-run.log`.

@@ -1,6 +1,6 @@
 # ARCHITECTURE DECISIONS & HARVEST LEDGER — ProjetoFio
 
-> **Fonte de autoridade canônica:** [`docs/DECISIONS.md`](../docs/DECISIONS.md) (ADR-001 até ADR-052).  
+> **Fonte de autoridade canônica:** [`docs/DECISIONS.md`](../docs/DECISIONS.md) (ADR-001 até ADR-053).  
 > Este documento consolida o mapa arquitetural vivo e as decisões de engenharia/harvest da missão `FIO-ASCENSION-001` sem reescrever ou sobrescrever ADRs aceitos.
 
 ---
@@ -45,3 +45,4 @@ Avaliação técnica aplicada durante `FIO-ASCENSION-001` comparando o Fio contr
 3. **AD-ASC-03 (`ACTION_SEND` Privacy-Safe Queue):** Intents `ACTION_SEND` (`text/plain`) são enfileirados em `MainActivity` e só chegam ao `FioViewModel` após resolução do `AppLock`/`PrivacyCover`; em arranque frio, são mesclados sobre o rascunho carregado do disco antes de liberar `loading = false`.
 4. **AD-ASC-04 (Archive Search Fidelity):** `ArchiveScreen` passa a compor `ArchiveFilter` com `matchingIds` e exibir `searchHitsCountSummary` + `searchSealedCountSummary` (Invariante I-16), já que `FioApp` usa 4 abas com busca integrada ao Arquivo.
 5. **AD-ASC-05 (Sereno System Bars Contrast):** Como `SerenoColors` é um esquema escuro oliva-espresso em qualquer modo do sistema, `resolveSystemBarsConfiguration` sempre entrega `useLightIcons = true` sobre `SerenoOliveDark`.
+6. **AD-ASC-06 / ADR-053 (Additive `EntryObservation` Export):** `FioService.export()` serializa observações posteriores (`createdAt ASC, id ASC`) após os exatos `<N>` bytes UTF-8 de `entry.content` em Markdown (`### Observações posteriores`) e Texto Puro (`--- Observações posteriores ---`), incluindo-as no `bodyChecksum` SHA-256 quando presentes e preservando 100% de retrocompatibilidade byte a byte com `fio-export-v1` e `LocalImportParser` (`ae4a32f`).
