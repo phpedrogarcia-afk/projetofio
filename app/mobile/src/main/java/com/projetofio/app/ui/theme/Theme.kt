@@ -171,14 +171,16 @@ internal fun resolveSystemBarsConfiguration(
     theme: FioVisualTheme,
     isNightMode: Boolean,
 ): SystemBarsConfig {
+    // Both Sereno (SerenoOliveDark) and Céu Noturno (CosmicBackground) render
+    // dark atmospheric backdrops regardless of system night mode, so system bar
+    // icons must always be light to satisfy WCAG AA contrast on edge-to-edge APIs.
     val background = when (theme) {
         FioVisualTheme.CEU_NOTURNO -> CosmicBackground
-        FioVisualTheme.SERENO -> if (isNightMode) DarkBackground else LightBackground
+        FioVisualTheme.SERENO -> SerenoOliveDark
     }
-    val useLightIcons = theme == FioVisualTheme.CEU_NOTURNO || isNightMode
     return SystemBarsConfig(
         backgroundColor = background,
-        useLightIcons = useLightIcons,
+        useLightIcons = true,
     )
 }
 

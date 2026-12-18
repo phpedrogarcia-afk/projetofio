@@ -43,31 +43,28 @@ class FioVisualThemeSystemBarsTest {
     }
 
     @Test
-    fun resolveSystemBarsConfigurationSerenoAdaptsToNightMode() {
+    fun resolveSystemBarsConfigurationSerenoAlwaysUsesLightIconsOnDarkOliveBackdrop() {
         val dayConfig = resolveSystemBarsConfiguration(FioVisualTheme.SERENO, isNightMode = false)
         val nightConfig = resolveSystemBarsConfiguration(FioVisualTheme.SERENO, isNightMode = true)
 
-        assertEquals(LightBackground, dayConfig.backgroundColor)
-        assertFalse(dayConfig.useLightIcons)
+        assertEquals(SerenoOliveDark, dayConfig.backgroundColor)
+        assertTrue(dayConfig.useLightIcons)
 
-        assertEquals(DarkBackground, nightConfig.backgroundColor)
+        assertEquals(SerenoOliveDark, nightConfig.backgroundColor)
         assertTrue(nightConfig.useLightIcons)
     }
 
     @Test
     fun systemBarsIconColorContrastsMeetWcagAaRequirements() {
         val ceuConfig = resolveSystemBarsConfiguration(FioVisualTheme.CEU_NOTURNO, isNightMode = false)
-        // Cosmic system bars use light icons (Color.White)
         val ceuIconColor = if (ceuConfig.useLightIcons) Color.White else Color.Black
         assertTrue(ColorContrast.meetsWcagAaNormalText(ceuIconColor, ceuConfig.backgroundColor))
 
         val serenoDayConfig = resolveSystemBarsConfiguration(FioVisualTheme.SERENO, isNightMode = false)
-        // Sereno day system bars use dark icons (Color.Black)
         val serenoDayIconColor = if (serenoDayConfig.useLightIcons) Color.White else Color.Black
         assertTrue(ColorContrast.meetsWcagAaNormalText(serenoDayIconColor, serenoDayConfig.backgroundColor))
 
         val serenoNightConfig = resolveSystemBarsConfiguration(FioVisualTheme.SERENO, isNightMode = true)
-        // Sereno night system bars use light icons (Color.White)
         val serenoNightIconColor = if (serenoNightConfig.useLightIcons) Color.White else Color.Black
         assertTrue(ColorContrast.meetsWcagAaNormalText(serenoNightIconColor, serenoNightConfig.backgroundColor))
     }
