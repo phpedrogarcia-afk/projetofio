@@ -21,5 +21,6 @@ class AndroidDocumentWriter(
 internal fun writeToStream(output: OutputStream, document: String) {
     output.bufferedWriter(StandardCharsets.UTF_8).use { writer ->
         writer.write(document)
+        writer.flush()
     }
 }

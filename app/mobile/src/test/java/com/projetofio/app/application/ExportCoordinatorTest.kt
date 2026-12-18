@@ -1,6 +1,10 @@
 package com.projetofio.app.application
 
+import java.io.IOException
+import java.io.OutputStream
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -132,6 +136,94 @@ class ExportCoordinatorTest {
         )
 
         assertEquals(ExportFormat.PLAIN_TEXT, receivedFormat)
+    }
+
+    @Test
+    fun concurrentReentrantExportIsRejectedWithoutBuildingOrWritingAndRecoversAfterCompletion() = runBlocking {
+        val started = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        var secondBuilt = false
+        var secondWritten = false
+
+        val firstJob = async {
+            coordinator.export(
+                destination = "dest-1",
+                format = ExportFormat.MARKDOWN,
+                buildDocument = {
+                    started.complete(Unit)
+                    release.await()
+                    "primeira exportação"
+                },
+                writeDocument = { _, _ -> Unit },
+            )
+        }
+
+        started.await()
+        assertTrue(coordinator.isExporting)
+
+        val concurrentOutcome = coordinator.export(
+            destination = "dest-2",
+            format = ExportFormat.PLAIN_TEXT,
+            buildDocument = {
+                secondBuilt = true
+                "segunda exportação"
+            },
+            writeDocument = { _, _ -> secondWritten = true },
+        )
+        assertEquals(ExportOutcome.CANCELLED, concurrentOutcome)
+        assertFalse("Concurrent export must not build document", secondBuilt)
+        assertFalse("Concurrent export must not write document", secondWritten)
+
+        release.complete(Unit)
+        assertEquals(ExportOutcome.SUCCESS, firstJob.await())
+        assertFalse(coordinator.isExporting)
+
+        // Subsequent export after completion succeeds normally
+        val thirdOutcome = coordinator.export(
+            destination = "dest-3",
+            format = ExportFormat.PLAIN_TEXT,
+            buildDocument = { "terceira exportação" },
+            writeDocument = { _, _ -> Unit },
+        )
+        assertEquals(ExportOutcome.SUCCESS, thirdOutcome)
+    }
+
+    @Test
+    fun revokedSafPermissionAndPartialStreamFlushFailureDegradeToFailedAndReleaseGuard() = runBlocking {
+        val securityFailure = coordinator.export(
+            destination = "revoked-uri",
+            format = ExportFormat.MARKDOWN,
+            buildDocument = { "texto" },
+            writeDocument = { _, _ -> throw SecurityException("SAF URI permission revoked") },
+        )
+        assertEquals(ExportOutcome.FAILED, securityFailure)
+        assertFalse(coordinator.isExporting)
+
+        val failingFlushStream = object : OutputStream() {
+            override fun write(b: Int) = Unit
+            override fun flush() {
+                throw IOException("ENOSPC during flush")
+            }
+        }
+        val flushFailure = coordinator.export(
+            destination = failingFlushStream,
+            format = ExportFormat.PLAIN_TEXT,
+            buildDocument = { "conteúdo parcial" },
+            writeDocument = { stream, doc -> writeToStream(stream, doc) },
+        )
+        assertEquals(ExportOutcome.FAILED, flushFailure)
+        assertFalse(coordinator.isExporting)
+
+        // Guard must also release after CancellationException
+        runCatching {
+            coordinator.export(
+                destination = "cancel-uri",
+                format = ExportFormat.MARKDOWN,
+                buildDocument = { throw CancellationException("cancelled") },
+                writeDocument = { _, _ -> Unit },
+            )
+        }
+        assertFalse(coordinator.isExporting)
     }
 }
 
