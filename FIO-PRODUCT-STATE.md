@@ -1,5 +1,8 @@
 # FIO-PRODUCT-STATE: Estado Consolidado do Produto Fio
 
+> **AVISO DE RECONCILIAÇÃO (2026-12-18):** Este arquivo é um **snapshot histórico de agosto/2026**, substituído como fonte viva por [`BUSSOLA.md`](BUSSOLA.md) e [`plans/PROJECT-STATE.md`](plans/PROJECT-STATE.md).  
+> **Correção factual:** A linha "Importação Local" abaixo mencionava incorretamente Day One / Google Keep / Diaro / Journey / JSON; a implementação real em `LocalImportParser.kt` suporta exclusivamente Fio TXT, Fio Markdown (`fio-export-v1`) e blocos genéricos `--- FIO ENTRY ---`.
+
 **Data:** 22 de Agosto de 2026  
 **Versão do Schema:** 5 (`MIGRATION_4_5`)  
 **Branch de Trabalho:** `antigravity/product-dogfood-v1` (base `antigravity/product-completion-v1` @ `90d8bd2`)

@@ -1,0 +1,587 @@
+
+com.projetofio.app.AccessibilityContractTest:........
+Error in noteDetailScreenActionsAndObservationsRespectContract(com.projetofio.app.AccessibilityContractTest):
+java.lang.AssertionError: Failed to inject touch input.
+Reason: Expected exactly '1' node but could not find any node that satisfies: (TestTag = 'fio-note-back-button')
+
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow(SemanticsNodeInteraction.kt:178)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow$default(SemanticsNodeInteraction.kt:150)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchSemanticsNode(SemanticsNodeInteraction.kt:84)
+	at androidx.compose.ui.test.ActionsKt.performTouchInput(Actions.kt:401)
+	at androidx.compose.ui.test.AndroidActions.performClickImpl(Actions.android.kt:23)
+	at androidx.compose.ui.test.ActionsKt.performClick(Actions.kt:59)
+	at com.projetofio.app.AccessibilityContractTest.noteDetailScreenActionsAndObservationsRespectContract(AccessibilityContractTest.kt:400)
+.......
+com.projetofio.app.ActivityPrivacyFlagTest:.
+com.projetofio.app.AdverseConditionTest:...
+Error in concurrentSavesAndDraftAutosavesMaintainAtomicityWithoutCorruptingRecords(com.projetofio.app.AdverseConditionTest):
+java.lang.AssertionError
+	at org.junit.Assert.fail(Assert.java:87)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at org.junit.Assert.assertNotNull(Assert.java:713)
+	at org.junit.Assert.assertNotNull(Assert.java:723)
+	at com.projetofio.app.AdverseConditionTest$concurrentSavesAndDraftAutosavesMaintainAtomicityWithoutCorruptingRecords$1.invokeSuspend(AdverseConditionTest.kt:307)
+	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
+	at kotlinx.coroutines.EventLoopImplBase.processNextEvent(EventLoop.common.kt:256)
+	at kotlinx.coroutines.BlockingCoroutine.joinBlocking(Builders.kt:54)
+	at kotlinx.coroutines.BuildersKt__BuildersKt.runBlockingImpl(Builders.kt:30)
+	at kotlinx.coroutines.BuildersKt.runBlockingImpl(Unknown Source:1)
+	at kotlinx.coroutines.BuildersKt__Builders_concurrentKt.runBlockingK(Builders.concurrent.kt:172)
+	at kotlinx.coroutines.BuildersKt.runBlockingK(Unknown Source:1)
+	at kotlinx.coroutines.BuildersKt__Builders_concurrentKt.runBlockingK$default(Builders.concurrent.kt:157)
+	at kotlinx.coroutines.BuildersKt.runBlockingK$default(Unknown Source:1)
+	at com.projetofio.app.AdverseConditionTest.concurrentSavesAndDraftAutosavesMaintainAtomicityWithoutCorruptingRecords(AdverseConditionTest.kt:285)
+.
+Error in preflightCheckSucceedsForValidDatabaseFile(com.projetofio.app.AdverseConditionTest):
+android.database.sqlite.SQLiteException: unknown error (code 0 SQLITE_OK): Queries can be performed using SQLiteDatabase query or rawQuery methods only.
+	at android.database.sqlite.SQLiteConnection.nativeExecuteForChangedRowCount(Native Method)
+	at android.database.sqlite.SQLiteConnection.executeForChangedRowCount(SQLiteConnection.java:937)
+	at android.database.sqlite.SQLiteSession.executeForChangedRowCount(SQLiteSession.java:791)
+	at android.database.sqlite.SQLiteStatement.executeUpdateDelete(SQLiteStatement.java:67)
+	at android.database.sqlite.SQLiteDatabase.executeSql(SQLiteDatabase.java:2235)
+	at android.database.sqlite.SQLiteDatabase.execSQL(SQLiteDatabase.java:2154)
+	at androidx.sqlite.db.framework.FrameworkSQLiteDatabase.execSQL(FrameworkSQLiteDatabase.android.kt:264)
+	at com.projetofio.app.AdverseConditionTest.preflightCheckSucceedsForValidDatabaseFile(AdverseConditionTest.kt:206)
+
+Error in tamperedCiphertextVersionInDatabaseFailsClosedWithUnsupportedVersion(com.projetofio.app.AdverseConditionTest):
+java.lang.AssertionError
+	at org.junit.Assert.fail(Assert.java:87)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at org.junit.Assert.assertTrue(Assert.java:53)
+	at com.projetofio.app.AdverseConditionTest$tamperedCiphertextVersionInDatabaseFailsClosedWithUnsupportedVersion$1.invokeSuspend(AdverseConditionTest.kt:329)
+	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+	at kotlinx.coroutines.internal.ScopeCoroutine.afterResume(Scopes.kt:35)
+	at kotlinx.coroutines.AbstractCoroutine.resumeWith(AbstractCoroutine.kt:101)
+	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:47)
+	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:98)
+	at kotlinx.coroutines.EventLoopImplBase.processNextEvent(EventLoop.common.kt:256)
+	at kotlinx.coroutines.BlockingCoroutine.joinBlocking(Builders.kt:54)
+	at kotlinx.coroutines.BuildersKt__BuildersKt.runBlockingImpl(Builders.kt:30)
+	at kotlinx.coroutines.BuildersKt.runBlockingImpl(Unknown Source:1)
+	at kotlinx.coroutines.BuildersKt__Builders_concurrentKt.runBlockingK(Builders.concurrent.kt:172)
+	at kotlinx.coroutines.BuildersKt.runBlockingK(Unknown Source:1)
+	at kotlinx.coroutines.BuildersKt__Builders_concurrentKt.runBlockingK$default(Builders.concurrent.kt:157)
+	at kotlinx.coroutines.BuildersKt.runBlockingK$default(Unknown Source:1)
+	at com.projetofio.app.AdverseConditionTest.tamperedCiphertextVersionInDatabaseFailsClosedWithUnsupportedVersion(AdverseConditionTest.kt:316)
+......
+com.projetofio.app.AndroidKeystorePersistenceTest:.......
+com.projetofio.app.AndroidProviderFailureTest:...
+com.projetofio.app.AppearanceThemePersistenceTest:.........
+com.projetofio.app.AppearanceThemeSelectionTest:..
+com.projetofio.app.ArchiveScreenContractTest:...
+Error in archiveScreenContentSearchNoMatchesShowsSearchEmptyCopy(com.projetofio.app.ArchiveScreenContractTest):
+java.lang.AssertionError: Assert failed: The component with Text + InputText + EditableText contains 'Nenhuma lembrança encontrada para esta busca.' (ignoreCase: false) is not displayed!
+	at androidx.compose.ui.test.AssertionsKt.assertIsDisplayed(Assertions.kt:34)
+	at com.projetofio.app.ArchiveScreenContractTest.archiveScreenContentSearchNoMatchesShowsSearchEmptyCopy(ArchiveScreenContractTest.kt:339)
+.
+Error in archiveRowCosmicThemeLockedEntryHidesContentAndExposesTalkBackSemantics(com.projetofio.app.ArchiveScreenContractTest):
+java.lang.AssertionError: Failed: assertDoesNotExist.
+Reason: Did not expect any node but found '1' node that satisfies: (Text + InputText + EditableText contains 'Segredo cósmico estritamente confidencial.' (ignoreCase: false))
+Node found:
+Node #4819 at (l=0.0, t=0.0, r=1080.0, b=167.0)px, Tag: 'fio-archive-entry-archive-entry-locked-cosmic'
+ContentDescription = '[Abrir lembrança de 15 de maio de 2026 para ler ou editar. Segredo cósmico estritamente confidencial.]'
+Focused = 'false'
+Role = 'Button'
+Shape = 'RoundedCornerShape(topStart = CornerSize(size = 12.0.dp), topEnd = CornerSize(size = 12.0.dp), bottomEnd = CornerSize(size = 12.0.dp), bottomStart = CornerSize(size = 12.0.dp))'
+Text = '[15 de maio de 2026, há 7 meses, Segredo cósmico estritamente confidencial., ✦]'
+Actions = [ClearTextSubstitution, GetTextLayoutResult, OnClick, RequestFocus, SetTextSubstitution, ShowTextSubstitution]
+MergeDescendants = 'true'
+
+	at androidx.compose.ui.test.SemanticsNodeInteraction.assertDoesNotExist(SemanticsNodeInteraction.kt:101)
+	at com.projetofio.app.ArchiveScreenContractTest.archiveRowCosmicThemeLockedEntryHidesContentAndExposesTalkBackSemantics(ArchiveScreenContractTest.kt:638)
+................
+com.projetofio.app.CalendarSelectionContractTest:.....
+Error in selectedCellHeadlineAndConfirmedPolicyKeepTheSameCivilDate(com.projetofio.app.CalendarSelectionContractTest):
+java.lang.AssertionError: Action performScrollTo() failed.
+Reason: Expected exactly '1' node but could not find any node that satisfies: (ContentDescription = 'Definir retorno: Escolher uma data' (ignoreCase: false))
+
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow(SemanticsNodeInteraction.kt:178)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow$default(SemanticsNodeInteraction.kt:150)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchSemanticsNode(SemanticsNodeInteraction.kt:84)
+	at androidx.compose.ui.test.ActionsKt.performScrollTo(Actions.kt:80)
+	at com.projetofio.app.CalendarSelectionContractTest.selectedCellHeadlineAndConfirmedPolicyKeepTheSameCivilDate(CalendarSelectionContractTest.kt:44)
+
+com.projetofio.app.CosmicComponentsContractTest:..
+Error in allCosmicOrnamentsRenderCleanlyUnderCeuNoturnoTheme(com.projetofio.app.CosmicComponentsContractTest):
+java.lang.IllegalStateException: androidx.activity.ComponentActivity@b183b6f has already set content. If you have populated the Activity with a ComposeView, make sure to call setContent on that ComposeView instead of on the test rule; and make sure that that call to `setContent {}` is done after the ComposeTestRule has run
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$AndroidComposeUiTestImpl.setContent(ComposeUiTest.android.kt:922)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule.setContent(AndroidComposeTestRule.android.kt:524)
+	at com.projetofio.app.CosmicComponentsContractTest.allCosmicOrnamentsRenderCleanlyUnderCeuNoturnoTheme(CosmicComponentsContractTest.kt:39)
+.
+com.projetofio.app.EncryptedPersistenceTest:
+Error in initializationError(com.projetofio.app.EncryptedPersistenceTest):
+java.lang.RuntimeException: Failed to instantiate test runner class androidx.test.internal.runner.junit4.AndroidJUnit4ClassRunner
+
+
+	at androidx.test.ext.junit.runners.AndroidJUnit4.throwInitializationError(AndroidJUnit4.java:129)
+	at androidx.test.ext.junit.runners.AndroidJUnit4.loadRunner(AndroidJUnit4.java:121)
+	at androidx.test.ext.junit.runners.AndroidJUnit4.loadRunner(AndroidJUnit4.java:82)
+	at androidx.test.ext.junit.runners.AndroidJUnit4.<init>(AndroidJUnit4.java:56)
+	... 13 trimmed
+Caused by: java.lang.reflect.InvocationTargetException
+	at java.lang.reflect.Constructor.newInstance0(Native Method)
+	at java.lang.reflect.Constructor.newInstance(Constructor.java:343)
+	at androidx.test.ext.junit.runners.AndroidJUnit4.loadRunner(AndroidJUnit4.java:112)
+	... 16 more
+Caused by: org.junit.runners.model.InvalidTestClassError: Invalid test class 'com.projetofio.app.EncryptedPersistenceTest':
+  1. Method corruptedEnvelopeVersionInDatabaseFailsClosedWithUnsupportedVersion() should be void
+  2. Method tamperedCiphertextEnvelopeInDatabaseFailsClosedOnRead() should be void
+  3. Method tamperedObservationEnvelopeInDatabaseFailsClosed() should be void
+  4. Method corruptedEnvelopeHeaderInDatabaseFailsClosedWithInvalidEnvelope() should be void
+  5. Method crossKindSubstitutionInDatabaseFailsClosed() should be void
+  6. Method schemaVersionTamperInDatabaseFailsClosed() should be void
+	at org.junit.runners.ParentRunner.validate(ParentRunner.java:525)
+	at org.junit.runners.ParentRunner.<init>(ParentRunner.java:92)
+	at org.junit.runners.BlockJUnit4ClassRunner.<init>(BlockJUnit4ClassRunner.java:74)
+	at androidx.test.internal.runner.junit4.AndroidJUnit4ClassRunner.<init>(AndroidJUnit4ClassRunner.java:50)
+	at androidx.test.internal.runner.junit4.AndroidJUnit4ClassRunner.<init>(AndroidJUnit4ClassRunner.java:55)
+	... 19 more
+
+com.projetofio.app.HomeScreenContractTest:
+Error in homeScreenContentSavedNoticeDisplaysFeedback(com.projetofio.app.HomeScreenContractTest):
+java.lang.AssertionError: Assert failed: The component with Text + InputText + EditableText contains 'Guardado.' (ignoreCase: false) is not displayed!
+	at androidx.compose.ui.test.AssertionsKt.assertIsDisplayed(Assertions.kt:34)
+	at com.projetofio.app.HomeScreenContractTest.homeScreenContentSavedNoticeDisplaysFeedback(HomeScreenContractTest.kt:151)
+..................
+com.projetofio.app.M2AndroidContractTest:........
+com.projetofio.app.M3RepositoryContractTest:.......
+com.projetofio.app.NavigationContractTest:
+Error in floatingNavigationBarUpdatesSelectedStateForEveryPage(com.projetofio.app.NavigationContractTest):
+java.lang.IllegalStateException: androidx.activity.ComponentActivity@e14dad1 has already set content. If you have populated the Activity with a ComposeView, make sure to call setContent on that ComposeView instead of on the test rule; and make sure that that call to `setContent {}` is done after the ComposeTestRule has run
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$AndroidComposeUiTestImpl.setContent(ComposeUiTest.android.kt:922)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule.setContent(AndroidComposeTestRule.android.kt:524)
+	at com.projetofio.app.NavigationContractTest.floatingNavigationBarUpdatesSelectedStateForEveryPage(NavigationContractTest.kt:61)
+......
+Error in floatingNavigationBarMaintainsFourDestinationsAcrossThemeSwitches(com.projetofio.app.NavigationContractTest):
+java.lang.IllegalStateException: androidx.activity.ComponentActivity@e7c3142 has already set content. If you have populated the Activity with a ComposeView, make sure to call setContent on that ComposeView instead of on the test rule; and make sure that that call to `setContent {}` is done after the ComposeTestRule has run
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$AndroidComposeUiTestImpl.setContent(ComposeUiTest.android.kt:922)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule.setContent(AndroidComposeTestRule.android.kt:524)
+	at com.projetofio.app.NavigationContractTest.floatingNavigationBarMaintainsFourDestinationsAcrossThemeSwitches(NavigationContractTest.kt:204)
+
+com.projetofio.app.NoteBasicsContractTest:.
+Error in userCanDiscoverEditDeleteAndRecoverFromTheInterface(com.projetofio.app.NoteBasicsContractTest):
+java.lang.AssertionError: Failed to perform text input.
+Reason: Expected exactly '1' node but could not find any node that satisfies: (ContentDescription = 'Campo editar entrada' (ignoreCase: false))
+
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow(SemanticsNodeInteraction.kt:178)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow$default(SemanticsNodeInteraction.kt:150)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchSemanticsNode(SemanticsNodeInteraction.kt:84)
+	at androidx.compose.ui.test.TextActionsKt.getNodeAndFocus(TextActions.kt:124)
+	at androidx.compose.ui.test.TextActionsKt.getNodeAndFocus$default(TextActions.kt:119)
+	at androidx.compose.ui.test.TextActionsKt.performTextReplacement(TextActions.kt:82)
+	at com.projetofio.app.NoteBasicsContractTest.userCanDiscoverEditDeleteAndRecoverFromTheInterface(NoteBasicsContractTest.kt:67)
+..
+com.projetofio.app.NoteScreenContractTest:.................
+com.projetofio.app.OnboardingDialogContractTest:.............
+com.projetofio.app.PrivacySurfacesTest:.........
+com.projetofio.app.ProfileScreenContractTest:.
+Error in profileScreenTalkBackSemanticsAllMetricRowsUnderSerenoTheme(com.projetofio.app.ProfileScreenContractTest):
+java.lang.IllegalArgumentException: expiresAt must be after lockedUntil to ensure locked entries can be read once unlocked
+	at com.projetofio.app.domain.Entry.<init>(Models.kt:99)
+	at com.projetofio.app.domain.Entry.<init>(Models.kt:58)
+	at com.projetofio.app.ProfileScreenContractTest.createEntry(ProfileScreenContractTest.kt:54)
+	at com.projetofio.app.ProfileScreenContractTest.createEntry$default(ProfileScreenContractTest.kt:47)
+	at com.projetofio.app.ProfileScreenContractTest.profileScreenTalkBackSemanticsAllMetricRowsUnderSerenoTheme(ProfileScreenContractTest.kt:269)
+...
+Error in profileScreenUnconfiguredTalkBackSemanticsUnderSerenoAndCosmic(com.projetofio.app.ProfileScreenContractTest):
+java.lang.IllegalStateException: androidx.activity.ComponentActivity@e7d7cc0 has already set content. If you have populated the Activity with a ComposeView, make sure to call setContent on that ComposeView instead of on the test rule; and make sure that that call to `setContent {}` is done after the ComposeTestRule has run
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$AndroidComposeUiTestImpl.setContent(ComposeUiTest.android.kt:922)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule.setContent(AndroidComposeTestRule.android.kt:524)
+	at com.projetofio.app.ProfileScreenContractTest.profileScreenUnconfiguredTalkBackSemanticsUnderSerenoAndCosmic(ProfileScreenContractTest.kt:377)
+.
+Error in profileScreenConfiguredShowsNameEmailAndMetrics(com.projetofio.app.ProfileScreenContractTest):
+java.lang.AssertionError: Failed to perform checkIsDisplayed check: Expected at most 1 node but found 2 nodes that satisfy (Text + InputText + EditableText contains '1' (ignoreCase: false))
+	at androidx.compose.ui.test.AndroidAssertions_androidKt.checkIsDisplayed(AndroidAssertions.android.kt:35)
+	at androidx.compose.ui.test.AssertionsKt.isDisplayed(Assertions.kt:351)
+	at androidx.compose.ui.test.AssertionsKt.assertIsDisplayed(Assertions.kt:33)
+	at com.projetofio.app.ProfileScreenContractTest.profileScreenConfiguredShowsNameEmailAndMetrics(ProfileScreenContractTest.kt:144)
+..
+Error in profileScreenAvatarAndEditButtonSemanticsAnnounceAccurately(com.projetofio.app.ProfileScreenContractTest):
+java.lang.IllegalStateException: androidx.activity.ComponentActivity@281d886 has already set content. If you have populated the Activity with a ComposeView, make sure to call setContent on that ComposeView instead of on the test rule; and make sure that that call to `setContent {}` is done after the ComposeTestRule has run
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$AndroidComposeUiTestImpl.setContent(ComposeUiTest.android.kt:922)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule.setContent(AndroidComposeTestRule.android.kt:524)
+	at com.projetofio.app.ProfileScreenContractTest.profileScreenAvatarAndEditButtonSemanticsAnnounceAccurately(ProfileScreenContractTest.kt:248)
+
+Error in profileScreenCosmicThemeTalkBackSemanticsAndAllMetrics(com.projetofio.app.ProfileScreenContractTest):
+java.lang.IllegalArgumentException: expiresAt must be after lockedUntil to ensure locked entries can be read once unlocked
+	at com.projetofio.app.domain.Entry.<init>(Models.kt:99)
+	at com.projetofio.app.domain.Entry.<init>(Models.kt:58)
+	at com.projetofio.app.ProfileScreenContractTest.createEntry(ProfileScreenContractTest.kt:54)
+	at com.projetofio.app.ProfileScreenContractTest.createEntry$default(ProfileScreenContractTest.kt:47)
+	at com.projetofio.app.ProfileScreenContractTest.profileScreenCosmicThemeTalkBackSemanticsAndAllMetrics(ProfileScreenContractTest.kt:312)
+..
+com.projetofio.app.ReturnScreenContractTest:..
+Error in neverReturnConfirmDialogTalkBackSemanticsUnderBothThemes(com.projetofio.app.ReturnScreenContractTest):
+java.lang.IllegalStateException: androidx.activity.ComponentActivity@db24b13 has already set content. If you have populated the Activity with a ComposeView, make sure to call setContent on that ComposeView instead of on the test rule; and make sure that that call to `setContent {}` is done after the ComposeTestRule has run
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$AndroidComposeUiTestImpl.setContent(ComposeUiTest.android.kt:922)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule.setContent(AndroidComposeTestRule.android.kt:524)
+	at com.projetofio.app.ReturnScreenContractTest.neverReturnConfirmDialogTalkBackSemanticsUnderBothThemes(ReturnScreenContractTest.kt:285)
+..
+Error in returnScreenTimeZoneFormattingRespectsOriginalTimeZone(com.projetofio.app.ReturnScreenContractTest):
+java.lang.AssertionError: Assert failed: The component with Text + InputText + EditableText contains '14 de agosto de 2026' (ignoreCase: false) is not displayed!
+	at androidx.compose.ui.test.AssertionsKt.assertIsDisplayed(Assertions.kt:34)
+	at com.projetofio.app.ReturnScreenContractTest.returnScreenTimeZoneFormattingRespectsOriginalTimeZone(ReturnScreenContractTest.kt:364)
+.....
+com.projetofio.app.RoomSchemaTest:.........
+com.projetofio.app.SafLaunchTest:
+Error in importFilePickerLaunchesWithoutCrashing(com.projetofio.app.SafLaunchTest):
+java.lang.AssertionError: Failed to inject touch input.
+Reason: Expected exactly '1' node but could not find any node that satisfies: (Text + InputText + EditableText contains 'Importar notas' (ignoreCase: false))
+
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow(SemanticsNodeInteraction.kt:178)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow$default(SemanticsNodeInteraction.kt:150)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchSemanticsNode(SemanticsNodeInteraction.kt:84)
+	at androidx.compose.ui.test.ActionsKt.performTouchInput(Actions.kt:401)
+	at androidx.compose.ui.test.AndroidActions.performClickImpl(Actions.android.kt:23)
+	at androidx.compose.ui.test.ActionsKt.performClick(Actions.kt:59)
+	at com.projetofio.app.SafLaunchTest.importFilePickerLaunchesWithoutCrashing(SafLaunchTest.kt:53)
+
+Error in importPageNavigationAndIntegrityNoticeContracts(com.projetofio.app.SafLaunchTest):
+java.lang.AssertionError: Failed to inject touch input.
+Reason: Expected exactly '1' node but could not find any node that satisfies: (Text + InputText + EditableText contains 'Importar notas' (ignoreCase: false))
+
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow(SemanticsNodeInteraction.kt:178)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow$default(SemanticsNodeInteraction.kt:150)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchSemanticsNode(SemanticsNodeInteraction.kt:84)
+	at androidx.compose.ui.test.ActionsKt.performTouchInput(Actions.kt:401)
+	at androidx.compose.ui.test.AndroidActions.performClickImpl(Actions.android.kt:23)
+	at androidx.compose.ui.test.ActionsKt.performClick(Actions.kt:59)
+	at com.projetofio.app.SafLaunchTest.importPageNavigationAndIntegrityNoticeContracts(SafLaunchTest.kt:82)
+....
+com.projetofio.app.ScaffoldLaunchTest:......
+com.projetofio.app.SearchScreenContractTest:......
+Error in searchScreenContentSealedAndEmptyNoticesUnderCosmicTheme(com.projetofio.app.SearchScreenContractTest):
+java.lang.AssertionError: Assert failed: The component with ContentDescription = 'Nenhum resultado' (ignoreCase: false) is not displayed!
+	at androidx.compose.ui.test.AssertionsKt.assertIsDisplayed(Assertions.kt:34)
+	at com.projetofio.app.SearchScreenContractTest.searchScreenContentSealedAndEmptyNoticesUnderCosmicTheme(SearchScreenContractTest.kt:491)
+....
+Error in suggestionChipExposesA11yClickLabelInCosmicTheme(com.projetofio.app.SearchScreenContractTest):
+java.lang.AssertionError: Assert failed: The component with ContentDescription = 'Buscar por sonhos' (ignoreCase: false) is not displayed!
+	at androidx.compose.ui.test.AssertionsKt.assertIsDisplayed(Assertions.kt:34)
+	at com.projetofio.app.SearchScreenContractTest.suggestionChipExposesA11yClickLabelInCosmicTheme(SearchScreenContractTest.kt:808)
+........
+com.projetofio.app.SerenoComponentsContractTest:......
+com.projetofio.app.SettingsDialogsContractTest:.......
+Error in returnsSettingsPageRespectsContractWhenEnabledAndPaused(com.projetofio.app.SettingsDialogsContractTest):
+java.lang.IllegalStateException: androidx.activity.ComponentActivity@d82a5b6 has already set content. If you have populated the Activity with a ComposeView, make sure to call setContent on that ComposeView instead of on the test rule; and make sure that that call to `setContent {}` is done after the ComposeTestRule has run
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$AndroidComposeUiTestImpl.setContent(ComposeUiTest.android.kt:922)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule.setContent(AndroidComposeTestRule.android.kt:524)
+	at com.projetofio.app.SettingsDialogsContractTest.returnsSettingsPageRespectsContractWhenEnabledAndPaused(SettingsDialogsContractTest.kt:260)
+.
+Error in settingsScreenContentPermanentDeleteDialogFlow(com.projetofio.app.SettingsDialogsContractTest):
+java.lang.IllegalArgumentException: Failed requirement.
+	at com.projetofio.app.domain.Entry.<init>(Models.kt:87)
+	at com.projetofio.app.domain.Entry.<init>(Models.kt:58)
+	at com.projetofio.app.SettingsDialogsContractTest.settingsScreenContentPermanentDeleteDialogFlow(SettingsDialogsContractTest.kt:685)
+..
+Error in deletedSettingsPageRespectsContract(com.projetofio.app.SettingsDialogsContractTest):
+java.lang.IllegalArgumentException: Failed requirement.
+	at com.projetofio.app.domain.Entry.<init>(Models.kt:87)
+	at com.projetofio.app.domain.Entry.<init>(Models.kt:58)
+	at com.projetofio.app.SettingsDialogsContractTest.deletedSettingsPageRespectsContract(SettingsDialogsContractTest.kt:493)
+
+Error in privacySettingsPageRespectsContractWhenAuthenticationAvailableAndUnavailable(com.projetofio.app.SettingsDialogsContractTest):
+java.lang.AssertionError: Failed to retrieve bounds of the node.
+Reason: Expected exactly '1' node but could not find any node that satisfies: (TestTag = 'fio-app-lock-IMMEDIATE')
+
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow(SemanticsNodeInteraction.kt:178)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow$default(SemanticsNodeInteraction.kt:150)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchSemanticsNode(SemanticsNodeInteraction.kt:84)
+	at androidx.compose.ui.test.BoundsAssertionsKt.withUnclippedBoundsInRoot(BoundsAssertions.kt:259)
+	at androidx.compose.ui.test.BoundsAssertionsKt.assertHeightIsAtLeast-3ABfNKs(BoundsAssertions.kt:98)
+	at com.projetofio.app.SettingsDialogsContractTest.privacySettingsPageRespectsContractWhenAuthenticationAvailableAndUnavailable(SettingsDialogsContractTest.kt:423)
+........
+Error in settingsScreenContentNavigationBetweenOverviewAndSubPages(com.projetofio.app.SettingsDialogsContractTest):
+java.lang.AssertionError: Assert failed: The component with TestTag = 'fio-settings-nav-returns' is not displayed!
+	at androidx.compose.ui.test.AssertionsKt.assertIsDisplayed(Assertions.kt:34)
+	at com.projetofio.app.SettingsDialogsContractTest.settingsScreenContentNavigationBetweenOverviewAndSubPages(SettingsDialogsContractTest.kt:633)
+...
+com.projetofio.app.TemporalLockAndCopyTest:....
+com.projetofio.app.TemporalLockDialogContractTest:........
+com.projetofio.app.TrustedLocalFlowTest:
+Error in exactEntrySurvivesActivityRecreationAndRemainsInArchive(com.projetofio.app.TrustedLocalFlowTest):
+androidx.compose.ui.test.ComposeTimeoutException: Condition still not satisfied after 10000 ms
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$AndroidComposeUiTestImpl.waitUntil(ComposeUiTest.android.kt:887)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule.waitUntil(AndroidComposeTestRule.android.kt:482)
+	at com.projetofio.app.TrustedLocalFlowTest.exactEntrySurvivesActivityRecreationAndRemainsInArchive(TrustedLocalFlowTest.kt:48)
+
+com.projetofio.app.UniverseViewContractTest:..
+Error in universeViewEmptyStateDisplaysOrbitalFragmentNoticeInSerenoAndCosmicThemes(com.projetofio.app.UniverseViewContractTest):
+java.lang.IllegalStateException: androidx.activity.ComponentActivity@c6cabbe has already set content. If you have populated the Activity with a ComposeView, make sure to call setContent on that ComposeView instead of on the test rule; and make sure that that call to `setContent {}` is done after the ComposeTestRule has run
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$AndroidComposeUiTestImpl.setContent(ComposeUiTest.android.kt:922)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule.setContent(AndroidComposeTestRule.android.kt:524)
+	at com.projetofio.app.UniverseViewContractTest.universeViewEmptyStateDisplaysOrbitalFragmentNoticeInSerenoAndCosmicThemes(UniverseViewContractTest.kt:64)
+.
+Error in universeViewWithEntriesRendersCanvasCleanlyInBothThemes(com.projetofio.app.UniverseViewContractTest):
+java.lang.IllegalStateException: androidx.activity.ComponentActivity@f8df923 has already set content. If you have populated the Activity with a ComposeView, make sure to call setContent on that ComposeView instead of on the test rule; and make sure that that call to `setContent {}` is done after the ComposeTestRule has run
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$AndroidComposeUiTestImpl.setContent(ComposeUiTest.android.kt:922)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule.setContent(AndroidComposeTestRule.android.kt:524)
+	at com.projetofio.app.UniverseViewContractTest.universeViewWithEntriesRendersCanvasCleanlyInBothThemes(UniverseViewContractTest.kt:100)
+
+
+Time: 328.394
+There were 32 failures:
+1) noteDetailScreenActionsAndObservationsRespectContract(com.projetofio.app.AccessibilityContractTest)
+java.lang.AssertionError: Failed to inject touch input.
+Reason: Expected exactly '1' node but could not find any node that satisfies: (TestTag = 'fio-note-back-button')
+
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow(SemanticsNodeInteraction.kt:178)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow$default(SemanticsNodeInteraction.kt:150)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchSemanticsNode(SemanticsNodeInteraction.kt:84)
+	at androidx.compose.ui.test.ActionsKt.performTouchInput(Actions.kt:401)
+	at androidx.compose.ui.test.AndroidActions.performClickImpl(Actions.android.kt:23)
+	at androidx.compose.ui.test.ActionsKt.performClick(Actions.kt:59)
+	at com.projetofio.app.AccessibilityContractTest.noteDetailScreenActionsAndObservationsRespectContract(AccessibilityContractTest.kt:400)
+2) concurrentSavesAndDraftAutosavesMaintainAtomicityWithoutCorruptingRecords(com.projetofio.app.AdverseConditionTest)
+java.lang.AssertionError
+	at org.junit.Assert.fail(Assert.java:87)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at org.junit.Assert.assertNotNull(Assert.java:713)
+	at org.junit.Assert.assertNotNull(Assert.java:723)
+	at com.projetofio.app.AdverseConditionTest$concurrentSavesAndDraftAutosavesMaintainAtomicityWithoutCorruptingRecords$1.invokeSuspend(AdverseConditionTest.kt:307)
+	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
+	at kotlinx.coroutines.EventLoopImplBase.processNextEvent(EventLoop.common.kt:256)
+	at kotlinx.coroutines.BlockingCoroutine.joinBlocking(Builders.kt:54)
+	at kotlinx.coroutines.BuildersKt__BuildersKt.runBlockingImpl(Builders.kt:30)
+	at kotlinx.coroutines.BuildersKt.runBlockingImpl(Unknown Source:1)
+	at kotlinx.coroutines.BuildersKt__Builders_concurrentKt.runBlockingK(Builders.concurrent.kt:172)
+	at kotlinx.coroutines.BuildersKt.runBlockingK(Unknown Source:1)
+	at kotlinx.coroutines.BuildersKt__Builders_concurrentKt.runBlockingK$default(Builders.concurrent.kt:157)
+	at kotlinx.coroutines.BuildersKt.runBlockingK$default(Unknown Source:1)
+	at com.projetofio.app.AdverseConditionTest.concurrentSavesAndDraftAutosavesMaintainAtomicityWithoutCorruptingRecords(AdverseConditionTest.kt:285)
+3) preflightCheckSucceedsForValidDatabaseFile(com.projetofio.app.AdverseConditionTest)
+android.database.sqlite.SQLiteException: unknown error (code 0 SQLITE_OK): Queries can be performed using SQLiteDatabase query or rawQuery methods only.
+	at android.database.sqlite.SQLiteConnection.nativeExecuteForChangedRowCount(Native Method)
+	at android.database.sqlite.SQLiteConnection.executeForChangedRowCount(SQLiteConnection.java:937)
+	at android.database.sqlite.SQLiteSession.executeForChangedRowCount(SQLiteSession.java:791)
+	at android.database.sqlite.SQLiteStatement.executeUpdateDelete(SQLiteStatement.java:67)
+	at android.database.sqlite.SQLiteDatabase.executeSql(SQLiteDatabase.java:2235)
+	at android.database.sqlite.SQLiteDatabase.execSQL(SQLiteDatabase.java:2154)
+	at androidx.sqlite.db.framework.FrameworkSQLiteDatabase.execSQL(FrameworkSQLiteDatabase.android.kt:264)
+	at com.projetofio.app.AdverseConditionTest.preflightCheckSucceedsForValidDatabaseFile(AdverseConditionTest.kt:206)
+4) tamperedCiphertextVersionInDatabaseFailsClosedWithUnsupportedVersion(com.projetofio.app.AdverseConditionTest)
+java.lang.AssertionError
+	at org.junit.Assert.fail(Assert.java:87)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at org.junit.Assert.assertTrue(Assert.java:53)
+	at com.projetofio.app.AdverseConditionTest$tamperedCiphertextVersionInDatabaseFailsClosedWithUnsupportedVersion$1.invokeSuspend(AdverseConditionTest.kt:329)
+	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+	at kotlinx.coroutines.internal.ScopeCoroutine.afterResume(Scopes.kt:35)
+	at kotlinx.coroutines.AbstractCoroutine.resumeWith(AbstractCoroutine.kt:101)
+	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:47)
+	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:98)
+	at kotlinx.coroutines.EventLoopImplBase.processNextEvent(EventLoop.common.kt:256)
+	at kotlinx.coroutines.BlockingCoroutine.joinBlocking(Builders.kt:54)
+	at kotlinx.coroutines.BuildersKt__BuildersKt.runBlockingImpl(Builders.kt:30)
+	at kotlinx.coroutines.BuildersKt.runBlockingImpl(Unknown Source:1)
+	at kotlinx.coroutines.BuildersKt__Builders_concurrentKt.runBlockingK(Builders.concurrent.kt:172)
+	at kotlinx.coroutines.BuildersKt.runBlockingK(Unknown Source:1)
+	at kotlinx.coroutines.BuildersKt__Builders_concurrentKt.runBlockingK$default(Builders.concurrent.kt:157)
+	at kotlinx.coroutines.BuildersKt.runBlockingK$default(Unknown Source:1)
+	at com.projetofio.app.AdverseConditionTest.tamperedCiphertextVersionInDatabaseFailsClosedWithUnsupportedVersion(AdverseConditionTest.kt:316)
+5) archiveScreenContentSearchNoMatchesShowsSearchEmptyCopy(com.projetofio.app.ArchiveScreenContractTest)
+java.lang.AssertionError: Assert failed: The component with Text + InputText + EditableText contains 'Nenhuma lembrança encontrada para esta busca.' (ignoreCase: false) is not displayed!
+	at androidx.compose.ui.test.AssertionsKt.assertIsDisplayed(Assertions.kt:34)
+	at com.projetofio.app.ArchiveScreenContractTest.archiveScreenContentSearchNoMatchesShowsSearchEmptyCopy(ArchiveScreenContractTest.kt:339)
+6) archiveRowCosmicThemeLockedEntryHidesContentAndExposesTalkBackSemantics(com.projetofio.app.ArchiveScreenContractTest)
+java.lang.AssertionError: Failed: assertDoesNotExist.
+Reason: Did not expect any node but found '1' node that satisfies: (Text + InputText + EditableText contains 'Segredo cósmico estritamente confidencial.' (ignoreCase: false))
+Node found:
+Node #4819 at (l=0.0, t=0.0, r=1080.0, b=167.0)px, Tag: 'fio-archive-entry-archive-entry-locked-cosmic'
+ContentDescription = '[Abrir lembrança de 15 de maio de 2026 para ler ou editar. Segredo cósmico estritamente confidencial.]'
+Focused = 'false'
+Role = 'Button'
+Shape = 'RoundedCornerShape(topStart = CornerSize(size = 12.0.dp), topEnd = CornerSize(size = 12.0.dp), bottomEnd = CornerSize(size = 12.0.dp), bottomStart = CornerSize(size = 12.0.dp))'
+Text = '[15 de maio de 2026, há 7 meses, Segredo cósmico estritamente confidencial., ✦]'
+Actions = [ClearTextSubstitution, GetTextLayoutResult, OnClick, RequestFocus, SetTextSubstitution, ShowTextSubstitution]
+MergeDescendants = 'true'
+
+	at androidx.compose.ui.test.SemanticsNodeInteraction.assertDoesNotExist(SemanticsNodeInteraction.kt:101)
+	at com.projetofio.app.ArchiveScreenContractTest.archiveRowCosmicThemeLockedEntryHidesContentAndExposesTalkBackSemantics(ArchiveScreenContractTest.kt:638)
+7) selectedCellHeadlineAndConfirmedPolicyKeepTheSameCivilDate(com.projetofio.app.CalendarSelectionContractTest)
+java.lang.AssertionError: Action performScrollTo() failed.
+Reason: Expected exactly '1' node but could not find any node that satisfies: (ContentDescription = 'Definir retorno: Escolher uma data' (ignoreCase: false))
+
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow(SemanticsNodeInteraction.kt:178)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow$default(SemanticsNodeInteraction.kt:150)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchSemanticsNode(SemanticsNodeInteraction.kt:84)
+	at androidx.compose.ui.test.ActionsKt.performScrollTo(Actions.kt:80)
+	at com.projetofio.app.CalendarSelectionContractTest.selectedCellHeadlineAndConfirmedPolicyKeepTheSameCivilDate(CalendarSelectionContractTest.kt:44)
+8) allCosmicOrnamentsRenderCleanlyUnderCeuNoturnoTheme(com.projetofio.app.CosmicComponentsContractTest)
+java.lang.IllegalStateException: androidx.activity.ComponentActivity@b183b6f has already set content. If you have populated the Activity with a ComposeView, make sure to call setContent on that ComposeView instead of on the test rule; and make sure that that call to `setContent {}` is done after the ComposeTestRule has run
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$AndroidComposeUiTestImpl.setContent(ComposeUiTest.android.kt:922)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule.setContent(AndroidComposeTestRule.android.kt:524)
+	at com.projetofio.app.CosmicComponentsContractTest.allCosmicOrnamentsRenderCleanlyUnderCeuNoturnoTheme(CosmicComponentsContractTest.kt:39)
+9) initializationError(com.projetofio.app.EncryptedPersistenceTest)
+java.lang.RuntimeException: Failed to instantiate test runner class androidx.test.internal.runner.junit4.AndroidJUnit4ClassRunner
+
+
+	at androidx.test.ext.junit.runners.AndroidJUnit4.throwInitializationError(AndroidJUnit4.java:129)
+	at androidx.test.ext.junit.runners.AndroidJUnit4.loadRunner(AndroidJUnit4.java:121)
+	at androidx.test.ext.junit.runners.AndroidJUnit4.loadRunner(AndroidJUnit4.java:82)
+	at androidx.test.ext.junit.runners.AndroidJUnit4.<init>(AndroidJUnit4.java:56)
+	... 13 trimmed
+Caused by: java.lang.reflect.InvocationTargetException
+	at java.lang.reflect.Constructor.newInstance0(Native Method)
+	at java.lang.reflect.Constructor.newInstance(Constructor.java:343)
+	at androidx.test.ext.junit.runners.AndroidJUnit4.loadRunner(AndroidJUnit4.java:112)
+	... 16 more
+Caused by: org.junit.runners.model.InvalidTestClassError: Invalid test class 'com.projetofio.app.EncryptedPersistenceTest':
+  1. Method corruptedEnvelopeVersionInDatabaseFailsClosedWithUnsupportedVersion() should be void
+  2. Method tamperedCiphertextEnvelopeInDatabaseFailsClosedOnRead() should be void
+  3. Method tamperedObservationEnvelopeInDatabaseFailsClosed() should be void
+  4. Method corruptedEnvelopeHeaderInDatabaseFailsClosedWithInvalidEnvelope() should be void
+  5. Method crossKindSubstitutionInDatabaseFailsClosed() should be void
+  6. Method schemaVersionTamperInDatabaseFailsClosed() should be void
+	at org.junit.runners.ParentRunner.validate(ParentRunner.java:525)
+	at org.junit.runners.ParentRunner.<init>(ParentRunner.java:92)
+	at org.junit.runners.BlockJUnit4ClassRunner.<init>(BlockJUnit4ClassRunner.java:74)
+	at androidx.test.internal.runner.junit4.AndroidJUnit4ClassRunner.<init>(AndroidJUnit4ClassRunner.java:50)
+	at androidx.test.internal.runner.junit4.AndroidJUnit4ClassRunner.<init>(AndroidJUnit4ClassRunner.java:55)
+	... 19 more
+10) homeScreenContentSavedNoticeDisplaysFeedback(com.projetofio.app.HomeScreenContractTest)
+java.lang.AssertionError: Assert failed: The component with Text + InputText + EditableText contains 'Guardado.' (ignoreCase: false) is not displayed!
+	at androidx.compose.ui.test.AssertionsKt.assertIsDisplayed(Assertions.kt:34)
+	at com.projetofio.app.HomeScreenContractTest.homeScreenContentSavedNoticeDisplaysFeedback(HomeScreenContractTest.kt:151)
+11) floatingNavigationBarUpdatesSelectedStateForEveryPage(com.projetofio.app.NavigationContractTest)
+java.lang.IllegalStateException: androidx.activity.ComponentActivity@e14dad1 has already set content. If you have populated the Activity with a ComposeView, make sure to call setContent on that ComposeView instead of on the test rule; and make sure that that call to `setContent {}` is done after the ComposeTestRule has run
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$AndroidComposeUiTestImpl.setContent(ComposeUiTest.android.kt:922)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule.setContent(AndroidComposeTestRule.android.kt:524)
+	at com.projetofio.app.NavigationContractTest.floatingNavigationBarUpdatesSelectedStateForEveryPage(NavigationContractTest.kt:61)
+12) floatingNavigationBarMaintainsFourDestinationsAcrossThemeSwitches(com.projetofio.app.NavigationContractTest)
+java.lang.IllegalStateException: androidx.activity.ComponentActivity@e7c3142 has already set content. If you have populated the Activity with a ComposeView, make sure to call setContent on that ComposeView instead of on the test rule; and make sure that that call to `setContent {}` is done after the ComposeTestRule has run
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$AndroidComposeUiTestImpl.setContent(ComposeUiTest.android.kt:922)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule.setContent(AndroidComposeTestRule.android.kt:524)
+	at com.projetofio.app.NavigationContractTest.floatingNavigationBarMaintainsFourDestinationsAcrossThemeSwitches(NavigationContractTest.kt:204)
+13) userCanDiscoverEditDeleteAndRecoverFromTheInterface(com.projetofio.app.NoteBasicsContractTest)
+java.lang.AssertionError: Failed to perform text input.
+Reason: Expected exactly '1' node but could not find any node that satisfies: (ContentDescription = 'Campo editar entrada' (ignoreCase: false))
+
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow(SemanticsNodeInteraction.kt:178)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow$default(SemanticsNodeInteraction.kt:150)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchSemanticsNode(SemanticsNodeInteraction.kt:84)
+	at androidx.compose.ui.test.TextActionsKt.getNodeAndFocus(TextActions.kt:124)
+	at androidx.compose.ui.test.TextActionsKt.getNodeAndFocus$default(TextActions.kt:119)
+	at androidx.compose.ui.test.TextActionsKt.performTextReplacement(TextActions.kt:82)
+	at com.projetofio.app.NoteBasicsContractTest.userCanDiscoverEditDeleteAndRecoverFromTheInterface(NoteBasicsContractTest.kt:67)
+14) profileScreenTalkBackSemanticsAllMetricRowsUnderSerenoTheme(com.projetofio.app.ProfileScreenContractTest)
+java.lang.IllegalArgumentException: expiresAt must be after lockedUntil to ensure locked entries can be read once unlocked
+	at com.projetofio.app.domain.Entry.<init>(Models.kt:99)
+	at com.projetofio.app.domain.Entry.<init>(Models.kt:58)
+	at com.projetofio.app.ProfileScreenContractTest.createEntry(ProfileScreenContractTest.kt:54)
+	at com.projetofio.app.ProfileScreenContractTest.createEntry$default(ProfileScreenContractTest.kt:47)
+	at com.projetofio.app.ProfileScreenContractTest.profileScreenTalkBackSemanticsAllMetricRowsUnderSerenoTheme(ProfileScreenContractTest.kt:269)
+15) profileScreenUnconfiguredTalkBackSemanticsUnderSerenoAndCosmic(com.projetofio.app.ProfileScreenContractTest)
+java.lang.IllegalStateException: androidx.activity.ComponentActivity@e7d7cc0 has already set content. If you have populated the Activity with a ComposeView, make sure to call setContent on that ComposeView instead of on the test rule; and make sure that that call to `setContent {}` is done after the ComposeTestRule has run
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$AndroidComposeUiTestImpl.setContent(ComposeUiTest.android.kt:922)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule.setContent(AndroidComposeTestRule.android.kt:524)
+	at com.projetofio.app.ProfileScreenContractTest.profileScreenUnconfiguredTalkBackSemanticsUnderSerenoAndCosmic(ProfileScreenContractTest.kt:377)
+16) profileScreenConfiguredShowsNameEmailAndMetrics(com.projetofio.app.ProfileScreenContractTest)
+java.lang.AssertionError: Failed to perform checkIsDisplayed check: Expected at most 1 node but found 2 nodes that satisfy (Text + InputText + EditableText contains '1' (ignoreCase: false))
+	at androidx.compose.ui.test.AndroidAssertions_androidKt.checkIsDisplayed(AndroidAssertions.android.kt:35)
+	at androidx.compose.ui.test.AssertionsKt.isDisplayed(Assertions.kt:351)
+	at androidx.compose.ui.test.AssertionsKt.assertIsDisplayed(Assertions.kt:33)
+	at com.projetofio.app.ProfileScreenContractTest.profileScreenConfiguredShowsNameEmailAndMetrics(ProfileScreenContractTest.kt:144)
+17) profileScreenAvatarAndEditButtonSemanticsAnnounceAccurately(com.projetofio.app.ProfileScreenContractTest)
+java.lang.IllegalStateException: androidx.activity.ComponentActivity@281d886 has already set content. If you have populated the Activity with a ComposeView, make sure to call setContent on that ComposeView instead of on the test rule; and make sure that that call to `setContent {}` is done after the ComposeTestRule has run
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$AndroidComposeUiTestImpl.setContent(ComposeUiTest.android.kt:922)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule.setContent(AndroidComposeTestRule.android.kt:524)
+	at com.projetofio.app.ProfileScreenContractTest.profileScreenAvatarAndEditButtonSemanticsAnnounceAccurately(ProfileScreenContractTest.kt:248)
+18) profileScreenCosmicThemeTalkBackSemanticsAndAllMetrics(com.projetofio.app.ProfileScreenContractTest)
+java.lang.IllegalArgumentException: expiresAt must be after lockedUntil to ensure locked entries can be read once unlocked
+	at com.projetofio.app.domain.Entry.<init>(Models.kt:99)
+	at com.projetofio.app.domain.Entry.<init>(Models.kt:58)
+	at com.projetofio.app.ProfileScreenContractTest.createEntry(ProfileScreenContractTest.kt:54)
+	at com.projetofio.app.ProfileScreenContractTest.createEntry$default(ProfileScreenContractTest.kt:47)
+	at com.projetofio.app.ProfileScreenContractTest.profileScreenCosmicThemeTalkBackSemanticsAndAllMetrics(ProfileScreenContractTest.kt:312)
+19) neverReturnConfirmDialogTalkBackSemanticsUnderBothThemes(com.projetofio.app.ReturnScreenContractTest)
+java.lang.IllegalStateException: androidx.activity.ComponentActivity@db24b13 has already set content. If you have populated the Activity with a ComposeView, make sure to call setContent on that ComposeView instead of on the test rule; and make sure that that call to `setContent {}` is done after the ComposeTestRule has run
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$AndroidComposeUiTestImpl.setContent(ComposeUiTest.android.kt:922)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule.setContent(AndroidComposeTestRule.android.kt:524)
+	at com.projetofio.app.ReturnScreenContractTest.neverReturnConfirmDialogTalkBackSemanticsUnderBothThemes(ReturnScreenContractTest.kt:285)
+20) returnScreenTimeZoneFormattingRespectsOriginalTimeZone(com.projetofio.app.ReturnScreenContractTest)
+java.lang.AssertionError: Assert failed: The component with Text + InputText + EditableText contains '14 de agosto de 2026' (ignoreCase: false) is not displayed!
+	at androidx.compose.ui.test.AssertionsKt.assertIsDisplayed(Assertions.kt:34)
+	at com.projetofio.app.ReturnScreenContractTest.returnScreenTimeZoneFormattingRespectsOriginalTimeZone(ReturnScreenContractTest.kt:364)
+21) importFilePickerLaunchesWithoutCrashing(com.projetofio.app.SafLaunchTest)
+java.lang.AssertionError: Failed to inject touch input.
+Reason: Expected exactly '1' node but could not find any node that satisfies: (Text + InputText + EditableText contains 'Importar notas' (ignoreCase: false))
+
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow(SemanticsNodeInteraction.kt:178)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow$default(SemanticsNodeInteraction.kt:150)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchSemanticsNode(SemanticsNodeInteraction.kt:84)
+	at androidx.compose.ui.test.ActionsKt.performTouchInput(Actions.kt:401)
+	at androidx.compose.ui.test.AndroidActions.performClickImpl(Actions.android.kt:23)
+	at androidx.compose.ui.test.ActionsKt.performClick(Actions.kt:59)
+	at com.projetofio.app.SafLaunchTest.importFilePickerLaunchesWithoutCrashing(SafLaunchTest.kt:53)
+22) importPageNavigationAndIntegrityNoticeContracts(com.projetofio.app.SafLaunchTest)
+java.lang.AssertionError: Failed to inject touch input.
+Reason: Expected exactly '1' node but could not find any node that satisfies: (Text + InputText + EditableText contains 'Importar notas' (ignoreCase: false))
+
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow(SemanticsNodeInteraction.kt:178)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow$default(SemanticsNodeInteraction.kt:150)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchSemanticsNode(SemanticsNodeInteraction.kt:84)
+	at androidx.compose.ui.test.ActionsKt.performTouchInput(Actions.kt:401)
+	at androidx.compose.ui.test.AndroidActions.performClickImpl(Actions.android.kt:23)
+	at androidx.compose.ui.test.ActionsKt.performClick(Actions.kt:59)
+	at com.projetofio.app.SafLaunchTest.importPageNavigationAndIntegrityNoticeContracts(SafLaunchTest.kt:82)
+23) searchScreenContentSealedAndEmptyNoticesUnderCosmicTheme(com.projetofio.app.SearchScreenContractTest)
+java.lang.AssertionError: Assert failed: The component with ContentDescription = 'Nenhum resultado' (ignoreCase: false) is not displayed!
+	at androidx.compose.ui.test.AssertionsKt.assertIsDisplayed(Assertions.kt:34)
+	at com.projetofio.app.SearchScreenContractTest.searchScreenContentSealedAndEmptyNoticesUnderCosmicTheme(SearchScreenContractTest.kt:491)
+24) suggestionChipExposesA11yClickLabelInCosmicTheme(com.projetofio.app.SearchScreenContractTest)
+java.lang.AssertionError: Assert failed: The component with ContentDescription = 'Buscar por sonhos' (ignoreCase: false) is not displayed!
+	at androidx.compose.ui.test.AssertionsKt.assertIsDisplayed(Assertions.kt:34)
+	at com.projetofio.app.SearchScreenContractTest.suggestionChipExposesA11yClickLabelInCosmicTheme(SearchScreenContractTest.kt:808)
+25) returnsSettingsPageRespectsContractWhenEnabledAndPaused(com.projetofio.app.SettingsDialogsContractTest)
+java.lang.IllegalStateException: androidx.activity.ComponentActivity@d82a5b6 has already set content. If you have populated the Activity with a ComposeView, make sure to call setContent on that ComposeView instead of on the test rule; and make sure that that call to `setContent {}` is done after the ComposeTestRule has run
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$AndroidComposeUiTestImpl.setContent(ComposeUiTest.android.kt:922)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule.setContent(AndroidComposeTestRule.android.kt:524)
+	at com.projetofio.app.SettingsDialogsContractTest.returnsSettingsPageRespectsContractWhenEnabledAndPaused(SettingsDialogsContractTest.kt:260)
+26) settingsScreenContentPermanentDeleteDialogFlow(com.projetofio.app.SettingsDialogsContractTest)
+java.lang.IllegalArgumentException: Failed requirement.
+	at com.projetofio.app.domain.Entry.<init>(Models.kt:87)
+	at com.projetofio.app.domain.Entry.<init>(Models.kt:58)
+	at com.projetofio.app.SettingsDialogsContractTest.settingsScreenContentPermanentDeleteDialogFlow(SettingsDialogsContractTest.kt:685)
+27) deletedSettingsPageRespectsContract(com.projetofio.app.SettingsDialogsContractTest)
+java.lang.IllegalArgumentException: Failed requirement.
+	at com.projetofio.app.domain.Entry.<init>(Models.kt:87)
+	at com.projetofio.app.domain.Entry.<init>(Models.kt:58)
+	at com.projetofio.app.SettingsDialogsContractTest.deletedSettingsPageRespectsContract(SettingsDialogsContractTest.kt:493)
+28) privacySettingsPageRespectsContractWhenAuthenticationAvailableAndUnavailable(com.projetofio.app.SettingsDialogsContractTest)
+java.lang.AssertionError: Failed to retrieve bounds of the node.
+Reason: Expected exactly '1' node but could not find any node that satisfies: (TestTag = 'fio-app-lock-IMMEDIATE')
+
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow(SemanticsNodeInteraction.kt:178)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow$default(SemanticsNodeInteraction.kt:150)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchSemanticsNode(SemanticsNodeInteraction.kt:84)
+	at androidx.compose.ui.test.BoundsAssertionsKt.withUnclippedBoundsInRoot(BoundsAssertions.kt:259)
+	at androidx.compose.ui.test.BoundsAssertionsKt.assertHeightIsAtLeast-3ABfNKs(BoundsAssertions.kt:98)
+	at com.projetofio.app.SettingsDialogsContractTest.privacySettingsPageRespectsContractWhenAuthenticationAvailableAndUnavailable(SettingsDialogsContractTest.kt:423)
+29) settingsScreenContentNavigationBetweenOverviewAndSubPages(com.projetofio.app.SettingsDialogsContractTest)
+java.lang.AssertionError: Assert failed: The component with TestTag = 'fio-settings-nav-returns' is not displayed!
+	at androidx.compose.ui.test.AssertionsKt.assertIsDisplayed(Assertions.kt:34)
+	at com.projetofio.app.SettingsDialogsContractTest.settingsScreenContentNavigationBetweenOverviewAndSubPages(SettingsDialogsContractTest.kt:633)
+30) exactEntrySurvivesActivityRecreationAndRemainsInArchive(com.projetofio.app.TrustedLocalFlowTest)
+androidx.compose.ui.test.ComposeTimeoutException: Condition still not satisfied after 10000 ms
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$AndroidComposeUiTestImpl.waitUntil(ComposeUiTest.android.kt:887)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule.waitUntil(AndroidComposeTestRule.android.kt:482)
+	at com.projetofio.app.TrustedLocalFlowTest.exactEntrySurvivesActivityRecreationAndRemainsInArchive(TrustedLocalFlowTest.kt:48)
+31) universeViewEmptyStateDisplaysOrbitalFragmentNoticeInSerenoAndCosmicThemes(com.projetofio.app.UniverseViewContractTest)
+java.lang.IllegalStateException: androidx.activity.ComponentActivity@c6cabbe has already set content. If you have populated the Activity with a ComposeView, make sure to call setContent on that ComposeView instead of on the test rule; and make sure that that call to `setContent {}` is done after the ComposeTestRule has run
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$AndroidComposeUiTestImpl.setContent(ComposeUiTest.android.kt:922)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule.setContent(AndroidComposeTestRule.android.kt:524)
+	at com.projetofio.app.UniverseViewContractTest.universeViewEmptyStateDisplaysOrbitalFragmentNoticeInSerenoAndCosmicThemes(UniverseViewContractTest.kt:64)
+32) universeViewWithEntriesRendersCanvasCleanlyInBothThemes(com.projetofio.app.UniverseViewContractTest)
+java.lang.IllegalStateException: androidx.activity.ComponentActivity@f8df923 has already set content. If you have populated the Activity with a ComposeView, make sure to call setContent on that ComposeView instead of on the test rule; and make sure that that call to `setContent {}` is done after the ComposeTestRule has run
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$AndroidComposeUiTestImpl.setContent(ComposeUiTest.android.kt:922)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule.setContent(AndroidComposeTestRule.android.kt:524)
+	at com.projetofio.app.UniverseViewContractTest.universeViewWithEntriesRendersCanvasCleanlyInBothThemes(UniverseViewContractTest.kt:100)
+
+FAILURES!!!
+Tests run: 285,  Failures: 32
+
+
+

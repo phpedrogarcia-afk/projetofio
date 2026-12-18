@@ -8,8 +8,11 @@ pode selecionar ou recuperar; nunca interpreta a vida do usuário.
 
 ## Onde está o estado?
 
+- **Bússola de 60 segundos (COMECE AQUI):** `BUSSOLA.md`
+- **Handoff técnico mais recente (Astra):** `ASTRA-HANDOFF.md`
 - Estado vivo: `plans/PROJECT-STATE.md`
-- Inventário canônico de testes (887 unitários) e contratos: `plans/HARDENING-CADENCE-REPORT.md` e `docs/atlas/TEST-MAP.md`
+- Gates de qualidade (G01–G15) e próximas alavancas: `plans/QUALITY-GATES.md`, `plans/NEXT-LEVERAGE.md`
+- Índice de evidências reais e inventário de testes (**895 unitários**): `plans/EVIDENCE-INDEX.md`, `plans/HARDENING-CADENCE-REPORT.md`, `docs/atlas/TEST-MAP.md`
 - Ordem atual: `packets/EXECUTION-QUEUE.md`
 - Código Android: `app/mobile/src/main/java/com/projetofio/app/`
 - Estado Compose: `app/mobile/src/main/java/com/projetofio/app/ui/FioViewModel.kt`

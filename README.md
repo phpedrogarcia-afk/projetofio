@@ -1,5 +1,8 @@
 # Fio
 
+> **Comece pela Bússola:** Leia [`BUSSOLA.md`](BUSSOLA.md) (orientação em 60 segundos para humanos e IAs) e [`ASTRA-HANDOFF.md`](ASTRA-HANDOFF.md).  
+> **Snapshot verificado (2026-12-18 · `antigravity/fio-ascension-v1`):** Android nativo (Kotlin / Compose / Room Schema 5 / AES-256-GCM), **895/895 testes unitários verdes**, **0 erros de lint**, **253/285 testes instrumentados aprovados em AVD API 36**, APKs Debug e Release compiláveis. As seções M1–M4 abaixo são preservadas apenas como histórico de marcos.
+
 Fio is a private autobiographical memory application: write in your own words,
 let time pass, and occasionally meet those words again.
 

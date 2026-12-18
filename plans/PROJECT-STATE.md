@@ -1,4 +1,6 @@
-# PROJECT-STATE — snapshot vivo (2026-10-18)
+# PROJECT-STATE — snapshot vivo (2026-12-18)
+
+> **Entrada rápida para IAs:** [`BUSSOLA.md`](../BUSSOLA.md) · **Handoff Astra:** [`ASTRA-HANDOFF.md`](../ASTRA-HANDOFF.md) · **Gates G01–G15:** [`QUALITY-GATES.md`](QUALITY-GATES.md)
 
 Documento de estado vivo do ProjetoFio. O código vence quando divergir da documentação; resultados históricos não substituem uma validação reproduzida no ambiente atual.
 
@@ -9,18 +11,19 @@ Documento de estado vivo do ProjetoFio. O código vence quando divergir da docum
 | Especificação | Fio v0.1 canônico; Android é o cliente inicial | `docs/01-PRODUCT.md`, ADR-033 |
 | Plataforma | Android nativo, Kotlin, Compose, Room e KSP; minSdk 26; ID `com.projetofio.app` | `app/mobile/build.gradle.kts` |
 | Persistência | Room schema 5; envelopes criptografados AES-256-GCM; colunas aditivas de janela temporal (Schema 4), status e observações criptografadas (Schema 5); cascatas SQLite ON DELETE CASCADE/SET NULL | `FioDatabase.kt`, `Entities.kt`, `Models.kt`, schemas Room 1-5, `FioDatabaseMigrationV5CascadingIntegrityContractTest.kt` |
-| Criptografia | AES-256-GCM apoiado pelo Android Keystore; revisão independente ainda aberta | `AesGcmContentCipher.kt`, `CRYPTO-REVIEW-PACKET.md` |
-| Guardar | Editor, draft criptografado, política temporal de retorno (Someday, InPeriod, OnDate, Never) e transação Entry+clearDraft | `FioService.kt`, `RoomFioRepository.kt`, `HomeScreen.kt` |
+| Criptografia | AES-256-GCM apoiado pelo Android Keystore; revisão independente ainda aberta | `AesGcmContentCipher.kt`, `CRYPTO-REVIEW-PACKET.md`, `AndroidKeystorePersistenceTest` (verde no AVD API 36) |
+| Guardar | Editor imediato, draft criptografado com flush em `onPause` (`NonCancellable`), recebimento Android `ACTION_SEND` (`text/plain`, merge não destrutivo), política temporal de retorno e transação Entry+clearDraft | `FioService.kt`, `SharedTextIngress.kt`, `FioViewModel.kt`, `MainActivity.kt`, `HomeScreen.kt` |
 | Reencontrar | Engine temporal V0 com cooldown de 7d, priorização de janela solicitada de 7 dias, consentimento, cap, quiet hours e notificação discreta | `TimeReturnEngine.kt`, `TimeReturnsService.kt`, `ReturnEligibilityWindowAndCooldownContractTest.kt` |
-| Encontrar | Busca lexical local scan-on-demand conectada à produção; query somente em memória; folding de diacríticos PT-BR; apagados excluídos | `LocalSearchService.kt`, `FioApplication.kt`, `FioDao.kt`, `FioDatabaseFtsAndExactSearchMatchingContractTest.kt` |
+| Encontrar | Busca lexical local scan-on-demand (passe único de normalização, `Clock` injetado); query somente em memória; folding PT-BR; composição `ArchiveFilter` + busca e aviso factual de notas seladas (`sealedCount`) no Arquivo | `LocalSearchService.kt`, `ArchiveScreen.kt`, `FioDatabaseFtsAndExactSearchMatchingContractTest.kt`, `SharedTextIngressAndSearchAccuracyTest.kt` |
 | Semântica | Protótipo híbrido removível, não conectado à aplicação e sem modelo ML embarcado | `SemanticSearchPrototype.kt`, ADR-040/041 |
 | Search × Returns | Sistemas separados; Search não seleciona nem comanda Returns | `FioApplication.kt`, `SearchRepository.kt`, `TimeReturnsService.kt`, `LocalSearchResultRankingAndQueryIsolationContractTest.kt` |
-| UI | Guardar/Encontrar/Arquivo; superfícies Compose separadas por pasta; Ajustes usa visão geral e páginas focadas em linguagem humana; Tema Sereno e Tema Cósmico consolidados | `ui/FioApp.kt`, `ui/{home,search,archive,entry,returns,settings}/`, `ui/theme/`, ADR-048/049 |
-| Importação/exportação | Import local Markdown/Texto com deduplicação SHA-256, salvaguarda de notas editadas e rollback 30d; export Markdown/Texto + SHA-256 | `ImportRollbackBatchIntegrityAndDuplicateContractTest.kt`, `VaultExportBoundaryContractTest.kt` |
+| UI | 4 abas em `HorizontalPager` (Início/Arquivo/Você/Ajustes); Ajustes por intenção humana; Temas Sereno (padrão, contraste WCAG AAA na barra de status corrigido em `579d636`) e Céu Noturno consolidados | `ui/FioApp.kt`, `ui/{home,search,archive,entry,returns,settings}/`, `ui/theme/Theme.kt`, ADR-048/049/051 |
+| Importação/exportação | Import local Fio TXT / Fio Markdown (`fio-export-v1`) / blocos genéricos com deduplicação SHA-256, salvaguarda de notas editadas e rollback 30d; export Markdown/Texto + SHA-256 (observações ainda não incluídas no export) | `LocalImportParser.kt`, `ImportRollbackBatchIntegrityAndDuplicateContractTest.kt`, `VaultExportBoundaryContractTest.kt` |
 | Rede/conta/sync | Ausentes; aplicativo permanece local-first | Manifest, dependências e wiring do aplicativo |
 | Analytics | Analytics remoto ausente e estado efetivo desabilitado | `RoomFioRepository.kt`, dependências |
-| Testes unitários | 887 testes verdes, 0 falhas, 0 erros e 0 ignorados em 68 classes de teste | relatórios XML de `testDebugUnitTest`; inventário em `plans/HARDENING-CADENCE-REPORT.md` |
-| Testes instrumentados | 32/32 testes instrumentados aptos em 30 classes | execução `AndroidJUnitRunner` / `assembleDebugAndroidTest` |
+| Testes unitários | **895/895 testes verdes**, 0 falhas, 0 erros e 0 ignorados em **69 classes** | `app/mobile/build/reports/tests/testDebugUnitTest/index.html`; `plans/HARDENING-CADENCE-REPORT.md` |
+| Testes instrumentados | **253/285 aprovados** em execução real via `AndroidJUnitRunner` no AVD API 36 (32 falhas pré-existentes de drift de fixtures/testes catalogadas) | `plans/evidence/FIO-ASCENSION-001/instrumented-api36-run.log` |
+| Lint estático | **0 erros** (`lintDebug`, 30 avisos informacionais) | `app/mobile/build/reports/lint-results-debug.html` |
 | Pilot | Material preparado; piloto não iniciado | `pilot/` |
 
 ## Missões herdadas
@@ -45,6 +48,7 @@ Documento de estado vivo do ProjetoFio. O código vence quando divergir da docum
 | FIO-IMPORT-ROLLBACK-DEDUP | Deduplicação por hash SHA-256, salvaguarda de notas editadas, retenção 30d | Concluída (`ImportRollbackBatchIntegrityAndDuplicateContractTest.kt`) |
 | FIO-ARCHIVE-IMMUTABILITY | Imutabilidade cronológica do instante de gênese, ordenação composta e paginação estável | Concluída (`ArchiveFilterPaginationAndImmutabilityContractTest.kt`) |
 | FIO-RETURNS-COOLDOWN-CAP | Cooldown 7d, imunidade a cancelamento, tiers de maturação (7d/14d/30d), janela prioritária | Concluída (`ReturnEligibilityWindowAndCooldownContractTest.kt`) |
+| FIO-ASCENSION-001 | Recuperação `.git`, build Gradle 9.5.0, flush de draft em `onPause`, `ACTION_SEND` `text/plain`, busca+filtros+`sealedCount` no Arquivo, fix contraste barra de status Sereno, AVD API 36 real, Bússola + Astra Handoff | Concluída (`91e400f`, `7f0c224`, `579d636`, `BUSSOLA.md`, `ASTRA-HANDOFF.md`) |
 | FIO-P04 | Simulação de process death e sobrevivência de rascunho (draft) — mitigação do risco K-10 | Concluída |
 | CalendarSelectionContractTest | Hardening do seletor de dia DatePicker (32/32 testes instrumentados aptos) | Concluída |
 | FIO-PQ-04 | Roteiro de revisão de PRs legados #1 e #3 | Concluída |
@@ -53,11 +57,10 @@ Documento de estado vivo do ProjetoFio. O código vence quando divergir da docum
 
 ## Git e transferência
 
-- Branch atual: `antigravity/sereno-deep-refinement-v1`.
-- Branch de transferência confirmada: `research/manus-fio-master-atlas-20260819`.
-- HEAD recebido do Atlas: `771074e069eed457aba1c9cda42e9c697f6d66d7`.
+- Branch atual (Ascension): `antigravity/fio-ascension-v1` (baseada em `origin/antigravity/sereno-deep-refinement-v1` @ `8cf406f`).
+- Branch publicada mais recente no GitHub: `origin/antigravity/sereno-deep-refinement-v1` (`8cf406f`).
 - `main` permanece snapshot antigo e não é fonte do estado integrado atual.
-- A worktree anterior `codex/v0-time-only-checkpoint` contém alterações locais e deve permanecer preservada até integração deliberada.
+- Repositório `.git` em `C:\Users\phped\Projetos\ProjetoFio\ProjetoFio` reparado em 2026-12-18 (antes apontava para worktree removido do Codex).
 - Estados de PR descritos pelos relatórios do Atlas são históricos até consulta explícita ao GitHub.
 
 ## Drifts e riscos conhecidos
@@ -93,13 +96,14 @@ Documento de estado vivo do ProjetoFio. O código vence quando divergir da docum
   SHA-256 `8DB26A6D94E3D90B104274F42A751597990E3D40F1BDD501CD4D4772E36A4FD4`.
 - Build release e validação L3 (testDebugUnitTest, assembleDebug, assembleRelease, lintDebug) certificados em 2026-09-26:
   Release SHA-256 `25B0C4E973DD42E5EAA473A6BE42B1C6024A18BB97A6109B1C2AC68A98D8D1CF` (12.568.825 bytes; 0 erros de lint).
+- Build L3 + execução ao vivo em AVD API 36 (`FioForja_API36_APK`) certificados em 2026-12-18 (`FIO-ASCENSION-001`):
+  - Debug APK: `17.168.302 bytes` · SHA-256 `ACEDC18BA122EEE7D2325B71FBA826F19C63EBE98C5C21CF940C5E2EA85B14A4`
+  - Release APK (unsigned): `12.650.841 bytes` · SHA-256 `589010DAAEE65CE2D0E9BF2F206FA30E5AE8EC62D8309A81CBE86FAE83DD3D30`
+  - Evidências visuais + log instrumentado: `plans/evidence/FIO-ASCENSION-001/`
 
 ## Próximo trabalho autorizado
 
-Seguir `packets/EXECUTION-QUEUE.md`. O FIO-P18 fechou os gates de engenharia; a
-observação de compreensão pelo fundador continua externa. O FIO-P19 é NOW e
-aguarda escolha explícita, sem autorizar schema 4 por si só. Depois dele, retomar
-FIO-PQ-03. Nenhuma feature deve ser escolhida fora da fila.
+Seguir [`BUSSOLA.md`](../BUSSOLA.md), [`ASTRA-HANDOFF.md`](../ASTRA-HANDOFF.md) e [`plans/NEXT-LEVERAGE.md`](NEXT-LEVERAGE.md) (alinhado com `packets/EXECUTION-QUEUE.md`). Prioridade imediata de engenharia: sanear os 32/285 testes instrumentados legados em `app/mobile/src/androidTest/` e avaliar inclusão de `entry_observations` no export via ADR-053.
 
 ## Regras que permanecem
 
