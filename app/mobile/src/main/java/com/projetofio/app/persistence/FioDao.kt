@@ -183,6 +183,14 @@ abstract class FioDao {
     @Query("SELECT * FROM entry_observations WHERE entry_id = :entryId ORDER BY created_at ASC, id ASC")
     abstract suspend fun loadObservations(entryId: String): List<EntryObservationEntity>
 
+    @Query(
+        "SELECT o.* FROM entry_observations o " +
+            "INNER JOIN entries e ON e.id = o.entry_id " +
+            "WHERE e.deleted_at IS NULL " +
+            "ORDER BY o.entry_id ASC, o.created_at ASC, o.id ASC",
+    )
+    abstract suspend fun loadObservationsForActiveEntries(): List<EntryObservationEntity>
+
     @Query("DELETE FROM entry_observations WHERE id = :id")
     abstract suspend fun deleteObservation(id: String): Int
 

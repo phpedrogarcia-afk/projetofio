@@ -23,6 +23,12 @@ interface SearchRepository {
      * drives "já voltou" evidence). Never written by search code paths.
      */
     suspend fun loadReturnHistory(): List<ReturnAttempt>
+
+    /**
+     * Decrypted posterior observations belonging exclusively to active (non-deleted)
+     * entries, grouped by entryId. Defaults to emptyMap for read-only test fakes.
+     */
+    suspend fun loadSearchableObservations(): Map<String, List<EntryObservation>> = emptyMap()
 }
 
 interface SearchService {

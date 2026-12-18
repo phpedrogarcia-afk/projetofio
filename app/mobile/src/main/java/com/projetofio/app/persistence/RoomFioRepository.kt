@@ -254,6 +254,20 @@ class RoomFioRepository(
         dao.loadActiveEntries().map(::decryptEntry)
     }
 
+    override suspend fun loadSearchableObservations(): Map<String, List<com.projetofio.app.domain.EntryObservation>> = io {
+        dao.loadObservationsForActiveEntries()
+            .map { row ->
+                com.projetofio.app.domain.EntryObservation(
+                    id = row.id,
+                    entryId = row.entryId,
+                    createdAt = Instant.ofEpochMilli(row.createdAt),
+                    content = cipher.open(row.contentEnvelope, RecordKind.OBSERVATION, row.id, row.schemaVersion),
+                    schemaVersion = row.schemaVersion,
+                )
+            }
+            .groupBy { it.entryId }
+    }
+
     override suspend fun findReturn(id: String): ReturnAttempt? = io {
         dao.findReturn(id)?.toDomain()
     }
