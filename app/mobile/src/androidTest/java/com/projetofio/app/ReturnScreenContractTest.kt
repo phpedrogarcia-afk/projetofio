@@ -262,9 +262,9 @@ class ReturnScreenContractTest {
 
     @Test
     fun neverReturnConfirmDialogTalkBackSemanticsUnderBothThemes() {
-        // 1. Sereno theme
+        val themeState = androidx.compose.runtime.mutableStateOf(FioVisualTheme.SERENO)
         composeRule.setContent {
-            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+            FioTheme(visualTheme = themeState.value) {
                 NeverReturnConfirmDialog(
                     onConfirm = {},
                     onDismiss = {},
@@ -272,6 +272,7 @@ class ReturnScreenContractTest {
             }
         }
 
+        // 1. Sereno theme
         composeRule.onNodeWithContentDescription(neverReturnDialogTitleDescription())
             .assertIsDisplayed()
         composeRule.onNodeWithContentDescription(neverReturnConfirmDescription())
@@ -282,14 +283,8 @@ class ReturnScreenContractTest {
             .assertHeightIsAtLeast(48.dp)
 
         // 2. Cosmic theme
-        composeRule.setContent {
-            FioTheme(visualTheme = FioVisualTheme.CEU_NOTURNO) {
-                NeverReturnConfirmDialog(
-                    onConfirm = {},
-                    onDismiss = {},
-                )
-            }
-        }
+        composeRule.runOnUiThread { themeState.value = FioVisualTheme.CEU_NOTURNO }
+        composeRule.waitForIdle()
 
         composeRule.onNodeWithContentDescription(neverReturnDialogTitleDescription())
             .assertIsDisplayed()
@@ -360,8 +355,11 @@ class ReturnScreenContractTest {
             }
         }
 
+        val expectedFormatted = displayDate(tzEntry)
+        org.junit.Assert.assertTrue("Expected Aug 14 in America/Sao_Paulo, got: $expectedFormatted", expectedFormatted.contains("14"))
+        org.junit.Assert.assertTrue("Expected 23:30 in America/Sao_Paulo, got: $expectedFormatted", expectedFormatted.contains("23:30"))
         composeRule.onNodeWithTag("fio-return-date").assertIsDisplayed()
-        composeRule.onNodeWithText("14 de agosto de 2026").assertIsDisplayed()
+        composeRule.onNodeWithText(expectedFormatted).assertIsDisplayed()
     }
 }
 

@@ -48,9 +48,9 @@ class UniverseViewContractTest {
 
     @Test
     fun universeViewEmptyStateDisplaysOrbitalFragmentNoticeInSerenoAndCosmicThemes() {
-        // 1. Sereno theme
+        val themeState = androidx.compose.runtime.mutableStateOf(FioVisualTheme.SERENO)
         composeRule.setContent {
-            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+            FioTheme(visualTheme = themeState.value) {
                 UniverseView(
                     entries = emptyList(),
                     onSelectEntry = {},
@@ -58,17 +58,12 @@ class UniverseViewContractTest {
             }
         }
 
+        // 1. Sereno theme
         composeRule.onNodeWithText("Nenhum fragmento de tempo nesta órbita.").assertIsDisplayed()
 
         // 2. Cosmic theme
-        composeRule.setContent {
-            FioTheme(visualTheme = FioVisualTheme.CEU_NOTURNO) {
-                UniverseView(
-                    entries = emptyList(),
-                    onSelectEntry = {},
-                )
-            }
-        }
+        composeRule.runOnUiThread { themeState.value = FioVisualTheme.CEU_NOTURNO }
+        composeRule.waitForIdle()
 
         composeRule.onNodeWithText("Nenhum fragmento de tempo nesta órbita.").assertIsDisplayed()
     }
@@ -82,10 +77,10 @@ class UniverseViewContractTest {
             createEntry("u4", content = "Lacre temporal", lockedUntil = Instant.now().plusSeconds(86400 * 30)),
             createEntry("u5", content = "Cometa efêmero", expiresAt = Instant.now().plusSeconds(86400 * 7)),
         )
+        val themeState = androidx.compose.runtime.mutableStateOf(FioVisualTheme.SERENO)
 
-        // 1. Sereno
         composeRule.setContent {
-            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+            FioTheme(visualTheme = themeState.value) {
                 UniverseView(
                     entries = mixedEntries,
                     onSelectEntry = {},
@@ -93,18 +88,12 @@ class UniverseViewContractTest {
             }
         }
 
-        // Empty state notice must NOT be present
+        // 1. Sereno: Empty state notice must NOT be present
         composeRule.onNodeWithText("Nenhum fragmento de tempo nesta órbita.").assertDoesNotExist()
 
         // 2. Cosmic
-        composeRule.setContent {
-            FioTheme(visualTheme = FioVisualTheme.CEU_NOTURNO) {
-                UniverseView(
-                    entries = mixedEntries,
-                    onSelectEntry = {},
-                )
-            }
-        }
+        composeRule.runOnUiThread { themeState.value = FioVisualTheme.CEU_NOTURNO }
+        composeRule.waitForIdle()
 
         composeRule.onNodeWithText("Nenhum fragmento de tempo nesta órbita.").assertDoesNotExist()
     }

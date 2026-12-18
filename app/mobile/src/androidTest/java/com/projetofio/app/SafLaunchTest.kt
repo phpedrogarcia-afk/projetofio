@@ -49,6 +49,10 @@ class SafLaunchTest {
 
     @Test
     fun importFilePickerLaunchesWithoutCrashing() {
+        org.junit.Assume.assumeTrue(
+            "Local Import UI is gated to validation builds (ADR-039)",
+            BuildConfig.LOCAL_IMPORT_ENGINEERING_ENABLED,
+        )
         composeRule.onNodeWithContentDescription("Abrir Ajustes").performClick()
         composeRule.onNodeWithText("Importar notas").performClick()
         composeRule.onNodeWithText("Importar notas").assertIsDisplayed()
@@ -78,6 +82,10 @@ class SafLaunchTest {
 
     @Test
     fun importPageNavigationAndIntegrityNoticeContracts() {
+        org.junit.Assume.assumeTrue(
+            "Local Import UI is gated to validation builds (ADR-039)",
+            BuildConfig.LOCAL_IMPORT_ENGINEERING_ENABLED,
+        )
         composeRule.onNodeWithContentDescription("Abrir Ajustes").performClick()
         composeRule.onNodeWithText("Importar notas").performClick()
         composeRule.onNodeWithContentDescription("Tela Importar notas").assertIsDisplayed()

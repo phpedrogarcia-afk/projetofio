@@ -16,10 +16,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.printToLog
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.util.Locale
 import org.junit.Rule
 import org.junit.Test
@@ -40,16 +40,21 @@ class CalendarSelectionContractTest {
 
         composeRule.onNodeWithTag("fio-return-policy").performClick()
         composeRule
-            .onNodeWithContentDescription("Definir retorno: Escolher uma data")
+            .onNodeWithContentDescription("Definir retorno: Escolher uma data", substring = true)
             .performScrollTo()
             .performClick()
 
+        val defaultLocaleLong = chosen.format(
+            DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(Locale.getDefault()),
+        )
         val chosenCell = hasClickAction() and (
-            hasText(chosen.dayOfMonth.toString(), substring = false) or
-                hasContentDescription(label, substring = true)
+            hasText(label, substring = true) or
+                hasText(defaultLocaleLong, substring = true) or
+                hasContentDescription(label, substring = true) or
+                hasContentDescription(defaultLocaleLong, substring = true)
         )
         composeRule
-            .onAllNodes(chosenCell, useUnmergedTree = true)
+            .onAllNodes(chosenCell, useUnmergedTree = false)
             .onFirst()
             .performClick()
 

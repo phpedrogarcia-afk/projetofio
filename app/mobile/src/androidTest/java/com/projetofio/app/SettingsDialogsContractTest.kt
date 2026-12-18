@@ -232,17 +232,18 @@ class SettingsDialogsContractTest {
     fun returnsSettingsPageRespectsContractWhenEnabledAndPaused() {
         var pauseCalled = false
         var resumeCalled = false
+        val settingsState = androidx.compose.runtime.mutableStateOf(
+            AppSettings(returnConsentState = ReturnConsentState.ENABLED),
+        )
 
         composeRule.setContent {
             FioTheme(darkTheme = false) {
                 ReturnsSettingsPage(
-                    state = FioUiState(
-                        settings = AppSettings(returnConsentState = ReturnConsentState.ENABLED),
-                    ),
+                    state = FioUiState(settings = settingsState.value),
                     padding = PaddingValues(0.dp),
                     onAskEnable = {},
                     onPause = { pauseCalled = true },
-                    onResume = {},
+                    onResume = { resumeCalled = true },
                     onQuietHours = { _, _ -> },
                     onOpenPendingReturn = {},
                     onBack = {},
@@ -257,22 +258,13 @@ class SettingsDialogsContractTest {
 
         assertTrue(pauseCalled)
 
-        composeRule.setContent {
-            FioTheme(darkTheme = false) {
-                ReturnsSettingsPage(
-                    state = FioUiState(
-                        settings = AppSettings(returnConsentState = ReturnConsentState.PAUSED),
-                    ),
-                    padding = PaddingValues(0.dp),
-                    onAskEnable = {},
-                    onPause = {},
-                    onResume = { resumeCalled = true },
-                    onQuietHours = { _, _ -> },
-                    onOpenPendingReturn = {},
-                    onBack = {},
-                )
-            }
+        composeRule.runOnUiThread {
+            settingsState.value = AppSettings(
+                returnConsentState = ReturnConsentState.PAUSED,
+                returnsPausedAt = Instant.parse("2026-09-28T12:00:00Z"),
+            )
         }
+        composeRule.waitForIdle()
 
         composeRule.onNodeWithTag("fio-returns-resume-button")
             .assertHeightIsAtLeast(48.dp)
@@ -397,14 +389,14 @@ class SettingsDialogsContractTest {
     fun privacySettingsPageRespectsContractWhenAuthenticationAvailableAndUnavailable() {
         var chosenMode: AppLockMode? = null
         var backCalled = false
+        val authAvailable = androidx.compose.runtime.mutableStateOf(true)
 
-        // 1. Available
         composeRule.setContent {
             FioTheme(darkTheme = false) {
                 PrivacySettingsPage(
                     state = FioUiState(settings = AppSettings(appLockMode = AppLockMode.OFF)),
                     padding = PaddingValues(0.dp),
-                    authenticationAvailable = true,
+                    authenticationAvailable = authAvailable.value,
                     authorizeFresh = { it() },
                     onChoose = { chosenMode = it },
                     onBack = { backCalled = true },
@@ -412,6 +404,7 @@ class SettingsDialogsContractTest {
             }
         }
 
+        // 1. Available
         composeRule.onNodeWithTag("fio-settings-back-button")
             .assertHeightIsAtLeast(48.dp)
             .assertWidthIsAtLeast(48.dp)
@@ -419,7 +412,7 @@ class SettingsDialogsContractTest {
 
         assertTrue(backCalled)
 
-        composeRule.onNodeWithTag("fio-app-lock-IMMEDIATE")
+        composeRule.onNodeWithTag("fio-app-lock-immediate")
             .assertHeightIsAtLeast(48.dp)
             .assertIsEnabled()
             .performClick()
@@ -427,21 +420,11 @@ class SettingsDialogsContractTest {
         assertEquals(AppLockMode.IMMEDIATE, chosenMode)
 
         // 2. Unavailable
-        composeRule.setContent {
-            FioTheme(darkTheme = false) {
-                PrivacySettingsPage(
-                    state = FioUiState(settings = AppSettings(appLockMode = AppLockMode.OFF)),
-                    padding = PaddingValues(0.dp),
-                    authenticationAvailable = false,
-                    authorizeFresh = { it() },
-                    onChoose = {},
-                    onBack = {},
-                )
-            }
-        }
+        composeRule.runOnUiThread { authAvailable.value = false }
+        composeRule.waitForIdle()
 
         composeRule.onNodeWithText("Para ativar esta proteção, primeiro configure um bloqueio de tela no Android.").assertIsDisplayed()
-        composeRule.onNodeWithTag("fio-app-lock-IMMEDIATE").assertIsNotEnabled()
+        composeRule.onNodeWithTag("fio-app-lock-immediate").assertIsNotEnabled()
     }
 
     @Test
@@ -498,6 +481,7 @@ class SettingsDialogsContractTest {
             updatedAt = Instant.parse("2026-09-28T10:00:00Z"),
             content = "Nota de teste para lixeira",
             deletedAt = Instant.parse("2026-09-28T11:00:00Z"),
+            purgeAfter = Instant.parse("2026-10-28T11:00:00Z"),
         )
 
         composeRule.setContent {
@@ -609,7 +593,10 @@ class SettingsDialogsContractTest {
         composeRule.setContent {
             FioTheme(darkTheme = false) {
                 SettingsScreenContent(
-                    state = FioUiState(),
+                    state = FioUiState(
+                        m2EngineeringEnabled = true,
+                        m3EngineeringEnabled = true,
+                    ),
                     padding = PaddingValues(0.dp),
                     authenticationAvailable = true,
                     exportMessage = null,
@@ -690,6 +677,7 @@ class SettingsDialogsContractTest {
             updatedAt = Instant.parse("2026-06-01T10:00:00Z"),
             content = "Nota para exclusão definitiva",
             deletedAt = Instant.parse("2026-06-01T10:00:00Z"),
+            purgeAfter = Instant.parse("2026-07-01T10:00:00Z"),
         )
         var purgedId: String? = null
 

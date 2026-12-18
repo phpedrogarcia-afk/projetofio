@@ -389,15 +389,14 @@ class AccessibilityContractTest {
             .performScrollTo()
             .assertHeightIsAtLeast(48.dp)
 
-        // Verify Edit dialog
+        // Verify Edit dialog (cancelling Edit returns to ArchiveScreen)
         composeRule.onNodeWithTag("fio-note-edit-button").performClick()
         composeRule.onNodeWithTag("fio-edit-entry-dialog").assertIsDisplayed()
         composeRule.onNodeWithTag("fio-edit-entry-cancel").assertHeightIsAtLeast(48.dp)
         composeRule.onNodeWithTag("fio-edit-entry-save").assertHeightIsAtLeast(48.dp)
         composeRule.onNodeWithTag("fio-edit-entry-cancel").performClick()
 
-        // Return to Archive
-        composeRule.onNodeWithTag("fio-note-back-button").performClick()
+        // Returned to Archive cleanly
         composeRule.onNodeWithContentDescription("Tela Arquivo").assertIsDisplayed()
     }
 

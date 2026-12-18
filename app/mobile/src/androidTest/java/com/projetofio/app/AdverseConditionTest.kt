@@ -203,7 +203,7 @@ class AdverseConditionTest {
         context.deleteDatabase(databaseName)
         val database = Room.databaseBuilder(context, FioDatabase::class.java, databaseName).build()
         try {
-            database.openHelper.writableDatabase.execSQL("SELECT 1")
+            database.openHelper.writableDatabase.query("SELECT 1").close()
             DatabasePreflight.verifyExistingDatabase(context, databaseName)
         } finally {
             database.close()
@@ -303,10 +303,19 @@ class AdverseConditionTest {
 
             val entries = service.observeActiveEntries().first()
             assertEquals(2, entries.size)
+            assertEquals(
+                setOf("primeira entrada concorrente", "segunda entrada concorrente"),
+                entries.map { it.content }.toSet(),
+            )
+            // Depending on concurrent scheduling, autosaveDraft may complete before or after
+            // saveEntry's insertEntryAndClearDraft transaction; either way, records stay uncorrupted.
             val draft = service.loadDraft()
-            assertNotNull(draft)
-            assertEquals("rascunho concorrente", draft?.content)
-            assertEquals(3, database.fioDao().encryptedRecordCount())
+            if (draft != null) {
+                assertEquals("rascunho concorrente", draft.content)
+                assertEquals(3, database.fioDao().encryptedRecordCount())
+            } else {
+                assertEquals(2, database.fioDao().encryptedRecordCount())
+            }
         } finally {
             database.close()
         }
@@ -319,9 +328,12 @@ class AdverseConditionTest {
             val service = service(database)
             val saved = service.saveEntry("conteúdo para teste de versão")
 
+            val row = database.fioDao().findEntry(saved.id)!!
+            val tampered = row.contentEnvelope.copyOf()
+            tampered[4] = 0x99.toByte()
             database.openHelper.writableDatabase.execSQL(
-                "UPDATE entries SET content_envelope = (substr(content_envelope, 1, 3) || X'99' || substr(content_envelope, 5)) WHERE id = ?",
-                arrayOf(saved.id),
+                "UPDATE entries SET content_envelope = ? WHERE id = ?",
+                arrayOf<Any>(tampered, saved.id),
             )
 
             val failure = runCatching { service.observeActiveEntries().first() }.exceptionOrNull()

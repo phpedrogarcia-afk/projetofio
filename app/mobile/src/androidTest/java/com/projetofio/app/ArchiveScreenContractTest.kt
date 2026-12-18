@@ -319,6 +319,13 @@ class ArchiveScreenContractTest {
         val state = FioUiState(
             entries = listOf(sampleEntry),
             searchTerms = "termoInexistente",
+            searchResult = SearchResult(
+                query = SearchQuery(terms = "termoInexistente"),
+                hits = emptyList(),
+                totalMatched = 0,
+                sealedCount = 0,
+                elapsedMillis = 1L,
+            ),
             loading = false,
         )
 
@@ -622,7 +629,7 @@ class ArchiveScreenContractTest {
         val lockedEntry = sampleEntry.copy(
             id = "archive-entry-locked-cosmic",
             content = secretContent,
-            lockedUntil = Instant.parse("2026-06-15T10:00:00Z"),
+            lockedUntil = Instant.parse("2099-06-15T10:00:00Z"),
         )
 
         composeRule.setContent {

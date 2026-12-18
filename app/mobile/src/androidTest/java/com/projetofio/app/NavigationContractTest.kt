@@ -57,15 +57,19 @@ class NavigationContractTest {
 
     @Test
     fun floatingNavigationBarUpdatesSelectedStateForEveryPage() {
-        (0..3).forEach { currentPage ->
-            composeRule.setContent {
-                FioTheme(visualTheme = FioVisualTheme.SERENO) {
-                    FioFloatingNavigationBar(
-                        selectedPage = currentPage,
-                        onSelectPage = {},
-                    )
-                }
+        val pageState = androidx.compose.runtime.mutableStateOf(0)
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+                FioFloatingNavigationBar(
+                    selectedPage = pageState.value,
+                    onSelectPage = {},
+                )
             }
+        }
+
+        (0..3).forEach { currentPage ->
+            composeRule.runOnUiThread { pageState.value = currentPage }
+            composeRule.waitForIdle()
 
             navTags.forEachIndexed { index, tag ->
                 if (index == currentPage) {
@@ -189,26 +193,24 @@ class NavigationContractTest {
 
     @Test
     fun floatingNavigationBarMaintainsFourDestinationsAcrossThemeSwitches() {
-        // Sereno
+        val themeState = androidx.compose.runtime.mutableStateOf(FioVisualTheme.SERENO)
+        val pageState = androidx.compose.runtime.mutableStateOf(2)
         composeRule.setContent {
-            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+            FioTheme(visualTheme = themeState.value) {
                 FioFloatingNavigationBar(
-                    selectedPage = 2,
+                    selectedPage = pageState.value,
                     onSelectPage = {},
                 )
             }
         }
         composeRule.onNodeWithTag("fio-nav-voce").assertIsSelected()
 
-        // Cosmic
-        composeRule.setContent {
-            FioTheme(visualTheme = FioVisualTheme.CEU_NOTURNO) {
-                FioFloatingNavigationBar(
-                    selectedPage = 3,
-                    onSelectPage = {},
-                )
-            }
+        // Switch to Cosmic theme and page 3
+        composeRule.runOnUiThread {
+            themeState.value = FioVisualTheme.CEU_NOTURNO
+            pageState.value = 3
         }
+        composeRule.waitForIdle()
         composeRule.onNodeWithTag("fio-nav-ajustes").assertIsSelected()
     }
 }

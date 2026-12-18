@@ -117,7 +117,7 @@ class EncryptedPersistenceTest {
     }
 
     @Test
-    fun tamperedCiphertextEnvelopeInDatabaseFailsClosedOnRead() = runBlocking {
+    fun tamperedCiphertextEnvelopeInDatabaseFailsClosedOnRead(): Unit = runBlocking {
         val source = "Memória com dados íntegros — çã"
         val saved = service.saveEntry(source)
         val originalRow = database.fioDao().findEntry(saved.id)!!
@@ -133,7 +133,7 @@ class EncryptedPersistenceTest {
     }
 
     @Test
-    fun crossKindSubstitutionInDatabaseFailsClosed() = runBlocking {
+    fun crossKindSubstitutionInDatabaseFailsClosed(): Unit = runBlocking {
         // Seal content as an ENTRY
         val source = "Conteúdo de uma nota confidencial"
         val saved = service.saveEntry(source)
@@ -157,7 +157,7 @@ class EncryptedPersistenceTest {
     }
 
     @Test
-    fun schemaVersionTamperInDatabaseFailsClosed() = runBlocking {
+    fun schemaVersionTamperInDatabaseFailsClosed(): Unit = runBlocking {
         val source = "Memória com versão 1"
         val saved = service.saveEntry(source)
         val entryRow = database.fioDao().findEntry(saved.id)!!
@@ -173,7 +173,7 @@ class EncryptedPersistenceTest {
     }
 
     @Test
-    fun tamperedObservationEnvelopeInDatabaseFailsClosed() = runBlocking {
+    fun tamperedObservationEnvelopeInDatabaseFailsClosed(): Unit = runBlocking {
         val saved = service.saveEntry("Memória base com observação")
         service.addObservation(saved.id, "Observação confidencial posterior")
         val obsList = database.fioDao().loadObservations(saved.id)
@@ -193,7 +193,7 @@ class EncryptedPersistenceTest {
     }
 
     @Test
-    fun corruptedEnvelopeHeaderInDatabaseFailsClosedWithInvalidEnvelope() = runBlocking {
+    fun corruptedEnvelopeHeaderInDatabaseFailsClosedWithInvalidEnvelope(): Unit = runBlocking {
         val saved = service.saveEntry("Memória com header corrompido")
         val entryRow = database.fioDao().findEntry(saved.id)!!
 
@@ -211,7 +211,7 @@ class EncryptedPersistenceTest {
     }
 
     @Test
-    fun corruptedEnvelopeVersionInDatabaseFailsClosedWithUnsupportedVersion() = runBlocking {
+    fun corruptedEnvelopeVersionInDatabaseFailsClosedWithUnsupportedVersion(): Unit = runBlocking {
         val saved = service.saveEntry("Memória com versão de envelope incompatível")
         val entryRow = database.fioDao().findEntry(saved.id)!!
 

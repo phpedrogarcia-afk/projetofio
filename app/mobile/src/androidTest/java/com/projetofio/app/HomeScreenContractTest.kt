@@ -148,7 +148,8 @@ class HomeScreenContractTest {
             }
         }
 
-        composeRule.onNodeWithText("Guardado.").assertIsDisplayed()
+        // With 0/1 entries, ADR-044 shows the extended First Capsule copy ("Guardado. O tempo cuida do resto.")
+        composeRule.onNodeWithText("Guardado.", substring = true).assertIsDisplayed()
     }
 
     @Test

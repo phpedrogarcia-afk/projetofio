@@ -64,7 +64,7 @@ class NoteBasicsContractTest {
             .onNodeWithContentDescription(original, substring = true)
             .performClick()
         composeRule.onNodeWithText("Editar").assertIsDisplayed().performClick()
-        composeRule.onNodeWithContentDescription("Campo editar entrada").performTextReplacement(edited)
+        composeRule.onNodeWithContentDescription("Campo para editar texto da entrada").performTextReplacement(edited)
         composeRule.onNodeWithText("Guardar alterações").performClick()
 
 

@@ -1,6 +1,7 @@
 package com.projetofio.app
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -112,8 +113,8 @@ class ProfileScreenContractTest {
             createEntry("e-1"),
             createEntry("e-2", isPinned = true),
             createEntry("e-3", isFavorite = true),
-            createEntry("e-4", isFavorite = true, lockedUntil = Instant.parse("2026-12-31T00:00:00Z")),
-            createEntry("e-5", expiresAt = Instant.parse("2026-07-01T00:00:00Z")),
+            createEntry("e-4", isFavorite = true, lockedUntil = Instant.parse("2099-06-01T00:00:00Z")),
+            createEntry("e-5", expiresAt = Instant.parse("2099-12-31T00:00:00Z")),
         )
 
         composeRule.setContent {
@@ -140,8 +141,9 @@ class ProfileScreenContractTest {
         composeRule.onNodeWithTag("fio-profile-metric-total").assertIsDisplayed()
         composeRule.onNodeWithText("5").assertIsDisplayed()
 
-        composeRule.onNodeWithTag("fio-profile-metric-pinned").assertIsDisplayed()
-        composeRule.onNodeWithText("1").assertIsDisplayed()
+        composeRule.onNodeWithTag("fio-profile-metric-pinned")
+            .assertIsDisplayed()
+            .assertContentDescriptionEquals(profilePinnedEntriesDescription(1))
 
         composeRule.onNodeWithTag("fio-profile-metric-favorites").assertIsDisplayed()
         composeRule.onNodeWithText("2").assertIsDisplayed()
@@ -229,32 +231,25 @@ class ProfileScreenContractTest {
 
     @Test
     fun profileScreenAvatarAndEditButtonSemanticsAnnounceAccurately() {
-        // 1. Configured state
+        val profileState = androidx.compose.runtime.mutableStateOf<UserProfile?>(sampleProfile)
         composeRule.setContent {
             FioTheme(visualTheme = FioVisualTheme.SERENO) {
                 ProfileScreen(
                     state = FioUiState(entries = emptyList()),
-                    profile = sampleProfile,
+                    profile = profileState.value,
                     padding = PaddingValues(0.dp),
                     onEditProfile = {},
                 )
             }
         }
 
+        // 1. Configured state
         composeRule.onNodeWithTag("fio-profile-avatar").assertIsDisplayed()
         composeRule.onNodeWithTag("fio-profile-edit-button").assertIsDisplayed()
 
         // 2. Unconfigured state
-        composeRule.setContent {
-            FioTheme(visualTheme = FioVisualTheme.SERENO) {
-                ProfileScreen(
-                    state = FioUiState(entries = emptyList()),
-                    profile = null,
-                    padding = PaddingValues(0.dp),
-                    onEditProfile = {},
-                )
-            }
-        }
+        composeRule.runOnUiThread { profileState.value = null }
+        composeRule.waitForIdle()
 
         composeRule.onNodeWithTag("fio-profile-avatar").assertIsDisplayed()
         composeRule.onNodeWithTag("fio-profile-edit-button").assertIsDisplayed()
@@ -266,7 +261,7 @@ class ProfileScreenContractTest {
             createEntry("e-1"),
             createEntry("e-2", isPinned = true),
             createEntry("e-3", isFavorite = true),
-            createEntry("e-4", isFavorite = true, lockedUntil = Instant.parse("2026-12-31T00:00:00Z"), expiresAt = Instant.parse("2026-07-01T00:00:00Z")),
+            createEntry("e-4", isFavorite = true, lockedUntil = Instant.parse("2099-06-01T00:00:00Z"), expiresAt = Instant.parse("2099-12-31T00:00:00Z")),
         )
 
         composeRule.setContent {
@@ -309,7 +304,7 @@ class ProfileScreenContractTest {
             createEntry("e-1"),
             createEntry("e-2", isPinned = true),
             createEntry("e-3", isFavorite = true),
-            createEntry("e-4", isFavorite = true, lockedUntil = Instant.parse("2026-12-31T00:00:00Z"), expiresAt = Instant.parse("2026-07-01T00:00:00Z")),
+            createEntry("e-4", isFavorite = true, lockedUntil = Instant.parse("2099-06-01T00:00:00Z"), expiresAt = Instant.parse("2099-12-31T00:00:00Z")),
         )
 
         composeRule.setContent {
@@ -351,9 +346,9 @@ class ProfileScreenContractTest {
 
     @Test
     fun profileScreenUnconfiguredTalkBackSemanticsUnderSerenoAndCosmic() {
-        // 1. Sereno Unconfigured
+        val themeState = androidx.compose.runtime.mutableStateOf(FioVisualTheme.SERENO)
         composeRule.setContent {
-            FioTheme(visualTheme = FioVisualTheme.SERENO) {
+            FioTheme(visualTheme = themeState.value) {
                 ProfileScreen(
                     state = FioUiState(entries = emptyList()),
                     profile = null,
@@ -366,6 +361,7 @@ class ProfileScreenContractTest {
         val unconfiguredAvatar = profileAvatarDescription(false, null)
         val unconfiguredButton = profileEditButtonDescription(false)
 
+        // 1. Sereno Unconfigured
         composeRule.onNodeWithContentDescription(unconfiguredAvatar).assertIsDisplayed()
         composeRule.onNodeWithContentDescription(unconfiguredButton)
             .assertIsDisplayed()
@@ -374,16 +370,8 @@ class ProfileScreenContractTest {
             .assertIsDisplayed()
 
         // 2. Cosmic Unconfigured
-        composeRule.setContent {
-            FioTheme(visualTheme = FioVisualTheme.CEU_NOTURNO) {
-                ProfileScreen(
-                    state = FioUiState(entries = emptyList()),
-                    profile = null,
-                    padding = PaddingValues(0.dp),
-                    onEditProfile = {},
-                )
-            }
-        }
+        composeRule.runOnUiThread { themeState.value = FioVisualTheme.CEU_NOTURNO }
+        composeRule.waitForIdle()
 
         composeRule.onNodeWithContentDescription(unconfiguredAvatar).assertIsDisplayed()
         composeRule.onNodeWithContentDescription(unconfiguredButton)

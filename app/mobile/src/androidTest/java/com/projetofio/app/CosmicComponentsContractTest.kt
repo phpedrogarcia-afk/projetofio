@@ -35,10 +35,10 @@ class CosmicComponentsContractTest {
 
     @Test
     fun allCosmicOrnamentsRenderCleanlyUnderCeuNoturnoTheme() {
-        CosmicOrnament.values().forEach { ornament ->
-            composeRule.setContent {
-                FioTheme(visualTheme = FioVisualTheme.CEU_NOTURNO) {
-                    Box(modifier = Modifier.size(120.dp)) {
+        composeRule.setContent {
+            FioTheme(visualTheme = FioVisualTheme.CEU_NOTURNO) {
+                Box(modifier = Modifier.size(120.dp)) {
+                    CosmicOrnament.values().forEach { ornament ->
                         CosmicOrnament(
                             ornament = ornament,
                             opacity = 0.85f,
@@ -47,6 +47,7 @@ class CosmicComponentsContractTest {
                 }
             }
         }
+        composeRule.waitForIdle()
     }
 
     @Test

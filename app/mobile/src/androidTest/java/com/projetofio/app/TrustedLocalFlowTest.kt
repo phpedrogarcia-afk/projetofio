@@ -46,9 +46,9 @@ class TrustedLocalFlowTest {
         composeRule.onNode(hasSetTextAction()).performTextInput(content)
         composeRule.onNodeWithContentDescription("Guardar lembrança").performClick()
         composeRule.waitUntil(timeoutMillis = 10_000) {
-            composeRule.onAllNodesWithText("Guardado.").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithText("Guardado.", substring = true).fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithText("Guardado.").assertExists()
+        composeRule.onNodeWithText("Guardado.", substring = true).assertExists()
 
         composeRule.onNodeWithContentDescription("Abrir Arquivo").performClick()
         composeRule.onNodeWithText(content).assertIsDisplayed()

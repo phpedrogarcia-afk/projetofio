@@ -26,6 +26,7 @@ import com.projetofio.app.ui.searchEmptyStateText
 import com.projetofio.app.ui.searchFieldClearButtonDescription
 import com.projetofio.app.ui.searchHitRowDescription
 import com.projetofio.app.ui.searchHitsCountSummary
+import com.projetofio.app.ui.searchResultSummaryDescription
 import com.projetofio.app.ui.searchReturnedCountLabel
 import com.projetofio.app.ui.searchScreenTitleDescription
 import com.projetofio.app.ui.searchSealedCountSummary
@@ -486,8 +487,8 @@ class SearchScreenContractTest {
             }
         }
 
-        // Results count summary
-        composeRule.onNodeWithContentDescription(searchHitsCountSummary(0))
+        // Results count summary (TalkBack merges hit count + sealed count per SearchScreen.kt)
+        composeRule.onNodeWithContentDescription(searchResultSummaryDescription(0, 3))
             .assertIsDisplayed()
 
         // Sealed notice text
@@ -804,7 +805,12 @@ class SearchScreenContractTest {
         }
 
         val expectedDescription = searchSuggestionClickLabel("sonhos")
-        composeRule.onNodeWithContentDescription(expectedDescription)
+        composeRule.onNode(
+            androidx.compose.ui.test.SemanticsMatcher("onClick label == $expectedDescription") { node ->
+                node.config.contains(androidx.compose.ui.semantics.SemanticsActions.OnClick) &&
+                    node.config[androidx.compose.ui.semantics.SemanticsActions.OnClick].label == expectedDescription
+            },
+        )
             .assertIsDisplayed()
             .assertHeightIsAtLeast(48.dp)
             .assertIsEnabled()
