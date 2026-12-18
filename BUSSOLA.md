@@ -4,7 +4,7 @@
 > **Repositório canônico local:** `C:\Users\phped\Projetos\ProjetoFio\ProjetoFio`  
 > **Remoto GitHub:** `https://github.com/phpedrogarcia-afk/projetofio.git`  
 > **Branch ativa verificada (publicada no GitHub):** `antigravity/fio-ascension-v1` (base `antigravity/sereno-deep-refinement-v1` @ `8cf406f`)  
-> **Baseline comprovada:** **898/898** testes unitários verdes (69 classes) · **0** erros de lint · **294/294** testes instrumentados reais aprovados no AVD API 36 (**0 falhas**) · APKs Debug e Release compiláveis.
+> **Baseline comprovada:** **907/907** testes unitários verdes (71 classes) · **0** erros de lint · **294/294** testes instrumentados reais aprovados no AVD API 36 (**0 falhas**) · APKs Debug e Release compiláveis.
 
 ---
 
@@ -14,7 +14,7 @@ O **Fio** (`com.projetofio.app`, Android nativo em Kotlin + Jetpack Compose + Ro
 
 Ele existe para resolver três necessidades humanas:
 1. **Guardar** — captura sem atrito, rascunho criptografado com sobrevivência a process death e recebimento via `ACTION_SEND` (`text/plain`).
-2. **Encontrar** — busca lexical local em memória (folding PT-BR, trechos verbatim, contagem factual de notas seladas, filtros compostos).
+2. **Encontrar** — busca lexical local em memória (folding PT-BR, frases exatas entre aspas, busca em observações posteriores, fallback determinístico de 1 typo, trechos verbatim, contagem factual de notas seladas e filtros compostos).
 3. **Reencontrar** — devoluções no tempo (`Entry` separado de `ReturnAttempt`), respeitando consentimento explícito, cooldown de 7 dias, janelas silenciosas e prioridade de janela solicitada (ADR-052).
 
 > **Não confunda este repositório** com `FioOS`, `FioManager`, `FioForja`, `FioIdeias` ou `FioFilter`. Este repositório é **exclusivamente o aplicativo Android Fio**.
@@ -44,11 +44,11 @@ Leia **apenas** estes arquivos antes de agir (evite full scan do repositório):
 | **Entrada / Lifecycle / Intents** | `MainActivity.kt`, `FioApplication.kt`, `AndroidManifest.xml` | AppLock, `PrivacyCover`, `FLAG_SECURE` (release), flush de draft em `onPause`, `ACTION_SEND` (`text/plain`), `ACTION_OPEN_RETURN`, SAF import/export |
 | **Estado da UI** | `ui/FioViewModel.kt`, `ui/FioApp.kt` | `FioUiState`, `HorizontalPager` (4 abas: `Início`, `Arquivo`, `Você`, `Ajustes`), `flushDraft()`, `receiveSharedText()` |
 | **Guardar (Escrita)** | `ui/home/HomeScreen.kt`, `application/FioService.kt`, `domain/SharedTextIngress.kt` | Editor em papel, rascunho cifrado singleton, política temporal (`ReturnPolicy`), lacre (`lockedUntil`), validade efêmera (`expiresAt`) |
-| **Encontrar (Busca)** | `search/LocalSearchService.kt`, `search/LexicalTokenizer.kt`, `ui/archive/ArchiveScreen.kt`, `ui/search/SearchSemantics.kt` | Scan-on-demand em memória, normalização NFD PT-BR, early-exit em `maxResults`, `sealedCount` factual, composição `ArchiveFilter` + busca |
+| **Encontrar (Busca)** | `search/LocalSearchService.kt`, `search/LexicalTokenizer.kt`, `ui/archive/ArchiveScreen.kt`, `ui/search/SearchSemantics.kt` | Scan-on-demand em memória (notas + observações ativas), folding NFD PT-BR, frases exatas entre aspas, fallback determinístico de 1 typo (tokens ≥ 5), early-exit, `sealedCount` factual e filtros compostos |
 | **Reencontrar (Tempo)** | `domain/TimeReturnEngine.kt`, `application/TimeReturnsService.kt`, `ui/returns/ReturnScreen.kt` | Motor V0 temporal puro (ADR-041/052), cooldown 7d, tiers bootstrap 7/14/30d, quiet hours, WorkManager + notificação genérica |
 | **Detalhe & Observações** | `ui/entry/EntryDetailScreen.kt` | Leitura carta, editar/excluir, favoritar/fixar, lacrar, camada separada `EntryObservation` (não muta original) |
 | **Arquivo & Universo** | `ui/archive/ArchiveScreen.kt`, `ui/archive/UniverseView.kt` | Lista cronológica determinística (`isPinned DESC, originalCreatedAt DESC`), filtros, visualização orbital |
-| **Import / Export** | `domain/LocalImportParser.kt`, `application/ImportService.kt`, `application/ExportCoordinator.kt`, `application/FioService.kt` | Import Fio TXT / Fio Markdown (`fio-export-v1`) / blocos `--- FIO ENTRY ---` com SHA-256 dedup e rollback 30d; Export `.md`/`.txt` + observações posteriores (ADR-053) + SHA-256 |
+| **Import / Export** | `domain/LocalImportParser.kt`, `application/ImportService.kt`, `application/ExportCoordinator.kt`, `application/FioService.kt`, `ui/settings/LastExportStore.kt` | Import Fio TXT / Fio Markdown (`fio-export-v1`) / blocos `--- FIO ENTRY ---` com SHA-256 dedup e rollback 30d; Export `.md`/`.txt` + observações posteriores (ADR-053) + SHA-256 + guarda de reentrância + data calma da última cópia |
 | **Persistência & Cripto** | `persistence/FioDatabase.kt`, `persistence/FioDao.kt`, `persistence/RoomFioRepository.kt`, `crypto/AesGcmContentCipher.kt` | Room Schema 5 (`MIGRATION_1_2`..`4_5`), chaves estrangeiras (`CASCADE`/`SET NULL`), AES-256-GCM + AAD + Android Keystore |
 | **Temas & Acessibilidade** | `ui/theme/Theme.kt`, `ui/theme/Color.kt`, `ui/theme/FioBackdrop.kt`, `ui/theme/sereno/`, `ui/theme/cosmic/` | Temas `SERENO` (padrão, oliva/marfim/latão) e `CEU_NOTURNO` (cósmico), barras de sistema WCAG AA |
 
@@ -59,7 +59,7 @@ Leia **apenas** estes arquivos antes de agir (evite full scan do repositório):
 Execute a partir de `C:\Users\phped\Projetos\ProjetoFio\ProjetoFio\app`:
 
 ```powershell
-# 1. Suíte unitária completa (898 testes — L2)
+# 1. Suíte unitária completa (907 testes — L2)
 .\gradlew.bat :mobile:testDebugUnitTest --no-daemon
 
 # 2. Verificação pré-merge completa (unitários + APKs debug/release + lint — L3)
@@ -93,7 +93,7 @@ Execute a partir de `C:\Users\phped\Projetos\ProjetoFio\ProjetoFio\app`:
 ## 6. Realidade vs. Documentos Antigos (Armadilhas Já Resolvidas)
 
 - **`FIO-PRODUCT-STATE.md` (ago/2026) estava desatualizado:** citava suporte a Day One / Google Keep / Diaro / Journey / JSON. **Verdade do código:** `LocalImportParser.kt` suporta exclusivamente Fio TXT, Fio Markdown (`fio-export-v1`) e blocos genéricos `--- FIO ENTRY ---` (rejeitando binários/containers/HTML ativo por segurança).
-- **`README.md` antigo citava 51 testes e Schema 3:** a base real está em **Room Schema 5** e **898 testes unitários** (69 classes).
+- **`README.md` antigo citava 51 testes e Schema 3:** a base real está em **Room Schema 5** e **907 testes unitários** (71 classes).
 - **Navegação viva atual (`FioApp.kt`):** usa `HorizontalPager` com 4 abas (`Início`, `Arquivo`, `Você`, `Ajustes`). A busca viva roda dentro de `ArchiveScreen.kt` (enquanto `SearchScreen.kt` existe como superfície isolada coberta por testes).
 - **Build flags (`ProjectContractTest.kt`):** `TIME_RETURNS_ENGINEERING_ENABLED` e `LOCAL_IMPORT_ENGINEERING_ENABLED` são `true` apenas na variante `validation` (`false` em `debug`/`release`).
 - **Suíte instrumentada real:** contém **294 testes** (30 classes, incluindo os 9 métodos de `EncryptedPersistenceTest` destravados em `aac2469`). Em execução real no AVD API 36 (2026-12-18), **294/294 passaram (0 falhas)** — log completo em `plans/evidence/FIO-ASCENSION-001/instrumented-api36-run.log`.

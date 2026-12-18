@@ -10,7 +10,7 @@
 
 ## 1. Resumo Executivo: O que Você Está Recebendo
 
-Você está recebendo um **aplicativo Android funcional, compilável (Debug e Release), verificado em emulador real API 36**, com **898/898 testes unitários verdes (69 classes)**, **294/294 testes instrumentados reais aprovados no AVD API 36 (0 falhas)**, **0 erros de lint**, branch publicada no GitHub e toda a verdade técnica reconciliada sem maquiagem.
+Você está recebendo um **aplicativo Android funcional, compilável (Debug e Release), verificado em emulador real API 36**, com **907/907 testes unitários verdes (71 classes)**, **294/294 testes instrumentados reais aprovados no AVD API 36 (0 falhas)**, **0 erros de lint**, branch publicada no GitHub e toda a verdade técnica reconciliada sem maquiagem.
 
 ### O que foi recuperado, diagnosticado e entregue nesta missão
 
@@ -40,7 +40,12 @@ Você está recebendo um **aplicativo Android funcional, compilável (Debug e Re
 5. **Serialização Aditiva de Observações Posteriores no Export Local (ADR-053, commit `ae4a32f`):**
    - `FioService.export()` agora serializa todas as observações posteriores (`EntryObservation`, Schema 5) de cada entrada ativa em ordem cronológica estrita (`createdAt ASC, id ASC`), tanto em Markdown (`### Observações posteriores`) quanto em Texto Puro (`--- Observações posteriores ---`), preservando palavras verbatim (I-01) e cobrindo-as no checksum SHA-256.
    - 100% retrocompatível: entradas sem observações permanecem idênticas byte a byte ao formato de ADR-046, e `LocalImportParser` continua fazendo round-trip sem erros e sem contaminar a entrada original.
-   - Observações de entradas na lixeira nunca vazam para o export (I-14, I-18). Coberto por 3 novos testes em `ExportRoundTripTest.kt` (**898/898 unitários verdes**).
+   - Observações de entradas na lixeira nunca vazam para o export (I-14, I-18). Coberto por 3 novos testes em `ExportRoundTripTest.kt`.
+
+6. **Alavancagem L3 + L4 + L5 Concluída (`2a437b7`, `ce721e5`, `05fa315`):**
+   - **L3 (`2a437b7`):** Guarda `AtomicBoolean` anti-reentrância em `ExportCoordinator` (evita sobreposição de gravações SAF e sempre libera no `finally`), flush explícito em `AndroidDocumentWriter` e testes de borda (reentrância concorrente, `SecurityException` em URI revogado, `IOException` em flush parcial).
+   - **L4 (`ce721e5`):** Busca lexical elevada para incluir observações posteriores (via query SQL `INNER JOIN ... WHERE e.deleted_at IS NULL` sem vazar notas excluídas ou lacradas), suporte a frases exatas contíguas entre aspas (`"café da manhã"`) e fallback determinístico Damerau-Levenshtein distância ≤ 1 (zero alocações, apenas quando busca exata retorna 0 hits, sem aspas e tokens ≥ 5 chars, preservando I-01 verbatim e latência 10k `< 800ms`).
+   - **L5 (`05fa315`):** `LastExportStore` local-first (armazena apenas `Long` epoch-millis em `ExportOutcome.SUCCESS`, sem nomes de arquivo, URIs ou texto) + indicador factual calmo na página "Exportar uma cópia" (mitigação de K-01 / D-5). Cobertura elevada para **907/907 testes unitários (71 classes)**.
 
 ---
 
@@ -54,9 +59,9 @@ Você está recebendo um **aplicativo Android funcional, compilável (Debug e Re
 | **Índice de Evidências** | [`plans/EVIDENCE-INDEX.md`](plans/EVIDENCE-INDEX.md) | Hashes, logs e screenshots |
 | **Decisões Arquiteturais & Harvest** | [`plans/ARCHITECTURE-DECISIONS.md`](plans/ARCHITECTURE-DECISIONS.md) | ADRs + tabela KEEP/ADAPT/REPLACE |
 | **Próxima Alavancagem (Backlog Astra)** | [`plans/NEXT-LEVERAGE.md`](plans/NEXT-LEVERAGE.md) | Priorizado por impacto real |
-| **APK Debug Verificado** | `app/mobile/build/outputs/apk/debug/mobile-debug.apk` | `17.168.302 bytes` · SHA-256 `4B25CDC15B3C1FED39276B0F084D1EB17E607DDE3267E89502D302B5C0F7CF40` |
-| **APK Release Compilado** | `app/mobile/build/outputs/apk/release/mobile-release-unsigned.apk` | `12.650.841 bytes` · SHA-256 `C0E62268684AC46C4989D877C8C93706CD25CD4EAAFE707955CFA038348B734B` |
-| **APK AndroidTest Compilado** | `app/mobile/build/outputs/apk/androidTest/debug/mobile-debug-androidTest.apk` | `1.579.417 bytes` · SHA-256 `9C2F275ED8FD92FD47BFCC7244F43F19979548A0B09408F7CC59E59F0132D096` |
+| **APK Debug Verificado** | `app/mobile/build/outputs/apk/debug/mobile-debug.apk` | `17.178.002 bytes` · SHA-256 `629869E26E55A6B0901437E40C90AADBB6119C50577AF64B9BDB2FB4B5ED07C2` |
+| **APK Release Compilado** | `app/mobile/build/outputs/apk/release/mobile-release-unsigned.apk` | `12.650.841 bytes` · SHA-256 `18A1EA48415910A8E2E64537396BC538441E50146CB9B66068560B39281C1FE6` |
+| **APK AndroidTest Compilado** | `app/mobile/build/outputs/apk/androidTest/debug/mobile-debug-androidTest.apk` | `1.579.417 bytes` · SHA-256 `28E90CF0A021F8C4BA526A7C03F0F35E9242ED37F57C16433DAA8C32E9F92CDA` |
 | **Capturas Reais API 36** | `plans/evidence/FIO-ASCENSION-001/01..04-*.png` | 4 screenshots reais verificados |
 | **Log Instrumentado API 36** | `plans/evidence/FIO-ASCENSION-001/instrumented-api36-run.log` | **294/294 testes PASS (0 falhas)** no AVD API 36 |
 
@@ -73,5 +78,5 @@ Você está recebendo um **aplicativo Android funcional, compilável (Debug e Re
 ## 4. Primeiro Passo Recomendado para o Astra
 
 1. Leia `BUSSOLA.md` e `plans/NEXT-LEVERAGE.md`.
-2. L1 (294/294 instrumentados verdes) e L2 (`EntryObservation` no export via ADR-053) já foram **concluídos e verificados**.
-3. Ataque o próximo item de maior impacto em `plans/NEXT-LEVERAGE.md`: **L3** (`ExportCoordinator` SAF edge-case contracts), **L4** (busca em observações + frases exatas + tolerância controlada a 1 typo sem violar I-01) ou **L5** (`last_exported_at` local e aviso calmo de cópia externa para mitigar K-01/D-5).
+2. **L1, L2, L3, L4 e L5 já foram concluídos e verificados** (`907/907` unitários + `294/294` instrumentados API 36 + `0` erros de lint).
+3. Ataque o próximo item em `plans/NEXT-LEVERAGE.md`: **L6** (eliminação dos warnings de deprecação Android 15/16 em `MainActivity.kt` e `EntryDetailScreen.kt`) ou reconstrução opcional de `EntryObservation` no `LocalImportParser`, enquanto o fundador coordena os gates físicos/humanos (TalkBack real, 2º OEM, revisão cripto externa e piloto).

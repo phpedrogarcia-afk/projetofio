@@ -8,11 +8,11 @@
 
 | Tipo | Evidência / Caminho | Resultado Comprovado |
 |---|---|---|
-| **Unit Tests (L2/L3)** | `app/mobile/build/reports/tests/testDebugUnitTest/index.html` | **898 testes, 0 falhas, 0 ignorados** (69 classes, incluindo 3 novos testes de ADR-053) |
-| **Static Analysis (L3)** | `app/mobile/build/reports/lint-results-debug.html` | **0 erros** (30 avisos informacionais, 1 hint) |
-| **Debug APK (G13)** | `app/mobile/build/outputs/apk/debug/mobile-debug.apk` | `17.168.302 bytes` · SHA-256 `4B25CDC15B3C1FED39276B0F084D1EB17E607DDE3267E89502D302B5C0F7CF40` |
-| **Release APK (G13)** | `app/mobile/build/outputs/apk/release/mobile-release-unsigned.apk` | `12.650.841 bytes` · SHA-256 `C0E62268684AC46C4989D877C8C93706CD25CD4EAAFE707955CFA038348B734B` |
-| **AndroidTest APK (G12)** | `app/mobile/build/outputs/apk/androidTest/debug/mobile-debug-androidTest.apk` | `1.579.417 bytes` · SHA-256 `9C2F275ED8FD92FD47BFCC7244F43F19979548A0B09408F7CC59E59F0132D096` |
+| **Unit Tests (L2/L3)** | `app/mobile/build/reports/tests/testDebugUnitTest/index.html` | **907 testes, 0 falhas, 0 ignorados** (71 classes, cobrindo L2/ADR-053 + L3 + L4 + L5) |
+| **Static Analysis (L3)** | `app/mobile/build/reports/lint-results-debug.html` | **0 erros** (32 avisos informacionais, 1 hint) |
+| **Debug APK (G13)** | `app/mobile/build/outputs/apk/debug/mobile-debug.apk` | `17.178.002 bytes` · SHA-256 `629869E26E55A6B0901437E40C90AADBB6119C50577AF64B9BDB2FB4B5ED07C2` |
+| **Release APK (G13)** | `app/mobile/build/outputs/apk/release/mobile-release-unsigned.apk` | `12.650.841 bytes` · SHA-256 `18A1EA48415910A8E2E64537396BC538441E50146CB9B66068560B39281C1FE6` |
+| **AndroidTest APK (G12)** | `app/mobile/build/outputs/apk/androidTest/debug/mobile-debug-androidTest.apk` | `1.579.417 bytes` · SHA-256 `28E90CF0A021F8C4BA526A7C03F0F35E9242ED37F57C16433DAA8C32E9F92CDA` |
 | **Live Screenshot — Baseline** | `plans/evidence/FIO-ASCENSION-001/01-home-sereno-live.png` | Home Sereno no AVD API 36 — revelou bug de contraste da barra de status escura sobre fundo oliva |
 | **Live Screenshot — `ACTION_SEND`** | `plans/evidence/FIO-ASCENSION-001/02-action-send-draft-live.png` | Texto e assunto compartilhados via Android Share renderizados verbatim no editor `Guardar` com botão ativo |
 | **Live Screenshot — Process Death** | `plans/evidence/FIO-ASCENSION-001/03-draft-survived-process-death-live.png` | Rascunho criptografado intacto após `KEYCODE_HOME` + `am force-stop` + cold relaunch (`flushDraft` em `onPause`) |
@@ -32,6 +32,10 @@
 | `2eb573c` | `docs(ascension): add project BUSSOLA, Astra handoff suite, quality gates, and API 36 live evidence` | `BUSSOLA.md`, `ASTRA-HANDOFF.md`, `plans/*`, screenshots API 36 |
 | `aac2469` | `test(androidTest): harden instrumented suite to 294/294 passing on API 36` | 16 arquivos em `app/mobile/src/androidTest/` + `instrumented-api36-run.log` |
 | `ae4a32f` | `feat(export): serialize posterior EntryObservations in local export (ADR-053)` | `FioService.kt`, `ExportRoundTripTest.kt`, `docs/DECISIONS.md`, `docs/export-format.md` |
+| `13fcaf7` | `docs(ascension): sync BUSSOLA, Astra handoff, and gates after L1 (294/294 AVD) and L2 (ADR-053)` | `BUSSOLA.md`, `ASTRA-HANDOFF.md`, `plans/*`, `instrumented-api36-run.log` |
+| `2a437b7` | `hardening(export): add ExportCoordinator reentrancy guard, explicit stream flush, and SAF failure tests` | `ExportCoordinator.kt`, `AndroidDocumentWriter.kt`, `ExportCoordinatorTest.kt` |
+| `ce721e5` | `feat(search): search posterior observations, exact quoted phrases, and controlled 1-typo fallback` | `SearchRepository.kt`, `FioDao.kt`, `RoomFioRepository.kt`, `LexicalTokenizer.kt`, `LocalSearchService.kt`, `ObservationPhraseAndTypoSearchTest.kt` |
+| `05fa315` | `feat(export): add calm local last-export timestamp indicator (K-01 / D-5 mitigation)` | `LastExportStore.kt`, `MainActivity.kt`, `FioApp.kt`, `SettingsScreen.kt`, `LastExportStoreTest.kt` |
 
 ---
 
