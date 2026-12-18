@@ -37,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -508,6 +509,36 @@ internal fun ArchiveScreenContent(
                     )
                 }
             }
+            if (state.searchTerms.isNotBlank() && !state.searchLoading && state.searchError == null && state.searchResult != null) {
+                val searchRes = checkNotNull(state.searchResult)
+                val visibleCount = displayedEntries.size
+                item {
+                    Text(
+                        text = searchHitsCountSummary(visibleCount),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (cosmic) MaterialTheme.colorScheme.onSurfaceVariant else SerenoMutedSage,
+                        modifier = Modifier
+                            .padding(vertical = FioSpace.s1)
+                            .testTag(searchResultsCountTestTag())
+                            .semantics {
+                                liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite
+                                contentDescription = searchResultSummaryDescription(visibleCount, searchRes.sealedCount)
+                            },
+                    )
+                }
+                if (searchRes.sealedCount > 0) {
+                    item {
+                        Text(
+                            text = searchSealedCountSummary(searchRes.sealedCount),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (cosmic) MaterialTheme.colorScheme.onSurfaceVariant else SerenoMutedSage,
+                            modifier = Modifier
+                                .padding(bottom = FioSpace.s2)
+                                .testTag(searchSealedNoticeTestTag()),
+                        )
+                    }
+                }
+            }
             if (state.archiveError) {
                 item { Text(archiveErrorExplanation(), color = MaterialTheme.colorScheme.error) }
             } else {
@@ -743,21 +774,18 @@ internal fun filterAndSortArchiveEntries(
     searchTerms: String,
     matchingIds: Set<String>?,
 ): List<Entry> {
-    if (searchTerms.isNotBlank() && matchingIds != null) {
-        return entries
-            .filter { it.id in matchingIds }
-            .sortedWith(
-                compareByDescending<Entry> { it.isPinned }
-                    .thenByDescending { it.originalCreatedAt }
-            )
-    }
-    val filtered = when (filter) {
+    val categoryFiltered = when (filter) {
         ArchiveFilter.ALL -> entries
         ArchiveFilter.PINNED -> entries.filter { it.isPinned }
         ArchiveFilter.FAVORITES -> entries.filter { it.isFavorite }
         ArchiveFilter.RETURNED -> entries.filter { it.returnCount > 0 || it.lastReturnedAt != null }
     }
-    return filtered.sortedWith(
+    val finalFiltered = if (searchTerms.isNotBlank() && matchingIds != null) {
+        categoryFiltered.filter { it.id in matchingIds }
+    } else {
+        categoryFiltered
+    }
+    return finalFiltered.sortedWith(
         compareByDescending<Entry> { it.isPinned }
             .thenByDescending { it.originalCreatedAt }
     )

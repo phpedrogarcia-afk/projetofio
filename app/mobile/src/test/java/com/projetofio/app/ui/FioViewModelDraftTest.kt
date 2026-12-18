@@ -469,6 +469,82 @@ class FioViewModelDraftTest {
         assertEquals("", vm.state.value.draftText)
     }
 
+    @Test
+    fun flushDraftImmediatelyPersistsBeforeDebounceAndAvoidsDuplicateWrite() {
+        val repo = FakeDraftRepository()
+        val vm = createViewModel(repo)
+        ShadowLooper.idleMainLooper()
+
+        vm.onDraftChanged("Pensamento digitado logo antes de sair do app")
+        ShadowLooper.idleMainLooper(100, TimeUnit.MILLISECONDS)
+        assertNull("Before flush and before 700ms debounce, repo should still be empty", repo.draftContent)
+
+        // Simulates MainActivity.onPause() flushing draft before 700ms expires
+        vm.flushDraft()
+        ShadowLooper.idleMainLooper()
+
+        assertEquals("Pensamento digitado logo antes de sair do app", repo.draftContent)
+        val writesAfterFlush = repo.saveDraftCount
+        assertEquals(1, writesAfterFlush)
+
+        // Debounce firing later must not redundantly re-persist identical draft
+        ShadowLooper.idleMainLooper(1000, TimeUnit.MILLISECONDS)
+        assertEquals(writesAfterFlush, repo.saveDraftCount)
+    }
+
+    @Test
+    fun flushDraftAfterSaveEntryDoesNotResurrectClearedDraft() {
+        val repo = FakeDraftRepository()
+        val vm = createViewModel(repo)
+        ShadowLooper.idleMainLooper()
+
+        vm.onDraftChanged("Nota salva com sucesso")
+        vm.saveEntry()
+        ShadowLooper.idleMainLooper()
+
+        vm.flushDraft()
+        ShadowLooper.idleMainLooper()
+
+        assertNull("flushDraft after saveEntry must keep draft cleared", repo.draftContent)
+        assertEquals("", vm.state.value.draftText)
+    }
+
+    @Test
+    fun receiveSharedTextNonDestructivelyMergesAndPersistsImmediately() {
+        val repo = FakeDraftRepository()
+        repo.seedDraft("Rascunho já em andamento")
+        val vm = createViewModel(repo)
+        ShadowLooper.idleMainLooper()
+
+        val accepted = vm.receiveSharedText("Trecho compartilhado de outro app", "Título")
+        ShadowLooper.idleMainLooper()
+
+        assertTrue(accepted)
+        val expected = "Rascunho já em andamento\n\nTítulo\nTrecho compartilhado de outro app"
+        assertEquals(expected, vm.state.value.draftText)
+        assertEquals(expected, repo.draftContent)
+        assertEquals(1, vm.state.value.sharedDraftRevision)
+        assertTrue("Shared text must never auto-save into Archive", repo.activeEntries.isEmpty())
+    }
+
+    @Test
+    fun receiveSharedTextDuringColdStartLoadingMergesOntoLoadedDraftWithoutOverwriting() {
+        val repo = FakeDraftRepository()
+        repo.seedDraft("Rascunho existente no disco")
+        val vm = createViewModel(repo)
+        // Call receiveSharedText BEFORE ShadowLooper runs init coroutine (simulating cold-start ACTION_SEND)
+        val accepted = vm.receiveSharedText("Citação recebida no arranque frio")
+        assertTrue(accepted)
+
+        ShadowLooper.idleMainLooper()
+
+        val expected = "Rascunho existente no disco\n\nCitação recebida no arranque frio"
+        assertEquals(expected, vm.state.value.draftText)
+        assertEquals(expected, repo.draftContent)
+        assertEquals(1, vm.state.value.sharedDraftRevision)
+        assertFalse(vm.state.value.loading)
+    }
+
     private fun createViewModel(
         repo: FakeDraftRepository,
         m2EngineeringEnabled: Boolean = false,

@@ -11,6 +11,7 @@ import com.projetofio.app.domain.SearchResult
 import com.projetofio.app.domain.SearchScope
 import com.projetofio.app.domain.SearchService
 import com.projetofio.app.domain.SealedSearchBehavior
+import java.time.Clock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -28,6 +29,7 @@ import kotlinx.coroutines.withContext
  */
 class LocalSearchService(
     private val repository: SearchRepository,
+    private val clock: Clock = Clock.systemUTC(),
     /**
      * Pluggable sealed detection. Production defaults to "no sealed entries"
      * (M1 has no entry-level sealed flag); a future sealed marker/query or
@@ -37,11 +39,17 @@ class LocalSearchService(
     internal val isSealed: (id: String) -> Boolean = { false },
 ) : SearchService {
 
+    constructor(
+        repository: SearchRepository,
+        isSealed: (id: String) -> Boolean,
+    ) : this(repository, Clock.systemUTC(), isSealed)
+
     override suspend fun search(
         query: SearchQuery,
         settings: SearchExecutionSettings,
     ): SearchResult = withContext(Dispatchers.IO) {
         val start = System.currentTimeMillis()
+        val now = clock.instant()
         val queryTokens = LexicalTokenizer.normalize(query.terms)
             .split(' ')
             .filter { it.isNotEmpty() }
@@ -57,30 +65,27 @@ class LocalSearchService(
 
         for (entry in entries) {
             // Expired entries are outside search scope (threat model / privacy).
-            if (entry.isExpired()) continue
+            if (entry.isExpired(now)) continue
 
             // Sealed/Locked entries are outside this search scope (threat model).
-            if (isSealed(entry.id) || entry.isLocked()) {
+            if (isSealed(entry.id) || entry.isLocked(now)) {
                 if (settings.sealedBehavior == SealedSearchBehavior.COUNT_ONLY && matchesQuery(entry, queryTokens)) {
                     sealedSkipped++
                 }
                 continue
             }
 
-
             if (!matchesFilters(entry, query, returnsByEntry[entry.id])) continue
-            if (!matchesQuery(entry, queryTokens)) continue
-
             val normalized = LexicalTokenizer.normalize(entry.content)
+            if (!LexicalTokenizer.containsQueryTokens(normalized, queryTokens)) continue
+
+            val entryReturns = returnsByEntry[entry.id].orEmpty()
             hits += SearchHit(
                 entry = entry,
                 matchedSnippet = LexicalTokenizer.snippetAround(entry.content, normalized, queryTokens),
                 matchedAtOriginalDate = entry.originalCreatedAt,
-                returnedCount = (returnsByEntry[entry.id].orEmpty())
-                    .count { it.state == ReturnState.OPENED },
-                lastReturnedAt = (returnsByEntry[entry.id].orEmpty())
-                    .mapNotNull { it.openedAt }
-                    .maxOrNull(),
+                returnedCount = entryReturns.count { it.state == ReturnState.OPENED },
+                lastReturnedAt = entryReturns.mapNotNull { it.openedAt }.maxOrNull(),
             )
             if (hits.size >= query.maxResults) break
         }

@@ -76,6 +76,8 @@ class MainActivity : FragmentActivity() {
     private val appearanceThemeStore by lazy { AppearanceThemeStore(this) }
     private var visualTheme by mutableStateOf(FioVisualTheme.SERENO)
     private var pendingReturnIntentId: String? = null
+    private var pendingSharedText: String? = null
+    private var pendingSharedSubject: String? = null
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission(),
@@ -106,7 +108,7 @@ class MainActivity : FragmentActivity() {
         visualTheme = appearanceThemeStore.load()
         applySystemBars(visualTheme)
         authenticator = DeviceAuthenticator(this)
-        captureReturnIntent(intent)
+        captureIncomingIntents(intent)
         setContent {
             FioTheme(visualTheme = visualTheme) {
                 when {
@@ -158,7 +160,7 @@ class MainActivity : FragmentActivity() {
                 accessGateResolved = true
                 privacyCover = false
                 if (locked) requestUnlock()
-                if (!locked) openCapturedReturn()
+                if (!locked) deliverPendingIntents()
             } catch (error: CancellationException) {
                 throw error
             } catch (_: Exception) {
@@ -183,18 +185,21 @@ class MainActivity : FragmentActivity() {
             resolveForegroundAccess()
         } else if (accessGateResolved && !locked && !safeOpenFailure && !authenticationInFlight) {
             privacyCover = false
-            openCapturedReturn()
+            deliverPendingIntents()
         }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        captureReturnIntent(intent)
-        if (!locked && !privacyCover) openCapturedReturn()
+        captureIncomingIntents(intent)
+        if (!locked && !privacyCover) deliverPendingIntents()
     }
 
     override fun onPause() {
+        if (!locked && !safeOpenFailure) {
+            viewModel.flushDraft()
+        }
         privacyCover = true
         super.onPause()
     }
@@ -225,7 +230,7 @@ class MainActivity : FragmentActivity() {
                 backgroundStartedAt = null
                 locked = false
                 privacyCover = false
-                openCapturedReturn()
+                deliverPendingIntents()
             },
             onFinishedWithoutSuccess = {
                 authenticationInFlight = false
@@ -334,16 +339,37 @@ class MainActivity : FragmentActivity() {
         if (cursor.moveToFirst()) cursor.getString(0) else null
     }
 
-    private fun captureReturnIntent(intent: Intent?) {
-        if (intent?.action == ACTION_OPEN_RETURN) {
-            pendingReturnIntentId = intent.getStringExtra(EXTRA_RETURN_ID)
+    private fun captureIncomingIntents(intent: Intent?) {
+        when (intent?.action) {
+            ACTION_OPEN_RETURN -> {
+                pendingReturnIntentId = intent.getStringExtra(EXTRA_RETURN_ID)
+            }
+            Intent.ACTION_SEND -> {
+                if (intent.type?.startsWith("text/plain") == true) {
+                    val sharedText = intent.getStringExtra(Intent.EXTRA_TEXT)
+                    val sharedSubject = intent.getStringExtra(Intent.EXTRA_SUBJECT)
+                    if (!sharedText.isNullOrBlank() || !sharedSubject.isNullOrBlank()) {
+                        pendingSharedText = sharedText
+                        pendingSharedSubject = sharedSubject
+                    }
+                }
+            }
         }
     }
 
-    private fun openCapturedReturn() {
-        val id = pendingReturnIntentId ?: return
-        pendingReturnIntentId = null
-        viewModel.openReturn(id)
+    private fun deliverPendingIntents() {
+        val returnId = pendingReturnIntentId
+        if (returnId != null) {
+            pendingReturnIntentId = null
+            viewModel.openReturn(returnId)
+        }
+        val sharedText = pendingSharedText
+        val sharedSubject = pendingSharedSubject
+        if (sharedText != null || sharedSubject != null) {
+            pendingSharedText = null
+            pendingSharedSubject = null
+            viewModel.receiveSharedText(sharedText, sharedSubject)
+        }
     }
 
     private fun selectVisualTheme(theme: FioVisualTheme) {

@@ -103,6 +103,12 @@ fun FioApp(
         }
     }
 
+    LaunchedEffect(state.sharedDraftRevision) {
+        if (state.sharedDraftRevision > 0 && pagerState.currentPage != 0) {
+            pagerState.animateScrollToPage(0)
+        }
+    }
+
     state.openedReturn?.let { opened ->
         ReturnScreen(
             entry = opened.entry,

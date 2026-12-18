@@ -20,11 +20,14 @@ import com.projetofio.app.domain.ImportSource
 import com.projetofio.app.domain.SearchQuery
 import com.projetofio.app.domain.SearchResult
 import com.projetofio.app.domain.SearchService
+import com.projetofio.app.domain.SharedTextIngress
 
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -61,6 +64,7 @@ data class FioUiState(
     val searchResult: SearchResult? = null,
     val searchLoading: Boolean = false,
     val searchError: String? = null,
+    val sharedDraftRevision: Int = 0,
 )
 
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
@@ -85,6 +89,8 @@ class FioViewModel(
     val state: StateFlow<FioUiState> = mutableState.asStateFlow()
     private val draftChanges = MutableStateFlow("")
     private val saveInProgress = AtomicBoolean(false)
+    @Volatile private var lastPersistedDraft: String? = null
+    @Volatile private var pendingSharedPayload: Pair<String?, String?>? = null
 
     init {
         viewModelScope.launch {
@@ -93,9 +99,32 @@ class FioViewModel(
                 service.processExpiredEphemeralEntries()
                 val draft = service.loadDraft()
                 val settings = service.loadSettings()
-                val text = draft?.content.orEmpty()
-                draftChanges.value = text
-                mutableState.update { it.copy(draftText = text, settings = settings, loading = false) }
+                val loadedText = draft?.content.orEmpty()
+                val pendingShare = pendingSharedPayload
+                pendingSharedPayload = null
+                val mergedText = if (pendingShare != null) {
+                    SharedTextIngress.mergeSharedTextIntoDraft(
+                        existingDraft = loadedText,
+                        sharedText = pendingShare.first,
+                        sharedSubject = pendingShare.second,
+                    )
+                } else {
+                    null
+                }
+                val finalText = mergedText ?: loadedText
+                if (mergedText != null) {
+                    service.autosaveDraft(finalText)
+                }
+                lastPersistedDraft = finalText
+                draftChanges.value = finalText
+                mutableState.update {
+                    it.copy(
+                        draftText = finalText,
+                        settings = settings,
+                        loading = false,
+                        sharedDraftRevision = if (mergedText != null) it.sharedDraftRevision + 1 else it.sharedDraftRevision,
+                    )
+                }
                 if (m2EngineeringEnabled) {
                     timeReturns.reconcile()
                     refreshPendingReturn()
@@ -116,7 +145,9 @@ class FioViewModel(
         }
         viewModelScope.launch {
             draftChanges.drop(1).debounce(700).distinctUntilChanged().collect { content ->
+                if (saveInProgress.get() || content == lastPersistedDraft) return@collect
                 runCatching { service.autosaveDraft(content) }
+                    .onSuccess { lastPersistedDraft = content }
                     .onFailure { showDataFailure(it) }
             }
         }
@@ -154,6 +185,54 @@ class FioViewModel(
     fun onDraftChanged(content: String) {
         mutableState.update { it.copy(draftText = content, savedNotice = false, recoverableError = null) }
         draftChanges.value = content
+    }
+
+    /**
+     * Closes the 700ms debounce window on lifecycle pause/background so words typed
+     * right before leaving Fio are immediately encrypted and persisted as Draft.
+     */
+    fun flushDraft() {
+        if (state.value.loading || saveInProgress.get()) return
+        val content = state.value.draftText
+        if (content == lastPersistedDraft) return
+        viewModelScope.launch {
+            withContext(NonCancellable) {
+                if (!saveInProgress.get() && content != lastPersistedDraft) {
+                    runCatching { service.autosaveDraft(content) }
+                        .onSuccess { lastPersistedDraft = content }
+                        .onFailure { showDataFailure(it) }
+                }
+            }
+        }
+    }
+
+    /**
+     * Receives plain text shared from another app via ACTION_SEND.
+     * Preserves any existing unsaved draft (appends non-destructively), persists
+     * immediately as an encrypted draft, and signals Guardar to come into focus.
+     */
+    fun receiveSharedText(sharedText: String?, sharedSubject: String? = null): Boolean {
+        if (SharedTextIngress.formatIncomingPayload(sharedText, sharedSubject) == null) return false
+        if (state.value.loading) {
+            pendingSharedPayload = sharedText to sharedSubject
+            return true
+        }
+        val merged = SharedTextIngress.mergeSharedTextIntoDraft(
+            existingDraft = state.value.draftText,
+            sharedText = sharedText,
+            sharedSubject = sharedSubject,
+        ) ?: return false
+        mutableState.update {
+            it.copy(
+                draftText = merged,
+                savedNotice = false,
+                recoverableError = null,
+                sharedDraftRevision = it.sharedDraftRevision + 1,
+            )
+        }
+        draftChanges.value = merged
+        flushDraft()
+        return true
     }
 
     /** Search contract: the query is runtime-only — never persisted, logged, or sent anywhere. */
@@ -194,6 +273,7 @@ class FioViewModel(
         viewModelScope.launch {
             try {
                 service.saveEntry(content, policy, lockedUntil, expiresAt)
+                lastPersistedDraft = ""
                 draftChanges.value = ""
                 mutableState.update { it.copy(draftText = "", saving = false, savedNotice = true) }
                 if (m2EngineeringEnabled) {
