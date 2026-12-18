@@ -1,6 +1,7 @@
 package com.projetofio.app.application
 
 import com.projetofio.app.domain.Entry
+import com.projetofio.app.domain.EntryObservation
 import com.projetofio.app.domain.FioRepository
 import com.projetofio.app.domain.IdGenerator
 import com.projetofio.app.domain.ImportSource
@@ -38,9 +39,15 @@ class ExportRoundTripTest {
     private val clock = Clock.fixed(now, ZoneOffset.UTC)
     private val ids = IdGenerator { "synthetic" }
 
-    private fun repository(entries: List<Entry>) = object : FioRepository by NoOpRepository() {
+    private fun repository(
+        entries: List<Entry>,
+        observationsByEntryId: Map<String, List<EntryObservation>> = emptyMap(),
+    ) = object : FioRepository by NoOpRepository() {
         override fun observeActiveEntries(): Flow<List<Entry>> =
             MutableStateFlow(entries)
+
+        override suspend fun loadObservations(entryId: String): List<EntryObservation> =
+            observationsByEntryId[entryId].orEmpty()
     }
 
     private fun entry(
@@ -58,20 +65,36 @@ class ExportRoundTripTest {
         returnMode = ReturnMode.ELIGIBLE,
     )
 
-    private fun runExport(entries: List<Entry>, format: ExportFormat): String =
+    private fun runExport(
+        entries: List<Entry>,
+        format: ExportFormat,
+        observationsByEntryId: Map<String, List<EntryObservation>> = emptyMap(),
+    ): String =
         runBlocking {
-            FioService(repository(entries), clock, ids).export(format)
+            FioService(repository(entries, observationsByEntryId), clock, ids).export(format)
         }
 
-    /** Independent reference implementation of the documented body construction. */
-    private fun referenceBodyChecksum(entries: List<Entry>, exportedAt: String): String {
+    /** Independent reference implementation of the documented body construction (ADR-046 + ADR-053). */
+    private fun referenceBodyChecksum(
+        entries: List<Entry>,
+        exportedAt: String,
+        observationsByEntryId: Map<String, List<EntryObservation>> = emptyMap(),
+    ): String {
         // The export walks the snapshot oldest-first (asReversed), matching the
         // document order used when the checksum was computed.
-        val body = entries.sortedBy { it.originalCreatedAt }.joinToString("") { e ->
-            val z = runCatching { ZoneId.of(e.originalTimeZone ?: "UTC") }
-                .getOrDefault(ZoneId.of("UTC"))
-            DateTimeFormatter.ISO_OFFSET_DATE_TIME.format(e.originalCreatedAt.atZone(z)) + e.content
-        } + exportedAt
+        val body = buildString {
+            for (e in entries.sortedBy { it.originalCreatedAt }) {
+                val z = runCatching { ZoneId.of(e.originalTimeZone ?: "UTC") }
+                    .getOrDefault(ZoneId.of("UTC"))
+                append(DateTimeFormatter.ISO_OFFSET_DATE_TIME.format(e.originalCreatedAt.atZone(z)))
+                append(e.content)
+                for (obs in observationsByEntryId[e.id].orEmpty().sortedWith(compareBy<EntryObservation> { it.createdAt }.thenBy { it.id })) {
+                    append(DateTimeFormatter.ISO_OFFSET_DATE_TIME.format(obs.createdAt.atZone(z)))
+                    append(obs.content)
+                }
+            }
+            append(exportedAt)
+        }
         return MessageDigest.getInstance("SHA-256")
             .digest(body.toByteArray(Charsets.UTF_8))
             .joinToString("") { "%02x".format(it) }
@@ -283,6 +306,98 @@ class ExportRoundTripTest {
         )
         assertTrue(parsedTxt.issues.isEmpty())
         assertEquals(contentWithNewlines.trimEnd('\n'), parsedTxt.candidates[0].content.trimEnd('\n'))
+    }
+
+    @Test
+    fun observationsExportChronologicallyVerbatimAndCoverChecksumInBothFormats() {
+        val e1 = entry("e1", 3 * 86400, content = "Registro original intacto.")
+        // Intentionally provide observations out of chronological order to verify sorting
+        val obsLater = EntryObservation(
+            id = "obs-2",
+            entryId = "e1",
+            createdAt = now.minusSeconds(3600),
+            content = "Segunda reflexão posterior com acentuação: coração 🌿.",
+        )
+        val obsEarlier = EntryObservation(
+            id = "obs-1",
+            entryId = "e1",
+            createdAt = now.minusSeconds(7200),
+            content = "Primeira reflexão posterior\ncom duas linhas.",
+        )
+        val observations = mapOf("e1" to listOf(obsLater, obsEarlier))
+
+        val md = runExport(listOf(e1), ExportFormat.MARKDOWN, observations)
+        val txt = runExport(listOf(e1), ExportFormat.PLAIN_TEXT, observations)
+
+        // Markdown structure & ordering
+        assertTrue(md.contains("### Observações posteriores"))
+        assertTrue(md.indexOf(obsEarlier.content) in 0 until md.indexOf(obsLater.content))
+        assertTrue(md.contains("ID da observação: `obs-1`"))
+        assertTrue(md.contains("ID da observação: `obs-2`"))
+
+        // Plain text structure & ordering
+        assertTrue(txt.contains("--- Observações posteriores ---"))
+        assertTrue(txt.indexOf(obsEarlier.content) in 0 until txt.indexOf(obsLater.content))
+        assertTrue(txt.contains("ID: obs-1"))
+        assertTrue(txt.contains("ID: obs-2"))
+
+        // Checksums match independent reference and detect 1-byte tamper in an observation
+        val expectedHash = referenceBodyChecksum(listOf(e1), exportedAt, observations)
+        assertEquals(expectedHash, markdownChecksum(md))
+        val txtHash = txt.lines().first { it.startsWith("Checksum SHA-256") }
+            .substringAfter("Checksum SHA-256 (do corpo, sem este rodapé): ").trim()
+        assertEquals(expectedHash, txtHash)
+
+        val tamperedObservations = mapOf("e1" to listOf(obsLater.copy(content = obsLater.content + "!"), obsEarlier))
+        val tamperedMd = runExport(listOf(e1), ExportFormat.MARKDOWN, tamperedObservations)
+        assertNotEquals(expectedHash, markdownChecksum(tamperedMd))
+    }
+
+    @Test
+    fun exportsWithObservationsStillRoundTripParentEntryThroughLocalImportParser() {
+        val e1 = entry("e1", 2 * 86400, content = "Texto original da primeira entrada.")
+        val e2 = entry("e2", 86400, content = "Texto original da segunda entrada\ncom quebra de linha.")
+        val observations = mapOf(
+            "e1" to listOf(
+                EntryObservation("obs-a", "e1", now.minusSeconds(10_000), "Observação sobre e1 com detalhe."),
+            ),
+            "e2" to listOf(
+                EntryObservation("obs-b", "e2", now.minusSeconds(5_000), "Observação sobre e2."),
+            ),
+        )
+
+        val md = runExport(listOf(e2, e1), ExportFormat.MARKDOWN, observations)
+        val parsedMd = LocalImportParser().parse(md.toByteArray(Charsets.UTF_8), ImportSource.MARKDOWN)
+        assertTrue("Markdown with observations must parse without issues: ${parsedMd.issues}", parsedMd.issues.isEmpty())
+        assertEquals(2, parsedMd.candidates.size)
+        assertEquals(e1.content, parsedMd.candidates[0].content)
+        assertEquals(e2.content, parsedMd.candidates[1].content)
+
+        val txt = runExport(listOf(e2, e1), ExportFormat.PLAIN_TEXT, observations)
+        val parsedTxt = LocalImportParser().parse(txt.toByteArray(Charsets.UTF_8), ImportSource.TEXT)
+        assertTrue("Plain text with observations must parse without issues: ${parsedTxt.issues}", parsedTxt.issues.isEmpty())
+        assertEquals(2, parsedTxt.candidates.size)
+        assertEquals(e1.content, parsedTxt.candidates[0].content)
+        assertEquals(e2.content, parsedTxt.candidates[1].content)
+    }
+
+    @Test
+    fun observationsOfNonActiveEntriesAreNeverLoadedOrLeakedInExport() {
+        val active = entry("active-1", 86400, content = "Nota ativa")
+        val observations = mapOf(
+            "deleted-1" to listOf(
+                EntryObservation("obs-secret", "deleted-1", now.minusSeconds(500), "Segredo de nota excluída"),
+            ),
+        )
+        val md = runExport(listOf(active), ExportFormat.MARKDOWN, observations)
+        val txt = runExport(listOf(active), ExportFormat.PLAIN_TEXT, observations)
+
+        assertFalse(md.contains("### Observações posteriores"))
+        assertFalse(md.contains("Segredo de nota excluída"))
+        assertFalse(txt.contains("--- Observações posteriores ---"))
+        assertFalse(txt.contains("Segredo de nota excluída"))
+        // Checksum remains identical to entry without observations
+        assertEquals(referenceBodyChecksum(listOf(active), exportedAt), markdownChecksum(md))
     }
 }
 

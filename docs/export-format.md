@@ -37,6 +37,27 @@ summarizing, reformatting, or annotation inserted into the autobiographical
 text itself. All metadata lives in the comment header, so the visible text is
 what the person actually wrote.
 
+## Posterior observations (additive extension — ADR-053)
+
+When an active entry has posterior `EntryObservation` records (Schema 5), they
+are serialized **after** the exact `<N>` UTF-8 bytes of the parent entry's
+original content in strict chronological order (`createdAt ASC, id ASC`),
+preserving each observation's words verbatim (Invariant I-01):
+
+- **Markdown (`fio-export-v1`)**: optional `### Observações posteriores` section
+  with `#### <ISO-8601 offset timestamp>` subsections, `ID da observação`, and
+  `Tamanho UTF-8 da observação: <N> bytes` followed by the verbatim observation
+  text. Because level-3/level-4 headings never collide with `## ` entry
+  headings and the parent content length is delimited by `Tamanho UTF-8`,
+  existing `fio-export-v1` parsers remain backward-compatible.
+- **Plain text (`fio-export-v1`)**: optional `--- Observações posteriores ---`
+  section inside the entry block (after the parent's `<N>` UTF-8 bytes and
+  before `========== FIO: FIM DA ENTRADA =============`).
+- **Durability checksum**: entries without observations hash identically to
+  ADR-046; when observations are present, each observation's displayed ISO-8601
+  instant and verbatim UTF-8 content are concatenated into the SHA-256 body
+  immediately after the parent entry's content.
+
 ## Versioning and integrity
 
 The comment header and `manifest.json` both carry `format version 1.0`. A

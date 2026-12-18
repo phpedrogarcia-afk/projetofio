@@ -4,6 +4,7 @@ import com.projetofio.app.domain.AppLockMode
 import com.projetofio.app.domain.AppSettings
 import com.projetofio.app.domain.Draft
 import com.projetofio.app.domain.Entry
+import com.projetofio.app.domain.EntryObservation
 import com.projetofio.app.domain.FioRepository
 import com.projetofio.app.domain.IdGenerator
 import com.projetofio.app.domain.RECENTLY_DELETED_RETENTION_DAYS
@@ -186,17 +187,25 @@ class FioService(
 
     suspend fun export(format: ExportFormat): String {
         val entries = repositorySnapshotOldestFirst()
+        val observationsByEntryId = entries.associate { entry ->
+            entry.id to repository.loadObservations(entry.id)
+                .sortedWith(compareBy<EntryObservation> { it.createdAt }.thenBy { it.id })
+        }
         val exportedAt = DateTimeFormatter.ISO_INSTANT.format(clock.instant())
         return when (format) {
-            ExportFormat.MARKDOWN -> markdownExport(entries, exportedAt)
-            ExportFormat.PLAIN_TEXT -> textExport(entries, exportedAt)
+            ExportFormat.MARKDOWN -> markdownExport(entries, observationsByEntryId, exportedAt)
+            ExportFormat.PLAIN_TEXT -> textExport(entries, observationsByEntryId, exportedAt)
         }
     }
 
     private suspend fun repositorySnapshotOldestFirst(): List<Entry> =
         repository.observeActiveEntries().first().asReversed()
 
-    private fun markdownExport(entries: List<Entry>, exportedAt: String): String = buildString {
+    private fun markdownExport(
+        entries: List<Entry>,
+        observationsByEntryId: Map<String, List<EntryObservation>>,
+        exportedAt: String,
+    ): String = buildString {
         appendLine("# Fio — exportação local")
         appendLine()
         appendLine("- Formato: fio-export-v1")
@@ -213,15 +222,33 @@ class FioService(
             appendLine()
             append(entry.content)
             if (!entry.content.endsWith('\n')) appendLine()
+            val observations = observationsByEntryId[entry.id].orEmpty()
+            if (observations.isNotEmpty()) {
+                appendLine()
+                appendLine("### Observações posteriores")
+                for (obs in observations) {
+                    appendLine()
+                    appendLine("#### ${displayInstant(obs.createdAt, entry.originalTimeZone)}")
+                    appendLine("ID da observação: `${obs.id}`")
+                    appendLine("Tamanho UTF-8 da observação: ${obs.content.toByteArray(Charsets.UTF_8).size} bytes")
+                    appendLine()
+                    append(obs.content)
+                    if (!obs.content.endsWith('\n')) appendLine()
+                }
+            }
         }
         appendLine()
         appendLine("---")
         appendLine()
-        appendLine("**Checksum SHA-256 (do corpo, sem este rodapé):** `${bodyChecksum(entries, exportedAt)}`")
+        appendLine("**Checksum SHA-256 (do corpo, sem este rodapé):** `${bodyChecksum(entries, observationsByEntryId, exportedAt)}`")
         appendLine("Formato de export definido em docs/export-format.md v1.0 — arquivo projetado para sobreviver ao próprio app.")
     }
 
-    private fun textExport(entries: List<Entry>, exportedAt: String): String = buildString {
+    private fun textExport(
+        entries: List<Entry>,
+        observationsByEntryId: Map<String, List<EntryObservation>>,
+        exportedAt: String,
+    ): String = buildString {
         appendLine("FIO — EXPORTAÇÃO LOCAL")
         appendLine("Formato: fio-export-v1")
         appendLine("Exportado em: $exportedAt")
@@ -235,20 +262,44 @@ class FioService(
             appendLine("Conteúdo:")
             append(entry.content)
             if (!entry.content.endsWith('\n')) appendLine()
+            val observations = observationsByEntryId[entry.id].orEmpty()
+            if (observations.isNotEmpty()) {
+                appendLine("--- Observações posteriores ---")
+                for (obs in observations) {
+                    appendLine(
+                        "[Observação ${displayInstant(obs.createdAt, entry.originalTimeZone)} | " +
+                            "ID: ${obs.id} | " +
+                            "Tamanho UTF-8 da observação: ${obs.content.toByteArray(Charsets.UTF_8).size} bytes]",
+                    )
+                    append(obs.content)
+                    if (!obs.content.endsWith('\n')) appendLine()
+                }
+            }
             appendLine("========== FIO: FIM DA ENTRADA =============")
         }
         appendLine()
-        appendLine("Checksum SHA-256 (do corpo, sem este rodapé): ${bodyChecksum(entries, exportedAt)}")
+        appendLine("Checksum SHA-256 (do corpo, sem este rodapé): ${bodyChecksum(entries, observationsByEntryId, exportedAt)}")
         appendLine("Formato de export definido em docs/export-format.md v1.0 — arquivo projetado para sobreviver ao próprio app.")
     }
 
-    // Export v1.0 (ADR-046): checksum of the document body, so the file can be
-    // verified years later — a durability marker, not a security one.
-    private fun bodyChecksum(entries: List<Entry>, exportedAt: String): String = runCatching {
+    // Export v1.0 (ADR-046 + ADR-053): checksum of the document body, so the file
+    // can be verified years later — a durability marker, not a security one.
+    // Entries without observations hash identically to ADR-046; when observations
+    // exist, each observation's displayed instant + verbatim content are hashed
+    // in chronological order right after its parent entry.
+    private fun bodyChecksum(
+        entries: List<Entry>,
+        observationsByEntryId: Map<String, List<EntryObservation>>,
+        exportedAt: String,
+    ): String = runCatching {
         val body = buildString {
             for (entry in entries) {
                 append(displayInstant(entry.originalCreatedAt, entry.originalTimeZone))
                 append(entry.content)
+                for (obs in observationsByEntryId[entry.id].orEmpty()) {
+                    append(displayInstant(obs.createdAt, entry.originalTimeZone))
+                    append(obs.content)
+                }
             }
             append(exportedAt)
         }

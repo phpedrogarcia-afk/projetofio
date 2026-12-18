@@ -901,3 +901,34 @@ Do not rewrite an Accepted ADR to hide its history. Add a superseding entry.
 - Supersedes: Substitui o estado puramente visual de `ADR-043` pela implementação de
   domínio e persistência canônica.
 
+## ADR-053 — Serialização aditiva de observações posteriores no export local (`fio-export-v1`)
+
+- Date: 2026-12-18
+- Status: Accepted
+- Decision: `FioService.export()` passa a incluir todas as observações posteriores
+  (`EntryObservation`, Schema 5) de cada entrada ativa tanto no export Markdown quanto
+  no export Texto Puro, preservando integralmente o texto original da entrada e o
+  contrato `fio-export-v1`:
+  - Quando uma entrada **não possui observações**, a saída Markdown, Texto Puro e o
+    checksum SHA-256 permanecem 100% idênticos byte a byte ao formato de `ADR-046`.
+  - Quando uma entrada **possui observações**, elas são emitidas em ordem cronológica
+    estrita (`createdAt ASC, id ASC`) **após** os exatos `<N>` bytes UTF-8 de
+    `entry.content`, sob o bloco opcional `### Observações posteriores` (Markdown,
+    com sub-cabeçalhos `#### <ISO-8601>`) ou `--- Observações posteriores ---` (Texto
+    Puro), preservando o texto de cada observação literalmente (I-01) e documentando
+    seu `id` e tamanho em bytes UTF-8.
+  - O `bodyChecksum` SHA-256 passa a incluir `displayInstant(obs.createdAt, entry.originalTimeZone) + obs.content`
+    logo após o conteúdo da entrada pai quando houver observações, garantindo detecção
+    de adulteração de 1 byte também na camada de observações.
+  - Entradas excluídas (lixeira) e suas observações continuam estritamente fora do export (I-14, I-18).
+- Reason: O Schema 5 introduziu `entry_observations` como camada separada para
+  reflexões posteriores sem adulterar a nota original, mas `FioService.export()` não
+  serializava essa tabela — gerando risco silencioso de perda de pensamentos do usuário
+  ao exportar ou migrar de dispositivo.
+- Consequence: Nenhuma observação de entrada ativa é mais perdida no export local;
+  arquivos sem observações mantêm hashes e bytes idênticos; e `LocalImportParser`
+  continua recuperando sem erros o conteúdo exato da entrada original via leitura
+  delimitada por `Tamanho UTF-8` (sem contaminação pelo bloco de observações).
+- Supersedes: none; extensão aditiva e retrocompatível sobre `ADR-046` e `docs/export-format.md`.
+
+
